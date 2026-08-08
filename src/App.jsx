@@ -46,6 +46,15 @@ const CustomerDetail = lazy(() =>
 const PlansConfig = lazy(() =>
   import('@/pages/admin/PlansConfig.jsx').then((m) => ({ default: m.PlansConfig })),
 );
+const PaymentsInvoices = lazy(() =>
+  import('@/pages/admin/PaymentsInvoices.jsx').then((m) => ({ default: m.PaymentsInvoices })),
+);
+const RevenueDashboard = lazy(() =>
+  import('@/pages/admin/RevenueDashboard.jsx').then((m) => ({ default: m.RevenueDashboard })),
+);
+const InvoicesPage = lazy(() =>
+  import('@/pages/tenant/InvoicesPage.jsx').then((m) => ({ default: m.InvoicesPage })),
+);
 const ContractDetail = lazy(() =>
   import('@/pages/admin/ContractDetail.jsx').then((m) => ({ default: m.ContractDetail })),
 );
@@ -120,8 +129,18 @@ export function App() {
             <Route path="plans" element={<PlansConfig />} />
             <Route path="customers" element={<CustomerDirectory />} />
             <Route path="customers/:id" element={<CustomerDetail />} />
+            <Route path="payments" element={<PaymentsInvoices />} />
+            <Route path="revenue" element={<RevenueDashboard />} />
             {placeholderRoutes(adminNav, {
-              skip: ['/admin', '/admin/leads', '/admin/contracts', '/admin/plans', '/admin/customers'],
+              skip: [
+                '/admin',
+                '/admin/leads',
+                '/admin/contracts',
+                '/admin/plans',
+                '/admin/customers',
+                '/admin/payments',
+                '/admin/revenue',
+              ],
             })}
           </Route>
         </Route>
@@ -133,7 +152,8 @@ export function App() {
             element={<ConsoleLayout nav={tenantNav} brand="Your workspace" realm="Dashboard" homeTo="/app" />}
           >
             <Route index element={<TenantOverview />} />
-            {placeholderRoutes(tenantNav, { skip: ['/app'] })}
+            <Route path="invoices" element={<InvoicesPage />} />
+            {placeholderRoutes(tenantNav, { skip: ['/app', '/app/invoices'] })}
           </Route>
         </Route>
 
