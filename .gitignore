@@ -1,0 +1,40 @@
+# dependencies
+node_modules/
+.pnp/
+.pnp.js
+
+# env / secrets — NEVER commit
+# Vite inlines VITE_* variables into the bundle at build time, so anything here
+# ends up publicly readable. Keep secrets on the API side.
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# build output
+dist/
+.vite/
+
+# coverage / caches
+coverage/
+.eslintcache
+
+# logs
+logs/
+*.log
+npm-debug.log*
+
+# editors / os
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# test artefacts
+playwright-report/
+test-results/
+
+# scratch
+tmp/

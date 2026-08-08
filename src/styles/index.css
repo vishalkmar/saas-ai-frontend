@@ -1,0 +1,96 @@
+@import 'tailwindcss';
+
+/*
+ * Design tokens — the single source of truth for colour, radius and shadow
+ * across all four surfaces (marketing, admin, tenant dashboard, docs).
+ *
+ * Tailwind v4 turns each `--color-*` entry into a utility, so `bg-surface`,
+ * `text-ink-muted` and `border-line` are all generated from this block. Screens
+ * must use these names rather than raw palette values (`bg-slate-900`), so a
+ * rebrand is a change to this file rather than a repo-wide find-and-replace.
+ */
+@theme {
+  --color-brand-50: oklch(0.97 0.02 275);
+  --color-brand-100: oklch(0.93 0.045 275);
+  --color-brand-300: oklch(0.78 0.115 275);
+  --color-brand-500: oklch(0.58 0.19 275);
+  --color-brand-600: oklch(0.51 0.2 275);
+  --color-brand-700: oklch(0.44 0.18 275);
+  --color-brand-900: oklch(0.29 0.11 275);
+
+  --color-surface: oklch(0.99 0.002 260);
+  --color-surface-raised: oklch(1 0 0);
+  --color-surface-sunken: oklch(0.965 0.004 260);
+  --color-surface-inverse: oklch(0.21 0.02 265);
+
+  --color-ink: oklch(0.24 0.02 265);
+  --color-ink-muted: oklch(0.52 0.015 265);
+  --color-ink-subtle: oklch(0.66 0.012 265);
+  --color-ink-inverse: oklch(0.98 0.002 260);
+
+  --color-line: oklch(0.9 0.006 265);
+  --color-line-strong: oklch(0.82 0.008 265);
+
+  --color-success: oklch(0.62 0.15 150);
+  --color-success-soft: oklch(0.95 0.04 150);
+  --color-warning: oklch(0.75 0.15 75);
+  --color-warning-soft: oklch(0.96 0.05 85);
+  --color-danger: oklch(0.58 0.2 25);
+  --color-danger-soft: oklch(0.95 0.04 25);
+  --color-info: oklch(0.62 0.14 240);
+  --color-info-soft: oklch(0.95 0.035 240);
+
+  --radius-card: 0.75rem;
+
+  --font-sans:
+    ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-mono: ui-monospace, 'JetBrains Mono', 'SF Mono', Menlo, Consolas, monospace;
+}
+
+/*
+ * Dark mode is opt-in per the spec ("dark/light not required unless requested"),
+ * but the tokens are defined so a later `data-theme="dark"` toggle is a
+ * one-line change rather than a redesign.
+ */
+:root[data-theme='dark'] {
+  --color-surface: oklch(0.19 0.015 265);
+  --color-surface-raised: oklch(0.24 0.018 265);
+  --color-surface-sunken: oklch(0.16 0.014 265);
+  --color-ink: oklch(0.96 0.003 260);
+  --color-ink-muted: oklch(0.75 0.012 265);
+  --color-ink-subtle: oklch(0.6 0.012 265);
+  --color-line: oklch(0.32 0.014 265);
+  --color-line-strong: oklch(0.42 0.016 265);
+}
+
+@layer base {
+  * {
+    border-color: var(--color-line);
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    min-height: 100dvh;
+  }
+
+  /* A visible focus ring is an accessibility requirement, not a style choice. */
+  :focus-visible {
+    outline: 2px solid var(--color-brand-500);
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}

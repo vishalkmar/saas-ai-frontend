@@ -1,0 +1,162 @@
+import { lazy, Suspense } from 'react';
+import { Navigate, Route, Routes } from 'react-router-dom';
+
+import { PhasePlaceholder } from '@/components/PhasePlaceholder.jsx';
+import { ProtectedRoute } from '@/components/ProtectedRoute.jsx';
+import { LoadingState } from '@/components/ui/states.jsx';
+import { adminNav, docsNav, tenantNav } from '@/config/navigation.js';
+import { ConsoleLayout } from '@/layouts/ConsoleLayout.jsx';
+import { MarketingLayout } from '@/layouts/MarketingLayout.jsx';
+import { REALM } from '@/lib/realms.js';
+import { ForgotPasswordPage, ResetPasswordPage } from '@/pages/auth/ForgotPasswordPage.jsx';
+import { LoginPage } from '@/pages/auth/LoginPage.jsx';
+import { ContactPage } from '@/pages/marketing/ContactPage.jsx';
+import { LandingPage } from '@/pages/marketing/LandingPage.jsx';
+import { PricingPage } from '@/pages/marketing/PricingPage.jsx';
+import { StatusPage } from '@/pages/marketing/StatusPage.jsx';
+import { NotFoundPage } from '@/pages/NotFoundPage.jsx';
+
+/**
+ * Route trees are code-split at the surface boundary: a prospect reading the
+ * marketing site never downloads the Admin Console, and a tenant never
+ * downloads admin screens at all.
+ */
+const AdminOverview = lazy(() =>
+  import('@/pages/admin/AdminOverview.jsx').then((m) => ({ default: m.AdminOverview })),
+);
+const TenantOverview = lazy(() =>
+  import('@/pages/tenant/TenantOverview.jsx').then((m) => ({ default: m.TenantOverview })),
+);
+const DocsHome = lazy(() => import('@/pages/docs/DocsHome.jsx').then((m) => ({ default: m.DocsHome })));
+const LeadsPipeline = lazy(() =>
+  import('@/pages/admin/LeadsPipeline.jsx').then((m) => ({ default: m.LeadsPipeline })),
+);
+const LeadDetail = lazy(() =>
+  import('@/pages/admin/LeadDetail.jsx').then((m) => ({ default: m.LeadDetail })),
+);
+const ContractsList = lazy(() =>
+  import('@/pages/admin/ContractsList.jsx').then((m) => ({ default: m.ContractsList })),
+);
+const CustomerDirectory = lazy(() =>
+  import('@/pages/admin/CustomerDirectory.jsx').then((m) => ({ default: m.CustomerDirectory })),
+);
+const CustomerDetail = lazy(() =>
+  import('@/pages/admin/CustomerDetail.jsx').then((m) => ({ default: m.CustomerDetail })),
+);
+const PlansConfig = lazy(() =>
+  import('@/pages/admin/PlansConfig.jsx').then((m) => ({ default: m.PlansConfig })),
+);
+const ContractDetail = lazy(() =>
+  import('@/pages/admin/ContractDetail.jsx').then((m) => ({ default: m.ContractDetail })),
+);
+const SignContractPage = lazy(() =>
+  import('@/pages/public/SignContractPage.jsx').then((m) => ({ default: m.SignContractPage })),
+);
+
+/** Turns a nav entry into a placeholder route until its phase builds it. */
+function placeholderRoutes(nav, { skip = [] } = {}) {
+  return nav
+    .flatMap((group) => group.items)
+    .filter((item) => !skip.includes(item.to))
+    .map((item) => (
+      <Route
+        key={item.to}
+        path={item.to.replace(/^\/(admin|app|docs)\/?/, '')}
+        element={
+          <PhasePlaceholder
+            title={item.label}
+            phase={item.phase}
+            description={`This screen is delivered in Phase ${item.phase} of the build plan. The navigation, layout, routing and authentication around it are already in place.`}
+          />
+        }
+      />
+    ));
+}
+
+export function App() {
+  return (
+    <Suspense fallback={<LoadingState className="min-h-dvh" />}>
+      <Routes>
+        {/* ---------------- Marketing / public ---------------- */}
+        <Route element={<MarketingLayout />}>
+          <Route index element={<LandingPage />} />
+          <Route path="status" element={<StatusPage />} />
+          {/* Reads the same source the Admin config writes — the site cannot
+              advertise a feature the plan does not grant. */}
+          <Route path="pricing" element={<PricingPage />} />
+          <Route path="product" element={<PhasePlaceholder title="Product tour" phase={12} />} />
+          {/* The only way an account can begin — posts into the Lead pipeline. */}
+          <Route path="contact" element={<ContactPage />} />
+        </Route>
+
+        {/* ---------------- Auth (public, outside every shell) ---------------- */}
+        <Route path="login" element={<LoginPage realm={REALM.TENANT} />} />
+        <Route path="forgot-password" element={<ForgotPasswordPage realm={REALM.TENANT} />} />
+        <Route path="reset-password" element={<ResetPasswordPage />} />
+        {/* Where the activation email lands. Same single-use-token flow as a
+            reset — a new customer setting their first password. */}
+        <Route path="set-password" element={<ResetPasswordPage />} />
+        <Route path="admin/login" element={<LoginPage realm={REALM.ADMIN} />} />
+        <Route path="admin/forgot-password" element={<ForgotPasswordPage realm={REALM.ADMIN} />} />
+        <Route path="admin/reset-password" element={<ResetPasswordPage />} />
+
+        {/* Customer-facing signing link. Unauthenticated: the recipient is a
+            prospect with no account, and the token in the URL is the credential. */}
+        <Route path="contracts/sign/:token" element={<SignContractPage />} />
+
+        {/* ---------------- Admin Console (staff only) ---------------- */}
+        <Route element={<ProtectedRoute realm={REALM.ADMIN} />}>
+          <Route
+            path="admin"
+            element={
+              <ConsoleLayout nav={adminNav} brand="Agent Platform" realm="Admin Console" homeTo="/admin" />
+            }
+          >
+            <Route index element={<AdminOverview />} />
+            <Route path="leads" element={<LeadsPipeline />} />
+            <Route path="leads/:id" element={<LeadDetail />} />
+            <Route path="contracts" element={<ContractsList />} />
+            <Route path="contracts/:id" element={<ContractDetail />} />
+            <Route path="plans" element={<PlansConfig />} />
+            <Route path="customers" element={<CustomerDirectory />} />
+            <Route path="customers/:id" element={<CustomerDetail />} />
+            {placeholderRoutes(adminNav, {
+              skip: ['/admin', '/admin/leads', '/admin/contracts', '/admin/plans', '/admin/customers'],
+            })}
+          </Route>
+        </Route>
+
+        {/* ---------------- Tenant Dashboard (customers only) ---------------- */}
+        <Route element={<ProtectedRoute realm={REALM.TENANT} />}>
+          <Route
+            path="app"
+            element={<ConsoleLayout nav={tenantNav} brand="Your workspace" realm="Dashboard" homeTo="/app" />}
+          >
+            <Route index element={<TenantOverview />} />
+            {placeholderRoutes(tenantNav, { skip: ['/app'] })}
+          </Route>
+        </Route>
+
+        {/* ---------------- Developer docs (public) ---------------- */}
+        <Route
+          path="docs"
+          element={
+            <ConsoleLayout
+              nav={docsNav}
+              brand="Agent Platform"
+              realm="Developer docs"
+              homeTo="/docs"
+              showUserMenu={false}
+            />
+          }
+        >
+          <Route index element={<DocsHome />} />
+          {placeholderRoutes(docsNav, { skip: ['/docs'] })}
+        </Route>
+
+        <Route path="/index.html" element={<Navigate to="/" replace />} />
+        <Route path="*" element={<NotFoundPage />} />
+      </Routes>
+    </Suspense>
+  );
+}

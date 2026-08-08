@@ -1,0 +1,163 @@
+import { useState } from 'react';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
+
+import { Button } from '@/components/ui/Button.jsx';
+import { Card } from '@/components/ui/Card.jsx';
+import { Field, FormError } from '@/components/ui/Field.jsx';
+import { Spinner } from '@/components/ui/states.jsx';
+import { useAuth } from '@/lib/auth-context.jsx';
+import { REALM } from '@/lib/realms.js';
+
+/**
+ * One component serves both sign-in screens.
+ *
+ * The two realms differ in which endpoint they call, where they land, and the
+ * copy around them — not in how the form behaves. Duplicating the component
+ * would mean fixing every future bug twice, and an auth bug fixed in only one
+ * place is a vulnerability.
+ */
+export function LoginPage({ realm }) {
+  const isAdmin = realm === REALM.ADMIN;
+  const { status, realm: currentRealm, loginAdmin, loginTenant } = useAuth();
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [tenantSlug, setTenantSlug] = useState('');
+  const [workspaces, setWorkspaces] = useState(null);
+  const [error, setError] = useState(null);
+  const [submitting, setSubmitting] = useState(false);
+
+  const home = isAdmin ? '/admin' : '/app';
+
+  // Already signed in to this realm — go where they were headed.
+  if (status === 'authenticated' && currentRealm === realm) {
+    return <Navigate to={location.state?.from ?? home} replace />;
+  }
+
+  async function handleSubmit(event) {
+    event.preventDefault();
+    setError(null);
+    setSubmitting(true);
+
+    try {
+      if (isAdmin) {
+        await loginAdmin({ email, password });
+      } else {
+        const challenge = await loginTenant({
+          email,
+          password,
+          ...(tenantSlug ? { tenantSlug } : {}),
+        });
+        if (challenge?.requiresTenantSelection) {
+          setWorkspaces(challenge.tenants);
+          setSubmitting(false);
+          return;
+        }
+      }
+      navigate(location.state?.from ?? home, { replace: true });
+    } catch (err) {
+      setError(err.message ?? 'Something went wrong. Please try again.');
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <div className="grid min-h-dvh place-items-center bg-surface-sunken px-6 py-12">
+      <div className="w-full max-w-sm">
+        <Link to="/" className="mb-8 flex items-center justify-center gap-2.5">
+          <span className="grid size-9 place-items-center rounded-lg bg-brand-600 text-sm font-bold text-white">
+            AI
+          </span>
+          <span className="text-sm font-semibold text-ink">Agent Platform</span>
+        </Link>
+
+        <Card className="p-7">
+          <h1 className="text-lg font-semibold text-ink">
+            {isAdmin ? 'Admin sign in' : 'Sign in to your workspace'}
+          </h1>
+          <p className="mt-1.5 text-sm text-ink-muted">
+            {isAdmin
+              ? 'Staff access to the platform console.'
+              : 'Use the credentials sent to you when your account was activated.'}
+          </p>
+
+          <form onSubmit={handleSubmit} className="mt-6 space-y-4" noValidate>
+            <FormError>{error}</FormError>
+
+            <Field
+              label="Email"
+              type="email"
+              name="email"
+              autoComplete="username"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="you@company.com"
+            />
+
+            <Field
+              label="Password"
+              type="password"
+              name="password"
+              autoComplete="current-password"
+              required
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+            />
+
+            {workspaces ? (
+              <div>
+                <label htmlFor="workspace" className="block text-sm font-medium text-ink">
+                  Workspace
+                </label>
+                <p className="mt-1 text-sm text-ink-muted">
+                  This address belongs to more than one workspace.
+                </p>
+                <select
+                  id="workspace"
+                  required
+                  value={tenantSlug}
+                  onChange={(e) => setTenantSlug(e.target.value)}
+                  className="mt-1.5 block w-full rounded-lg border border-line-strong bg-surface-raised px-3 py-2 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-brand-500/40"
+                >
+                  <option value="">Choose a workspace…</option>
+                  {workspaces.map((workspace) => (
+                    <option key={workspace.slug} value={workspace.slug}>
+                      {workspace.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            ) : null}
+
+            <Button type="submit" className="w-full" disabled={submitting}>
+              {submitting ? <Spinner className="size-4" /> : 'Sign in'}
+            </Button>
+          </form>
+
+          <div className="mt-5 text-center">
+            <Link
+              to={isAdmin ? '/admin/forgot-password' : '/forgot-password'}
+              className="text-sm text-brand-600 hover:underline"
+            >
+              Forgot your password?
+            </Link>
+          </div>
+        </Card>
+
+        {!isAdmin ? (
+          <p className="mt-6 text-center text-sm text-ink-muted">
+            {/* No signup link: accounts are created by an administrator after a
+                contract is signed (spec §7), so offering one would dead-end. */}
+            Don’t have an account yet?{' '}
+            <Link to="/contact" className="text-brand-600 hover:underline">
+              Talk to us
+            </Link>
+          </p>
+        ) : null}
+      </div>
+    </div>
+  );
+}

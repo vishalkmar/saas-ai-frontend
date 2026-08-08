@@ -1,0 +1,104 @@
+import { Menu, X } from 'lucide-react';
+import { useState } from 'react';
+import { Link, NavLink, Outlet } from 'react-router-dom';
+
+import { ImpersonationBanner, UserMenu } from '@/components/UserMenu.jsx';
+
+/**
+ * The shared chrome behind the Admin Console and the Tenant Dashboard.
+ *
+ * Both surfaces have the same anatomy — branded sidebar, section groups, top
+ * bar, scrolling content — so they share one layout rather than two that drift.
+ * What differs (nav items, brand label, realm colour) arrives as props.
+ */
+export function ConsoleLayout({ nav, brand, homeTo, realm, actions = null, showUserMenu = true }) {
+  const [mobileOpen, setMobileOpen] = useState(false);
+
+  const sidebar = (
+    <nav className="flex h-full flex-col gap-6 overflow-y-auto px-3 py-5" aria-label={`${realm} navigation`}>
+      <Link to={homeTo} className="flex items-center gap-2.5 px-2" onClick={() => setMobileOpen(false)}>
+        <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-brand-600 text-sm font-bold text-white">
+          AI
+        </span>
+        <span className="min-w-0">
+          <span className="block truncate text-sm font-semibold text-ink">{brand}</span>
+          <span className="block text-xs text-ink-subtle">{realm}</span>
+        </span>
+      </Link>
+
+      {nav.map((group) => (
+        <div key={group.section}>
+          <p className="px-2 pb-1.5 text-xs font-semibold uppercase tracking-wide text-ink-subtle">
+            {group.section}
+          </p>
+          <ul className="space-y-0.5">
+            {group.items.map((item) => (
+              <li key={item.to}>
+                <NavLink
+                  to={item.to}
+                  end={item.end}
+                  onClick={() => setMobileOpen(false)}
+                  className={({ isActive }) =>
+                    `flex items-center gap-2.5 rounded-lg px-2 py-1.5 text-sm transition-colors ${
+                      isActive
+                        ? 'bg-brand-50 font-medium text-brand-700'
+                        : 'text-ink-muted hover:bg-surface-sunken hover:text-ink'
+                    }`
+                  }
+                >
+                  <item.icon className="size-4 shrink-0" aria-hidden="true" />
+                  <span className="truncate">{item.label}</span>
+                </NavLink>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </nav>
+  );
+
+  return (
+    <div className="flex min-h-dvh bg-surface">
+      {/* Desktop sidebar */}
+      <aside className="hidden w-64 shrink-0 border-r border-line bg-surface-raised lg:block">
+        <div className="sticky top-0 h-dvh">{sidebar}</div>
+      </aside>
+
+      {/* Mobile drawer */}
+      {mobileOpen ? (
+        <div className="fixed inset-0 z-40 lg:hidden">
+          <button
+            type="button"
+            aria-label="Close navigation"
+            className="absolute inset-0 bg-black/40"
+            onClick={() => setMobileOpen(false)}
+          />
+          <aside className="relative h-full w-72 border-r border-line bg-surface-raised">{sidebar}</aside>
+        </div>
+      ) : null}
+
+      <div className="flex min-w-0 flex-1 flex-col">
+        {showUserMenu ? <ImpersonationBanner /> : null}
+
+        <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-line bg-surface-raised/90 px-4 backdrop-blur">
+          <button
+            type="button"
+            className="rounded-lg p-2 text-ink-muted hover:bg-surface-sunken lg:hidden"
+            aria-label={mobileOpen ? 'Close navigation' : 'Open navigation'}
+            aria-expanded={mobileOpen}
+            onClick={() => setMobileOpen((open) => !open)}
+          >
+            {mobileOpen ? <X className="size-5" /> : <Menu className="size-5" />}
+          </button>
+          <div className="min-w-0 flex-1" />
+          {actions}
+          {showUserMenu ? <UserMenu /> : null}
+        </header>
+
+        <main className="min-w-0 flex-1">
+          <Outlet />
+        </main>
+      </div>
+    </div>
+  );
+}
