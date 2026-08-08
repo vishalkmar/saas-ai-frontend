@@ -49,6 +49,9 @@ const PlansConfig = lazy(() =>
 const PaymentsInvoices = lazy(() =>
   import('@/pages/admin/PaymentsInvoices.jsx').then((m) => ({ default: m.PaymentsInvoices })),
 );
+const EmailTemplates = lazy(() =>
+  import('@/pages/admin/EmailTemplates.jsx').then((m) => ({ default: m.EmailTemplates })),
+);
 const RevenueDashboard = lazy(() =>
   import('@/pages/admin/RevenueDashboard.jsx').then((m) => ({ default: m.RevenueDashboard })),
 );
@@ -131,6 +134,7 @@ export function App() {
             <Route path="customers/:id" element={<CustomerDetail />} />
             <Route path="payments" element={<PaymentsInvoices />} />
             <Route path="revenue" element={<RevenueDashboard />} />
+            <Route path="email-templates" element={<EmailTemplates />} />
             {placeholderRoutes(adminNav, {
               skip: [
                 '/admin',
@@ -140,6 +144,7 @@ export function App() {
                 '/admin/customers',
                 '/admin/payments',
                 '/admin/revenue',
+                '/admin/email-templates',
               ],
             })}
           </Route>
