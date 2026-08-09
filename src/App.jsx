@@ -49,6 +49,12 @@ const PlansConfig = lazy(() =>
 const PaymentsInvoices = lazy(() =>
   import('@/pages/admin/PaymentsInvoices.jsx').then((m) => ({ default: m.PaymentsInvoices })),
 );
+const NotificationCenter = lazy(() =>
+  import('@/pages/admin/NotificationCenter.jsx').then((m) => ({ default: m.NotificationCenter })),
+);
+const NotificationsPage = lazy(() =>
+  import('@/pages/NotificationsPage.jsx').then((m) => ({ default: m.NotificationsPage })),
+);
 const EmailTemplates = lazy(() =>
   import('@/pages/admin/EmailTemplates.jsx').then((m) => ({ default: m.EmailTemplates })),
 );
@@ -135,6 +141,10 @@ export function App() {
             <Route path="payments" element={<PaymentsInvoices />} />
             <Route path="revenue" element={<RevenueDashboard />} />
             <Route path="email-templates" element={<EmailTemplates />} />
+            {/* Two different screens, deliberately: the Center sets the system
+                default, `notifications` is this admin's own inbox. */}
+            <Route path="notifications" element={<NotificationCenter />} />
+            <Route path="my-notifications" element={<NotificationsPage />} />
             {placeholderRoutes(adminNav, {
               skip: [
                 '/admin',
@@ -145,6 +155,7 @@ export function App() {
                 '/admin/payments',
                 '/admin/revenue',
                 '/admin/email-templates',
+                '/admin/notifications',
               ],
             })}
           </Route>
@@ -158,7 +169,8 @@ export function App() {
           >
             <Route index element={<TenantOverview />} />
             <Route path="invoices" element={<InvoicesPage />} />
-            {placeholderRoutes(tenantNav, { skip: ['/app', '/app/invoices'] })}
+            <Route path="notifications" element={<NotificationsPage />} />
+            {placeholderRoutes(tenantNav, { skip: ['/app', '/app/invoices', '/app/notifications'] })}
           </Route>
         </Route>
 

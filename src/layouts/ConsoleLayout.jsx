@@ -2,6 +2,7 @@ import { Menu, X } from 'lucide-react';
 import { useState } from 'react';
 import { Link, NavLink, Outlet } from 'react-router-dom';
 
+import { NotificationBell } from '@/components/NotificationBell.jsx';
 import { ImpersonationBanner, UserMenu } from '@/components/UserMenu.jsx';
 
 /**
@@ -92,6 +93,21 @@ export function ConsoleLayout({ nav, brand, homeTo, realm, actions = null, showU
           </button>
           <div className="min-w-0 flex-1" />
           {actions}
+          {/*
+            The bell lives in the shell, so it is on every screen of both
+            consoles rather than on whichever ones remembered it.
+
+            An admin's "see everything" goes to `my-notifications`, not to
+            `/admin/notifications` — that path is the Notification Center, which
+            configures what *everybody* receives. Two different things, and
+            sending somebody from their own bell to a global config screen is
+            the obvious wrong turn.
+          */}
+          {showUserMenu ? (
+            <NotificationBell
+              allTo={homeTo === '/admin' ? '/admin/my-notifications' : '/app/notifications'}
+            />
+          ) : null}
           {showUserMenu ? <UserMenu /> : null}
         </header>
 
