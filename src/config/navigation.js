@@ -98,13 +98,13 @@ export const tenantNav = [
     items: [
       { to: '/app/integrations', label: 'Integrations Hub', icon: Blocks, phase: 22 },
       { to: '/app/playground', label: 'Chat & Call Playground', icon: MessageSquare, phase: 20 },
-      { to: '/app/api-keys', label: 'API Keys & SDK', icon: KeyRound, phase: 26 },
+      { to: '/app/api-keys', label: 'API Keys & SDK', icon: KeyRound, phase: 26, feature: 'api_access' },
     ],
   },
   {
     section: 'Operate',
     items: [
-      { to: '/app/reports', label: 'Reports Generator', icon: Braces, phase: 28 },
+      { to: '/app/reports', label: 'Reports Generator', icon: Braces, phase: 28, feature: 'reports_pdf' },
       { to: '/app/usage', label: 'Usage & Billing', icon: Gauge, phase: 29 },
       { to: '/app/invoices', label: 'Invoices', icon: CreditCard, phase: 9 },
     ],

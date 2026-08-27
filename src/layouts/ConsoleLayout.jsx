@@ -2,8 +2,11 @@ import { Menu, X } from 'lucide-react';
 import { useState } from 'react';
 import { Link, NavLink, Outlet } from 'react-router-dom';
 
+import { Breadcrumb } from '@/components/Breadcrumb.jsx';
+import { GlobalSearch } from '@/components/GlobalSearch.jsx';
 import { NotificationBell } from '@/components/NotificationBell.jsx';
 import { ImpersonationBanner, UserMenu } from '@/components/UserMenu.jsx';
+import { FeatureLock } from '@/lib/entitlements.jsx';
 
 /**
  * The shared chrome behind the Admin Console and the Tenant Dashboard.
@@ -49,6 +52,10 @@ export function ConsoleLayout({ nav, brand, homeTo, realm, actions = null, showU
                 >
                   <item.icon className="size-4 shrink-0" aria-hidden="true" />
                   <span className="truncate">{item.label}</span>
+                  {/* Locked, not hidden: a customer who never sees a feature
+                      never discovers the reason to upgrade, and support ends up
+                      fielding "does this product do X" about the pricing page. */}
+                  {item.feature ? <FeatureLock feature={item.feature} className="ml-auto" /> : null}
                 </NavLink>
               </li>
             ))}
@@ -91,7 +98,10 @@ export function ConsoleLayout({ nav, brand, homeTo, realm, actions = null, showU
           >
             {mobileOpen ? <X className="size-5" /> : <Menu className="size-5" />}
           </button>
-          <div className="min-w-0 flex-1" />
+          <div className="flex min-w-0 flex-1 items-center gap-4">
+            <Breadcrumb nav={nav} homeTo={homeTo} />
+            <div className="ml-auto">{homeTo === '/app' ? <GlobalSearch /> : null}</div>
+          </div>
           {actions}
           {/*
             The bell lives in the shell, so it is on every screen of both

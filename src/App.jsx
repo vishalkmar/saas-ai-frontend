@@ -61,6 +61,10 @@ const EmailTemplates = lazy(() =>
 const RevenueDashboard = lazy(() =>
   import('@/pages/admin/RevenueDashboard.jsx').then((m) => ({ default: m.RevenueDashboard })),
 );
+const WorkspaceSettings = lazy(() =>
+  import('@/pages/tenant/WorkspaceSettings.jsx').then((m) => ({ default: m.WorkspaceSettings })),
+);
+const TeamPage = lazy(() => import('@/pages/tenant/TeamPage.jsx').then((m) => ({ default: m.TeamPage })));
 const InvoicesPage = lazy(() =>
   import('@/pages/tenant/InvoicesPage.jsx').then((m) => ({ default: m.InvoicesPage })),
 );
@@ -169,8 +173,12 @@ export function App() {
           >
             <Route index element={<TenantOverview />} />
             <Route path="invoices" element={<InvoicesPage />} />
+            <Route path="settings" element={<WorkspaceSettings />} />
+            <Route path="team" element={<TeamPage />} />
             <Route path="notifications" element={<NotificationsPage />} />
-            {placeholderRoutes(tenantNav, { skip: ['/app', '/app/invoices', '/app/notifications'] })}
+            {placeholderRoutes(tenantNav, {
+              skip: ['/app', '/app/invoices', '/app/notifications', '/app/settings', '/app/team'],
+            })}
           </Route>
         </Route>
 
