@@ -7,6 +7,7 @@ export const trainingKeys = {
   config: () => ['training', 'config'],
   sources: (filters) => ['training', 'sources', filters ?? {}],
   jobs: (filters) => ['training', 'jobs', filters ?? {}],
+  content: (id) => ['training', 'content', id],
 };
 
 /**
@@ -57,6 +58,31 @@ export function useRetryJob() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (id) => api.post(`/tenant/ingestion-jobs/${id}/retry`),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: trainingKeys.all }),
+  });
+}
+
+/**
+ * What a document was actually read as — the passages, and the transcript
+ * behind them.
+ *
+ * Fetched only when a screen asks for it: a large document's passages are
+ * hundreds of kilobytes nobody needs on a list page.
+ */
+export function useSourceContent(id) {
+  return useQuery({
+    queryKey: trainingKeys.content(id),
+    queryFn: ({ signal }) => api.get(`/tenant/data-sources/${id}/content`, { signal }),
+    select: (payload) => payload.data,
+    enabled: Boolean(id),
+  });
+}
+
+/** Correct a machine-generated transcript (module 15.06). */
+export function useReviseTranscript(id) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (text) => api.patch(`/tenant/data-sources/${id}/transcript`, { text }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: trainingKeys.all }),
   });
 }

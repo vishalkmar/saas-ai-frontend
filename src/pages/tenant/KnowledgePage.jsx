@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { Database, RefreshCw, Trash2 } from 'lucide-react';
+import { Database, Eye, RefreshCw, Trash2 } from 'lucide-react';
 
+import { TranscriptReview } from '@/components/TranscriptReview.jsx';
 import { Badge } from '@/components/ui/Badge.jsx';
 import { Button } from '@/components/ui/Button.jsx';
 import { Card, CardBody, CardHeader } from '@/components/ui/Card.jsx';
@@ -39,6 +40,9 @@ const SOURCE_TONE = {
   ARCHIVED: 'neutral',
 };
 
+/** Types whose reading is a machine's guess, and so is worth correcting. */
+const MEDIA_TYPES = new Set(['AUDIO', 'VIDEO', 'IMAGE']);
+
 const JOB_TONE = {
   SUCCEEDED: 'success',
   RUNNING: 'info',
@@ -52,6 +56,7 @@ export function KnowledgePage() {
   const sources = useDataSources();
   const jobs = useIngestionJobs();
   const [failure, setFailure] = useState(null);
+  const [reviewing, setReviewing] = useState(null);
 
   const retry = useRetryJob();
   const remove = useDeleteSource();
@@ -165,25 +170,39 @@ export function KnowledgePage() {
                       <td className="whitespace-nowrap px-4 py-3 text-slate-500">
                         {formatDateTime(source.createdAt)}
                       </td>
-                      <td className="px-4 py-3 text-right">
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          disabled={remove.isPending}
-                          onClick={() => {
-                            if (
-                              window.confirm(
-                                `Remove ${source.name}? Your agent will stop answering from it, and the storage is freed.`,
-                              )
-                            ) {
-                              run(() => remove.mutateAsync(source.id));
-                            }
-                          }}
-                          className="text-red-600 hover:bg-red-50 dark:text-red-400"
-                        >
-                          <Trash2 className="size-3.5" aria-hidden />
-                          Remove
-                        </Button>
+                      <td className="px-4 py-3">
+                        <div className="flex justify-end gap-1">
+                          {/*
+                            Only once there is something to look at. Offering it
+                            on a file still being processed opens an empty
+                            panel, which reads as a bug.
+                          */}
+                          {source.chunkCount > 0 || source.status === 'EMBEDDING' ? (
+                            <Button size="sm" variant="ghost" onClick={() => setReviewing(source)}>
+                              <Eye className="size-3.5" aria-hidden />
+                              {MEDIA_TYPES.has(source.type) ? 'Review' : 'View'}
+                            </Button>
+                          ) : null}
+
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            disabled={remove.isPending}
+                            onClick={() => {
+                              if (
+                                window.confirm(
+                                  `Remove ${source.name}? Your agent will stop answering from it, and the storage is freed.`,
+                                )
+                              ) {
+                                run(() => remove.mutateAsync(source.id));
+                              }
+                            }}
+                            className="text-red-600 hover:bg-red-50 dark:text-red-400"
+                          >
+                            <Trash2 className="size-3.5" aria-hidden />
+                            Remove
+                          </Button>
+                        </div>
                       </td>
                     </tr>
                   ))}
@@ -223,10 +242,33 @@ export function KnowledgePage() {
                       {job.dataSource?.name ?? 'Removed document'}
                     </p>
                     <p className="text-xs text-slate-400">
-                      {STAGE_LABEL[job.stage] ?? formatEnum(job.stage)}
+                      {job.progressNote || STAGE_LABEL[job.stage] || formatEnum(job.stage)}
                       {job.attempt > 0 ? ` · attempt ${job.attempt} of ${job.maxAttempts}` : ''}
                       {job.durationMs != null ? ` · ${formatDuration(job.durationMs)}` : ''}
                     </p>
+
+                    {/*
+                      A bar only while it is running (module 15.07).
+                      Transcribing a forty-minute recording is one stage that
+                      takes twenty minutes, and a spinner cannot be told apart
+                      from a stuck job — by the customer or by us.
+                    */}
+                    {job.status === 'RUNNING' ? (
+                      <div
+                        className="mt-1.5 h-1 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800"
+                        role="progressbar"
+                        aria-valuenow={job.progress ?? 0}
+                        aria-valuemin={0}
+                        aria-valuemax={100}
+                        aria-label={`Processing ${job.dataSource?.name ?? 'a file'}`}
+                      >
+                        <div
+                          className="h-full rounded-full bg-indigo-500 transition-[width] duration-500"
+                          style={{ width: `${job.progress ?? 0}%` }}
+                        />
+                      </div>
+                    ) : null}
+
                     {job.error ? (
                       <p className="mt-1 text-xs text-red-600 dark:text-red-400">{job.error}</p>
                     ) : null}
@@ -258,6 +300,8 @@ export function KnowledgePage() {
           )}
         </CardBody>
       </Card>
+
+      {reviewing ? <TranscriptReview dataSource={reviewing} onClose={() => setReviewing(null)} /> : null}
     </div>
   );
 }
