@@ -109,7 +109,9 @@ describe('ConsoleLayout: plan gating', () => {
     workspace.current = { plan: { planName: 'Growth', features: { api_access: true } } };
     renderShell();
 
-    expect(within(screen.getByRole('link', { name: navName('API Keys & SDK') })).queryByText('Upgrade')).toBeNull();
+    expect(
+      within(screen.getByRole('link', { name: navName('API Keys & SDK') })).queryByText('Upgrade'),
+    ).toBeNull();
   });
 
   it('shows no lock at all while the plan is still loading', () => {
@@ -137,10 +139,9 @@ describe('ConsoleLayout: breadcrumb and search', () => {
     const crumbs = within(screen.getByLabelText('Breadcrumb')).getAllByRole('listitem');
 
     expect(crumbs.map((li) => li.textContent)).toEqual(['Dashboard', 'Account', 'Settings']);
-    expect(within(screen.getByLabelText('Breadcrumb')).getByRole('link', { name: 'Dashboard' })).toHaveAttribute(
-      'href',
-      '/app',
-    );
+    expect(
+      within(screen.getByLabelText('Breadcrumb')).getByRole('link', { name: 'Dashboard' }),
+    ).toHaveAttribute('href', '/app');
   });
 
   it('offers workspace search in the tenant dashboard', () => {

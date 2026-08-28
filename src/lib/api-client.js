@@ -52,6 +52,18 @@ export function setAccessToken(token) {
   accessToken = token;
 }
 
+/**
+ * For the one caller that cannot go through `apiRequest`: file uploads.
+ *
+ * `fetch` reports no upload progress, so a file transfer has to use
+ * `XMLHttpRequest`, which needs the header set by hand. Deliberately narrow —
+ * it returns the token rather than storing it anywhere new, and it is still
+ * in memory only, never in `localStorage`.
+ */
+export function getAccessToken() {
+  return accessToken;
+}
+
 export function setSessionExpiredHandler(handler) {
   onSessionExpired = handler;
 }
