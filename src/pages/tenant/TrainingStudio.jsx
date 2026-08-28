@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Bot, HardDrive } from 'lucide-react';
 
 import { UploadZone } from '@/components/UploadZone.jsx';
+import { WebSourceForm } from '@/components/WebSourceForm.jsx';
 import { Card, CardBody, CardHeader } from '@/components/ui/Card.jsx';
 import { EmptyState, ErrorState, SkeletonRows } from '@/components/ui/states.jsx';
 import { useUploadConfig } from '@/lib/api/training.js';
@@ -99,6 +100,27 @@ export function TrainingStudio() {
           </CardBody>
         </Card>
       )}
+
+      {agents.length > 0 ? (
+        <Card>
+          <CardHeader
+            title="Add a website"
+            description="Point at your documentation and it is read the same way an uploaded file is."
+          />
+          <CardBody>
+            {/*
+              Not gated on storage. A crawl stores extracted text, not a file,
+              so a workspace whose file allowance is full can still add a site
+              — and telling them otherwise would be simply wrong.
+            */}
+            <WebSourceForm
+              agentId={agentId}
+              disabled={!agentId}
+              disabledReason="Choose an agent to train first."
+            />
+          </CardBody>
+        </Card>
+      ) : null}
     </div>
   );
 }

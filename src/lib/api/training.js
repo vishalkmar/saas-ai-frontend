@@ -87,6 +87,41 @@ export function useReviseTranscript(id) {
   });
 }
 
+/** Add a website as a source (module 16.01). */
+export function useAddWebsite() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body) => api.post('/tenant/websites', body),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: trainingKeys.all }),
+  });
+}
+
+/** Paste markup the crawler cannot reach (module 16.05). */
+export function useAddHtml() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body) => api.post('/tenant/html', body),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: trainingKeys.all }),
+  });
+}
+
+export function useRecrawl() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id) => api.post(`/tenant/data-sources/${id}/recrawl`),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: trainingKeys.all }),
+  });
+}
+
+/** Turn scheduled re-crawling on or off (module 16.04). */
+export function useSetRefresh(id) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (refreshInterval) => api.patch(`/tenant/data-sources/${id}/refresh`, { refreshInterval }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: trainingKeys.all }),
+  });
+}
+
 export function useDeleteSource() {
   const queryClient = useQueryClient();
   return useMutation({

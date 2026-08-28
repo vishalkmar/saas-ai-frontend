@@ -1,6 +1,7 @@
-import { useState } from 'react';
-import { Database, Eye, RefreshCw, Trash2 } from 'lucide-react';
+import { Fragment, useState } from 'react';
+import { Database, Eye, Globe, RefreshCw, Trash2 } from 'lucide-react';
 
+import { CrawlDetails } from '@/components/CrawlDetails.jsx';
 import { TranscriptReview } from '@/components/TranscriptReview.jsx';
 import { Badge } from '@/components/ui/Badge.jsx';
 import { Button } from '@/components/ui/Button.jsx';
@@ -57,6 +58,7 @@ export function KnowledgePage() {
   const jobs = useIngestionJobs();
   const [failure, setFailure] = useState(null);
   const [reviewing, setReviewing] = useState(null);
+  const [expanded, setExpanded] = useState(null);
 
   const retry = useRetryJob();
   const remove = useDeleteSource();
@@ -145,66 +147,87 @@ export function KnowledgePage() {
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                   {list.map((source) => (
-                    <tr key={source.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40">
-                      <td className="px-4 py-3">
-                        <p className="truncate font-medium text-slate-900 dark:text-white">{source.name}</p>
-                        <p className="text-xs text-slate-400">{formatEnum(source.type)}</p>
-                      </td>
-                      <td className="px-4 py-3">
-                        <Badge tone={SOURCE_TONE[source.status] ?? 'info'}>
-                          {STAGE_LABEL[source.status] ?? formatEnum(source.status)}
-                        </Badge>
-                        {/*
+                    <Fragment key={source.id}>
+                      <tr className="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+                        <td className="px-4 py-3">
+                          <p className="truncate font-medium text-slate-900 dark:text-white">{source.name}</p>
+                          <p className="text-xs text-slate-400">{formatEnum(source.type)}</p>
+                        </td>
+                        <td className="px-4 py-3">
+                          <Badge tone={SOURCE_TONE[source.status] ?? 'info'}>
+                            {STAGE_LABEL[source.status] ?? formatEnum(source.status)}
+                          </Badge>
+                          {/*
                           The message, not just the badge. "Failed" tells
                           somebody nothing they can act on; "this file did not
                           pass the malware scan" tells them to stop looking for
                           a bug in our product.
                         */}
-                        {source.statusMessage ? (
-                          <p className="mt-1 max-w-xs text-xs text-slate-500">{source.statusMessage}</p>
-                        ) : null}
-                      </td>
-                      <td className="px-4 py-3 tabular-nums text-slate-500">
-                        {source.sizeBytes == null ? '—' : formatBytes(source.sizeBytes)}
-                      </td>
-                      <td className="whitespace-nowrap px-4 py-3 text-slate-500">
-                        {formatDateTime(source.createdAt)}
-                      </td>
-                      <td className="px-4 py-3">
-                        <div className="flex justify-end gap-1">
-                          {/*
+                          {source.statusMessage ? (
+                            <p className="mt-1 max-w-xs text-xs text-slate-500">{source.statusMessage}</p>
+                          ) : null}
+                        </td>
+                        <td className="px-4 py-3 tabular-nums text-slate-500">
+                          {source.sizeBytes == null ? '—' : formatBytes(source.sizeBytes)}
+                        </td>
+                        <td className="whitespace-nowrap px-4 py-3 text-slate-500">
+                          {formatDateTime(source.createdAt)}
+                        </td>
+                        <td className="px-4 py-3">
+                          <div className="flex justify-end gap-1">
+                            {/*
                             Only once there is something to look at. Offering it
                             on a file still being processed opens an empty
                             panel, which reads as a bug.
                           */}
-                          {source.chunkCount > 0 || source.status === 'EMBEDDING' ? (
-                            <Button size="sm" variant="ghost" onClick={() => setReviewing(source)}>
-                              <Eye className="size-3.5" aria-hidden />
-                              {MEDIA_TYPES.has(source.type) ? 'Review' : 'View'}
-                            </Button>
-                          ) : null}
+                            {source.type === 'WEBPAGE' ? (
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                onClick={() => setExpanded(expanded === source.id ? null : source.id)}
+                              >
+                                <Globe className="size-3.5" aria-hidden />
+                                {expanded === source.id ? 'Hide pages' : 'Pages'}
+                              </Button>
+                            ) : null}
 
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            disabled={remove.isPending}
-                            onClick={() => {
-                              if (
-                                window.confirm(
-                                  `Remove ${source.name}? Your agent will stop answering from it, and the storage is freed.`,
-                                )
-                              ) {
-                                run(() => remove.mutateAsync(source.id));
-                              }
-                            }}
-                            className="text-red-600 hover:bg-red-50 dark:text-red-400"
-                          >
-                            <Trash2 className="size-3.5" aria-hidden />
-                            Remove
-                          </Button>
-                        </div>
-                      </td>
-                    </tr>
+                            {source.chunkCount > 0 || source.status === 'EMBEDDING' ? (
+                              <Button size="sm" variant="ghost" onClick={() => setReviewing(source)}>
+                                <Eye className="size-3.5" aria-hidden />
+                                {MEDIA_TYPES.has(source.type) ? 'Review' : 'View'}
+                              </Button>
+                            ) : null}
+
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              disabled={remove.isPending}
+                              onClick={() => {
+                                if (
+                                  window.confirm(
+                                    `Remove ${source.name}? Your agent will stop answering from it, and the storage is freed.`,
+                                  )
+                                ) {
+                                  run(() => remove.mutateAsync(source.id));
+                                }
+                              }}
+                              className="text-red-600 hover:bg-red-50 dark:text-red-400"
+                            >
+                              <Trash2 className="size-3.5" aria-hidden />
+                              Remove
+                            </Button>
+                          </div>
+                        </td>
+                      </tr>
+
+                      {source.type === 'WEBPAGE' && expanded === source.id ? (
+                        <tr>
+                          <td colSpan={5} className="p-0">
+                            <CrawlDetails source={source} onFailure={setFailure} />
+                          </td>
+                        </tr>
+                      ) : null}
+                    </Fragment>
                   ))}
                 </tbody>
               </table>
