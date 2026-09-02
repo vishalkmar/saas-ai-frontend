@@ -65,6 +65,9 @@ const WorkspaceSettings = lazy(() =>
   import('@/pages/tenant/WorkspaceSettings.jsx').then((m) => ({ default: m.WorkspaceSettings })),
 );
 const TeamPage = lazy(() => import('@/pages/tenant/TeamPage.jsx').then((m) => ({ default: m.TeamPage })));
+const Playground = lazy(() =>
+  import('@/pages/tenant/Playground.jsx').then((m) => ({ default: m.Playground })),
+);
 const PersonaStudio = lazy(() =>
   import('@/pages/tenant/PersonaStudio.jsx').then((m) => ({ default: m.PersonaStudio })),
 );
@@ -188,6 +191,7 @@ export function App() {
             <Route path="training" element={<TrainingStudio />} />
             <Route path="knowledge" element={<KnowledgePage />} />
             <Route path="persona" element={<PersonaStudio />} />
+            <Route path="playground" element={<Playground />} />
             {placeholderRoutes(tenantNav, {
               skip: [
                 '/app',
@@ -198,6 +202,7 @@ export function App() {
                 '/app/training',
                 '/app/knowledge',
                 '/app/persona',
+                '/app/playground',
               ],
             })}
           </Route>
