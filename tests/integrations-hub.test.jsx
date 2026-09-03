@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -59,6 +59,16 @@ vi.mock('@/lib/api/integrations.js', () => ({
     error: state.testError,
   }),
   useWhatsappTemplate: () => ({ mutate: vi.fn(), isPending: false }),
+
+  /*
+   * The hub renders the email card too. Nothing here asserts on it — that has
+   * its own file — so these are the quietest possible stand-ins.
+   */
+  useEmailStatus: () => ({ isLoading: false, data: { connected: false } }),
+  useEmailDrafts: () => ({ isLoading: false, data: [] }),
+  useEmailSettings: () => ({ mutate: vi.fn(), isPending: false }),
+  useSendDraft: () => ({ mutate: vi.fn(), isPending: false, isSuccess: false, isError: false }),
+  usePollMailbox: () => ({ mutate: vi.fn(), isPending: false }),
 }));
 
 const { IntegrationsHub } = await import('@/pages/tenant/IntegrationsHub.jsx');
@@ -83,6 +93,14 @@ function renderHub() {
   );
 }
 
+/**
+ * The WhatsApp card.
+ *
+ * The hub shows two near-identical connection forms, so everything here is
+ * scoped to one of them — otherwise "Connect" and "Not connected" match both.
+ */
+const whatsappCard = () => screen.findByRole('region', { name: 'WhatsApp Business' });
+
 beforeEach(() => {
   calls.connected.length = 0;
   calls.checked.length = 0;
@@ -101,11 +119,12 @@ describe('before anything is connected', () => {
   it('offers WhatsApp with an empty form', async () => {
     renderHub();
 
-    expect(await screen.findByText('WhatsApp Business')).toBeInTheDocument();
-    expect(screen.getByText('Not connected')).toBeInTheDocument();
-    expect(screen.getByLabelText(/access token/i)).toHaveValue('');
+    const card = await whatsappCard();
+
+    expect(within(card).getByText('Not connected')).toBeInTheDocument();
+    expect(within(card).getByLabelText(/access token/i)).toHaveValue('');
     // No connection, so nothing to test yet.
-    expect(screen.queryByRole('button', { name: /send test/i })).not.toBeInTheDocument();
+    expect(within(card).queryByRole('button', { name: /send test/i })).not.toBeInTheDocument();
   });
 
   it('shows the callback URL the server gave it', async () => {
@@ -120,17 +139,20 @@ describe('before anything is connected', () => {
 
   it('will not connect without the phone number id', async () => {
     renderHub();
-    expect(screen.getByRole('button', { name: /^connect$/i })).toBeDisabled();
+    const card = await whatsappCard();
+    expect(within(card).getByRole('button', { name: /^connect$/i })).toBeDisabled();
   });
 
   it('sends what was typed', async () => {
     const user = userEvent.setup();
     renderHub();
 
-    await user.type(screen.getByLabelText(/phone number id/i), '109876543210987');
-    await user.type(screen.getByLabelText(/access token/i), 'EAAG-the-token');
-    await user.type(screen.getByLabelText(/app secret/i), 'the-app-secret');
-    await user.click(screen.getByRole('button', { name: /^connect$/i }));
+    const card = await whatsappCard();
+
+    await user.type(within(card).getByLabelText(/phone number id/i), '109876543210987');
+    await user.type(within(card).getByLabelText(/access token/i), 'EAAG-the-token');
+    await user.type(within(card).getByLabelText(/app secret/i), 'the-app-secret');
+    await user.click(within(card).getByRole('button', { name: /^connect$/i }));
 
     expect(calls.connected[0]).toEqual({
       type: 'WHATSAPP',
@@ -294,7 +316,7 @@ describe('channels that are not built yet', () => {
     renderHub();
 
     // Better than an empty page that looks like something is broken.
-    expect(await screen.findByText('Email')).toBeInTheDocument();
-    expect(screen.getByText('Phase 23')).toBeInTheDocument();
+    expect(await screen.findByText('Your own database')).toBeInTheDocument();
+    expect(screen.getByText('Phase 24')).toBeInTheDocument();
   });
 });

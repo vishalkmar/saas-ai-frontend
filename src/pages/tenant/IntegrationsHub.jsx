@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { AlertTriangle, CheckCircle2, Link2, Plug, RefreshCw, Send, Unplug } from 'lucide-react';
 
+import { EmailChannelCard } from '@/components/EmailChannelCard.jsx';
 import { Badge } from '@/components/ui/Badge.jsx';
 import { Button } from '@/components/ui/Button.jsx';
 import { Card, CardBody, CardHeader } from '@/components/ui/Card.jsx';
@@ -47,6 +48,7 @@ export function IntegrationsHub() {
   const agents = overview.data?.agents?.list ?? [];
   const connected = integrations.data ?? [];
   const whatsapp = connected.find((entry) => entry.type === 'WHATSAPP') ?? null;
+  const emailChannel = connected.find((entry) => entry.type === 'EMAIL') ?? null;
 
   return (
     <div className="space-y-6">
@@ -63,7 +65,10 @@ export function IntegrationsHub() {
           description="A channel needs an agent to answer on it."
         />
       ) : (
-        <WhatsappCard integration={whatsapp} agents={agents} />
+        <>
+          <WhatsappCard integration={whatsapp} agents={agents} />
+          <EmailChannelCard integration={emailChannel} agents={agents} />
+        </>
       )}
 
       <ComingSoon catalog={catalog.data ?? []} connected={connected} />
@@ -109,7 +114,7 @@ function WhatsappCard({ integration, agents }) {
   };
 
   return (
-    <Card>
+    <Card role="region" aria-label="WhatsApp Business">
       <CardHeader
         title="WhatsApp Business"
         description="Your customers message your WhatsApp number; the agent answers from your documents."
@@ -372,7 +377,6 @@ function Fact({ label, children }) {
 function ComingSoon({ catalog, connected }) {
   const shipped = new Set(catalog.map((entry) => entry.type));
   const remaining = [
-    { type: 'EMAIL', label: 'Email', phase: 'Phase 23' },
     { type: 'DATABASE', label: 'Your own database', phase: 'Phase 24' },
     { type: 'WEBSITE_WIDGET', label: 'Website widget', phase: 'Phase 25' },
   ].filter((entry) => !shipped.has(entry.type) && !connected.some((c) => c.type === entry.type));

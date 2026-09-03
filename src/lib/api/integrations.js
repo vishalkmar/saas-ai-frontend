@@ -93,3 +93,56 @@ export function useWhatsappTemplate() {
     mutationFn: (body) => api.post('/tenant/whatsapp/template', body),
   });
 }
+
+// --- Email (Phase 23) ---------------------------------------------------------
+
+export function useEmailStatus() {
+  return useQuery({
+    queryKey: ['integrations', 'email'],
+    queryFn: ({ signal }) => api.get('/tenant/email/status', { signal }),
+    select: (payload) => payload.data,
+  });
+}
+
+/**
+ * Replies waiting for somebody to look at them.
+ *
+ * Polled while the tab is open, because a draft is work sitting in a queue and
+ * a screen that only updates on reload is one people stop trusting.
+ */
+export function useEmailDrafts() {
+  return useQuery({
+    queryKey: ['integrations', 'email', 'drafts'],
+    queryFn: ({ signal }) => api.get('/tenant/email/drafts', { signal }),
+    select: (payload) => payload.data,
+    refetchInterval: 30_000,
+  });
+}
+
+export function useEmailSettings() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (body) => api.patch('/tenant/email/settings', body),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: integrationKeys.all }),
+  });
+}
+
+export function useSendDraft() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ id, text }) => api.post(`/tenant/email/drafts/${id}/send`, { text }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: integrationKeys.all }),
+  });
+}
+
+/** Read the mailbox now, rather than waiting for the next scheduled poll. */
+export function usePollMailbox() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: () => api.post('/tenant/email/poll'),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: integrationKeys.all }),
+  });
+}
