@@ -207,3 +207,41 @@ export function useTryQuestion() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['integrations', 'database'] }),
   });
 }
+
+// =============================================================================
+// The website widget (module 25.06)
+
+/**
+ * The widget's settings, including its public key.
+ *
+ * Unlike every other credential here, this one *is* returned. A widget key
+ * lives in the page source of the customer's own website, so it is public by
+ * design and authorises nothing on its own — the domain lock does that work.
+ * Hiding it would only mean a customer who loses their snippet has to re-issue
+ * the key and re-edit their site for no gain.
+ */
+export function useWidgetSettings() {
+  return useQuery({
+    queryKey: ['integrations', 'widget'],
+    queryFn: ({ signal }) => api.get('/tenant/widget', { signal }),
+    select: (payload) => payload.data,
+  });
+}
+
+export function useConfigureWidget() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (body) => api.put('/tenant/widget', body),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: integrationKeys.all }),
+  });
+}
+
+export function useDisableWidget() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: () => api.delete('/tenant/widget'),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: integrationKeys.all }),
+  });
+}

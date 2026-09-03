@@ -3,6 +3,7 @@ import { AlertTriangle, CheckCircle2, Link2, Plug, RefreshCw, Send, Unplug } fro
 
 import { DatabaseCard } from '@/components/DatabaseCard.jsx';
 import { EmailChannelCard } from '@/components/EmailChannelCard.jsx';
+import { WidgetCard } from '@/components/WidgetCard.jsx';
 import { Badge } from '@/components/ui/Badge.jsx';
 import { Button } from '@/components/ui/Button.jsx';
 import { Card, CardBody, CardHeader } from '@/components/ui/Card.jsx';
@@ -71,10 +72,9 @@ export function IntegrationsHub() {
           <WhatsappCard integration={whatsapp} agents={agents} />
           <EmailChannelCard integration={emailChannel} agents={agents} />
           <DatabaseCard integration={database} agents={agents} />
+          <WidgetCard agents={agents} />
         </>
       )}
-
-      <ComingSoon catalog={catalog.data ?? []} connected={connected} />
     </div>
   );
 }
@@ -377,31 +377,6 @@ function Fact({ label, children }) {
 }
 
 /** The channels this build knows about but has not shipped yet. */
-function ComingSoon({ catalog, connected }) {
-  const shipped = new Set(catalog.map((entry) => entry.type));
-  const remaining = [
-    { type: 'WEBSITE_WIDGET', label: 'Website widget', phase: 'Phase 25' },
-  ].filter((entry) => !shipped.has(entry.type) && !connected.some((c) => c.type === entry.type));
-
-  if (remaining.length === 0) return null;
-
-  return (
-    <Card>
-      <CardHeader title="Not yet available" />
-      <CardBody>
-        <ul className="space-y-2">
-          {remaining.map((entry) => (
-            <li key={entry.type} className="flex items-center justify-between text-sm">
-              <span className="text-ink-muted">{entry.label}</span>
-              <Badge tone="neutral">{entry.phase}</Badge>
-            </li>
-          ))}
-        </ul>
-      </CardBody>
-    </Card>
-  );
-}
-
 /** Per-field problems from the API, so each sits beside its own input. */
 function fieldErrors(error) {
   if (!error) return {};

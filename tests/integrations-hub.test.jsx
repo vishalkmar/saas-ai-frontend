@@ -30,6 +30,11 @@ vi.mock('@/lib/api/tenant.js', () => ({
 vi.mock('@/lib/api/integrations.js', () => ({
   integrationKeys: { all: ['integrations'] },
   useIntegrations: () => ({ isLoading: false, isError: false, data: state.integrations }),
+  // The widget card sits on this page too. It has its own tests; here it only
+  // needs to render without reaching for the network.
+  useWidgetSettings: () => ({ isLoading: false, isError: false, data: null }),
+  useConfigureWidget: () => ({ mutate: vi.fn(), isPending: false, isError: false }),
+  useDisableWidget: () => ({ mutate: vi.fn(), isPending: false }),
   useIntegrationCatalog: () => ({
     isLoading: false,
     data: [{ type: 'WHATSAPP', label: 'WhatsApp Business', feature: 'whatsapp', required: [] }],
@@ -318,12 +323,19 @@ describe('the test send', () => {
   });
 });
 
-describe('channels that are not built yet', () => {
-  it('says which phase brings them', async () => {
+describe('every channel', () => {
+  it('is on the page, with nothing left promised for later', async () => {
+    /*
+     * There used to be a "not yet available" list here naming the phase each
+     * channel would arrive in. Phase 25 shipped the last of them, so the list
+     * is gone — a permanently empty "coming soon" card reads as breakage.
+     */
     renderHub();
 
-    // Better than an empty page that looks like something is broken.
-    expect(await screen.findByText('Website widget')).toBeInTheDocument();
-    expect(screen.getByText('Phase 25')).toBeInTheDocument();
+    for (const name of [/whatsapp business/i, /email channel/i, /database connection/i, /website widget/i]) {
+      expect(await screen.findByRole('region', { name })).toBeInTheDocument();
+    }
+
+    expect(screen.queryByText(/not yet available/i)).not.toBeInTheDocument();
   });
 });
