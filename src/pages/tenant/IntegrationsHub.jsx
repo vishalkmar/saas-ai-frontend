@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { AlertTriangle, CheckCircle2, Link2, Plug, RefreshCw, Send, Unplug } from 'lucide-react';
 
+import { DatabaseCard } from '@/components/DatabaseCard.jsx';
 import { EmailChannelCard } from '@/components/EmailChannelCard.jsx';
 import { Badge } from '@/components/ui/Badge.jsx';
 import { Button } from '@/components/ui/Button.jsx';
@@ -49,6 +50,7 @@ export function IntegrationsHub() {
   const connected = integrations.data ?? [];
   const whatsapp = connected.find((entry) => entry.type === 'WHATSAPP') ?? null;
   const emailChannel = connected.find((entry) => entry.type === 'EMAIL') ?? null;
+  const database = connected.find((entry) => entry.type === 'DATABASE') ?? null;
 
   return (
     <div className="space-y-6">
@@ -68,6 +70,7 @@ export function IntegrationsHub() {
         <>
           <WhatsappCard integration={whatsapp} agents={agents} />
           <EmailChannelCard integration={emailChannel} agents={agents} />
+          <DatabaseCard integration={database} agents={agents} />
         </>
       )}
 
@@ -377,7 +380,6 @@ function Fact({ label, children }) {
 function ComingSoon({ catalog, connected }) {
   const shipped = new Set(catalog.map((entry) => entry.type));
   const remaining = [
-    { type: 'DATABASE', label: 'Your own database', phase: 'Phase 24' },
     { type: 'WEBSITE_WIDGET', label: 'Website widget', phase: 'Phase 25' },
   ].filter((entry) => !shipped.has(entry.type) && !connected.some((c) => c.type === entry.type));
 

@@ -69,6 +69,13 @@ vi.mock('@/lib/api/integrations.js', () => ({
   useEmailSettings: () => ({ mutate: vi.fn(), isPending: false }),
   useSendDraft: () => ({ mutate: vi.fn(), isPending: false, isSuccess: false, isError: false }),
   usePollMailbox: () => ({ mutate: vi.fn(), isPending: false }),
+
+  // The database card too. Each has its own file; these keep the hub quiet.
+  useDatabaseStatus: () => ({ isLoading: false, data: { connected: false } }),
+  useDatabaseSchema: () => ({ isLoading: false, isError: false, data: [] }),
+  useQueryLog: () => ({ isLoading: false, data: [] }),
+  useShareTables: () => ({ mutate: vi.fn(), isPending: false, isError: false }),
+  useTryQuestion: () => ({ mutate: vi.fn(), isPending: false, isError: false }),
 }));
 
 const { IntegrationsHub } = await import('@/pages/tenant/IntegrationsHub.jsx');
@@ -316,7 +323,7 @@ describe('channels that are not built yet', () => {
     renderHub();
 
     // Better than an empty page that looks like something is broken.
-    expect(await screen.findByText('Your own database')).toBeInTheDocument();
-    expect(screen.getByText('Phase 24')).toBeInTheDocument();
+    expect(await screen.findByText('Website widget')).toBeInTheDocument();
+    expect(screen.getByText('Phase 25')).toBeInTheDocument();
   });
 });

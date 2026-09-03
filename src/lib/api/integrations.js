@@ -146,3 +146,64 @@ export function usePollMailbox() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: integrationKeys.all }),
   });
 }
+
+// --- The customer's own database (Phase 24) -----------------------------------
+
+export function useDatabaseStatus() {
+  return useQuery({
+    queryKey: ['integrations', 'database'],
+    queryFn: ({ signal }) => api.get('/tenant/database/status', { signal }),
+    select: (payload) => payload.data,
+  });
+}
+
+/**
+ * Every table the connected account can see.
+ *
+ * Only fetched once a connection exists — asking otherwise is a guaranteed 404
+ * and an error banner on a screen where nothing is wrong yet.
+ */
+export function useDatabaseSchema(enabled) {
+  return useQuery({
+    queryKey: ['integrations', 'database', 'schema'],
+    queryFn: ({ signal }) => api.get('/tenant/database/schema', { signal }),
+    select: (payload) => payload.data,
+    enabled: Boolean(enabled),
+    staleTime: 60_000,
+  });
+}
+
+export function useShareTables() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (allowedTables) => api.put('/tenant/database/tables', { allowedTables }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: integrationKeys.all }),
+  });
+}
+
+/** What the agent has read, and what was refused. */
+export function useQueryLog(enabled) {
+  return useQuery({
+    queryKey: ['integrations', 'database', 'queries'],
+    queryFn: ({ signal }) => api.get('/tenant/database/queries', { signal }),
+    select: (payload) => payload.data,
+    enabled: Boolean(enabled),
+    refetchInterval: 30_000,
+  });
+}
+
+/**
+ * Try a question and see the SQL it produces.
+ *
+ * A mutation: it costs a model call and runs a query against the customer's
+ * database, so it must not re-run because a window regained focus.
+ */
+export function useTryQuestion() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (question) => api.post('/tenant/database/try', { question }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['integrations', 'database'] }),
+  });
+}
