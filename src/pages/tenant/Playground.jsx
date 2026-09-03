@@ -12,6 +12,7 @@ import {
   ThumbsUp,
 } from 'lucide-react';
 
+import { CallPanel } from '@/components/CallPanel.jsx';
 import { Badge } from '@/components/ui/Badge.jsx';
 import { Button } from '@/components/ui/Button.jsx';
 import { Card, CardBody, CardHeader } from '@/components/ui/Card.jsx';
@@ -24,6 +25,7 @@ import {
   useMessageFeedback,
 } from '@/lib/api/chat.js';
 import { useTenantOverview } from '@/lib/api/tenant.js';
+import { useVoiceCapability } from '@/lib/api/voice.js';
 
 /**
  * The playground (modules 20.04 and 20.05).
@@ -136,6 +138,14 @@ function Conversation({ agentId, mode }) {
   const [turns, setTurns] = useState([]);
   const [draft, setDraft] = useState('');
   const [useDraft, setUseDraft] = useState(false);
+  /*
+   * Call mode prefers the real voice engine — the microphone, the same
+   * transcription a telephone call uses, the agent, and a spoken reply. The
+   * Phase 20 simulation is what is left when a deployment has no transcription
+   * configured, or when somebody asks for it explicitly.
+   */
+  const [forceSimulation, setForceSimulation] = useState(false);
+  const voice = useVoiceCapability();
   const [conversationId, setConversationId] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
@@ -248,6 +258,39 @@ function Conversation({ agentId, mode }) {
     if (conversationId) await closeConversation.mutateAsync(conversationId).catch(() => {});
     setCallState('ended');
   };
+
+  if (mode === 'call' && !forceSimulation && !voice.isLoading) {
+    return (
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <CallPanel
+          agentId={agentId}
+          useDraft={useDraft}
+          capability={voice.data}
+          onFallback={() => setForceSimulation(true)}
+        />
+
+        <aside className="space-y-6">
+          <Card>
+            <CardHeader
+              title="Persona"
+              description="Calls use the same persona, retrieval and guardrails as chat."
+            />
+            <CardBody>
+              <label className="flex items-center gap-2 text-sm text-ink-muted">
+                <input
+                  type="checkbox"
+                  checked={useDraft}
+                  onChange={(event) => setUseDraft(event.target.checked)}
+                  className="rounded border-line-strong"
+                />
+                Use draft persona
+              </label>
+            </CardBody>
+          </Card>
+        </aside>
+      </div>
+    );
+  }
 
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">

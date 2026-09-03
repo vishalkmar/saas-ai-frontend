@@ -20,6 +20,18 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const calls = vi.hoisted(() => ({ streams: [], feedback: [], ratings: [], closed: [] }));
 const state = vi.hoisted(() => ({ events: [], fail: null }));
 
+vi.mock('@/lib/api/voice.js', () => ({
+  voiceKeys: { capability: () => ['voice', 'capability'] },
+  useVoiceCapability: () => ({
+    isLoading: false,
+    data: {
+      transcription: { available: false, reason: 'Transcription is not enabled here.' },
+      speech: { available: false },
+      recording: false,
+    },
+  }),
+}));
+
 vi.mock('@/lib/api/tenant.js', () => ({
   useTenantOverview: () => ({
     isLoading: false,
@@ -288,12 +300,18 @@ describe('feedback', () => {
   });
 });
 
-describe('call mode', () => {
+describe('the typed call simulation', () => {
   it('waits to be started rather than dialling on arrival', async () => {
     const user = userEvent.setup();
     renderPlayground();
 
     await user.click(screen.getByRole('tab', { name: /call/i }));
+
+    // No transcription on this deployment, so the real call path says so rather
+    // than offering a microphone that produces silence.
+    expect(await screen.findByText(/Calls are not enabled here/i)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /typed simulation/i }));
 
     expect(screen.getByRole('button', { name: /start the call/i })).toBeInTheDocument();
     expect(screen.queryByPlaceholderText(/ask a question/i)).not.toBeInTheDocument();
@@ -309,6 +327,7 @@ describe('call mode', () => {
     renderPlayground();
 
     await user.click(screen.getByRole('tab', { name: /call/i }));
+    await user.click(await screen.findByRole('button', { name: /typed simulation/i }));
     await user.click(screen.getByRole('button', { name: /start the call/i }));
 
     const box = screen.getByPlaceholderText(/speak, or type your reply|ask a question/i);
@@ -325,6 +344,7 @@ describe('call mode', () => {
     renderPlayground();
 
     await user.click(screen.getByRole('tab', { name: /call/i }));
+    await user.click(await screen.findByRole('button', { name: /typed simulation/i }));
     await user.click(screen.getByRole('button', { name: /start the call/i }));
 
     const box = screen.getByPlaceholderText(/speak, or type your reply|ask a question/i);
