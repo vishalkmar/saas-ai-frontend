@@ -68,6 +68,9 @@ const TeamPage = lazy(() => import('@/pages/tenant/TeamPage.jsx').then((m) => ({
 const IntegrationsHub = lazy(() =>
   import('@/pages/tenant/IntegrationsHub.jsx').then((m) => ({ default: m.IntegrationsHub })),
 );
+const ApiKeysPage = lazy(() =>
+  import('@/pages/tenant/ApiKeysPage.jsx').then((m) => ({ default: m.ApiKeysPage })),
+);
 const Playground = lazy(() =>
   import('@/pages/tenant/Playground.jsx').then((m) => ({ default: m.Playground })),
 );
@@ -196,6 +199,7 @@ export function App() {
             <Route path="persona" element={<PersonaStudio />} />
             <Route path="playground" element={<Playground />} />
             <Route path="integrations" element={<IntegrationsHub />} />
+            <Route path="api-keys" element={<ApiKeysPage />} />
             {placeholderRoutes(tenantNav, {
               skip: [
                 '/app',
