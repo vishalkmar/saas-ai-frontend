@@ -4,6 +4,7 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 import { PhasePlaceholder } from '@/components/PhasePlaceholder.jsx';
 import { ProtectedRoute } from '@/components/ProtectedRoute.jsx';
 import { LoadingState } from '@/components/ui/states.jsx';
+import { DocsSearch } from '@/components/docs/DocsSearch.jsx';
 import { adminNav, docsNav, tenantNav } from '@/config/navigation.js';
 import { ConsoleLayout } from '@/layouts/ConsoleLayout.jsx';
 import { MarketingLayout } from '@/layouts/MarketingLayout.jsx';
@@ -28,6 +29,21 @@ const TenantOverview = lazy(() =>
   import('@/pages/tenant/TenantOverview.jsx').then((m) => ({ default: m.TenantOverview })),
 );
 const DocsHome = lazy(() => import('@/pages/docs/DocsHome.jsx').then((m) => ({ default: m.DocsHome })));
+const Authentication = lazy(() =>
+  import('@/pages/docs/Authentication.jsx').then((m) => ({ default: m.Authentication })),
+);
+const SdkInstall = lazy(() =>
+  import('@/pages/docs/SdkInstall.jsx').then((m) => ({ default: m.SdkInstall })),
+);
+const Endpoints = lazy(() =>
+  import('@/pages/docs/Endpoints.jsx').then((m) => ({ default: m.Endpoints })),
+);
+const Training = lazy(() => import('@/pages/docs/Training.jsx').then((m) => ({ default: m.Training })));
+const Webhooks = lazy(() => import('@/pages/docs/Webhooks.jsx').then((m) => ({ default: m.Webhooks })));
+const Limits = lazy(() => import('@/pages/docs/Limits.jsx').then((m) => ({ default: m.Limits })));
+const Changelog = lazy(() =>
+  import('@/pages/docs/Changelog.jsx').then((m) => ({ default: m.Changelog })),
+);
 const LeadsPipeline = lazy(() =>
   import('@/pages/admin/LeadsPipeline.jsx').then((m) => ({ default: m.LeadsPipeline })),
 );
@@ -227,11 +243,22 @@ export function App() {
               realm="Developer docs"
               homeTo="/docs"
               showUserMenu={false}
+              actions={
+                <div className="w-56 shrink-0 sm:w-72">
+                  <DocsSearch />
+                </div>
+              }
             />
           }
         >
           <Route index element={<DocsHome />} />
-          {placeholderRoutes(docsNav, { skip: ['/docs'] })}
+          <Route path="authentication" element={<Authentication />} />
+          <Route path="sdks" element={<SdkInstall />} />
+          <Route path="endpoints" element={<Endpoints />} />
+          <Route path="training" element={<Training />} />
+          <Route path="webhooks" element={<Webhooks />} />
+          <Route path="limits" element={<Limits />} />
+          <Route path="changelog" element={<Changelog />} />
         </Route>
 
         <Route path="/index.html" element={<Navigate to="/" replace />} />

@@ -1,0 +1,303 @@
+/**
+ * Every code sample in the documentation portal, in one place (module 27.02).
+ *
+ * ## Why they are collected here
+ *
+ * The previous version of the docs landing page documented a package called
+ * `@agent-platform/sdk` with a `client.chat({ agentId, message })` method.
+ * Neither has ever existed. That is what happens to samples scattered across
+ * pages: nobody checks them, and they quietly describe a product that was never
+ * built.
+ *
+ * Collecting them makes them checkable, and `tests/docs-samples.test.js` checks
+ * them — every method named in a sample must exist on the shipped SDK, and
+ * every path must exist in the API's own OpenAPI document.
+ *
+ * **What that does not do** is run them. Executing samples needs a live staging
+ * deployment with a seeded agent and a test key, which does not exist yet; the
+ * checks here catch the failure that actually happened, which was drift, not
+ * a runtime error.
+ */
+
+/** The methods each SDK exposes. Kept beside the samples that use them. */
+export const SDK_METHODS = {
+  node: [
+    'me',
+    'ask',
+    'stream',
+    'agents',
+    'conversations',
+    'conversation',
+    'closeConversation',
+    'documents',
+    'addDocument',
+    'addWebsite',
+    'deleteDocument',
+    'usage',
+  ],
+  python: [
+    'me',
+    'ask',
+    'stream',
+    'agents',
+    'conversations',
+    'conversation',
+    'close_conversation',
+    'documents',
+    'add_document',
+    'add_website',
+    'delete_document',
+    'usage',
+  ],
+  php: [
+    'me',
+    'ask',
+    'stream',
+    'agents',
+    'conversations',
+    'conversation',
+    'closeConversation',
+    'documents',
+    'addDocument',
+    'addWebsite',
+    'deleteDocument',
+    'usage',
+  ],
+};
+
+export const PACKAGES = {
+  node: '@agentsaas/sdk',
+  python: 'agentsaas',
+  php: 'agentsaas/sdk',
+};
+
+export const QUICKSTART = {
+  node: {
+    label: 'Node.js',
+    install: 'npm install @agentsaas/sdk',
+    code: `import { AgentClient } from '@agentsaas/sdk';
+
+const client = new AgentClient({ apiKey: process.env.AGENT_API_KEY });
+
+const result = await client.ask('What is your returns policy?');
+
+console.log(result.answer);
+console.log(result.citations.map((c) => c.label));
+
+// A refusal is a 200, not an error.
+if (!result.answered) console.log('No answer:', result.reason);`,
+  },
+
+  python: {
+    label: 'Python',
+    install: 'pip install agentsaas',
+    code: `import os
+from agentsaas import AgentClient
+
+client = AgentClient(api_key=os.environ["AGENT_API_KEY"])
+
+result = client.ask("What is your returns policy?")
+
+print(result["answer"])
+print([c["label"] for c in result["citations"]])
+
+# A refusal is a 200, not an error.
+if not result["answered"]:
+    print("No answer:", result["reason"])`,
+  },
+
+  php: {
+    label: 'PHP',
+    install: 'composer require agentsaas/sdk',
+    code: `use AgentSaas\\AgentClient;
+
+$client = new AgentClient(getenv('AGENT_API_KEY'));
+
+$result = $client->ask('What is your returns policy?');
+
+echo $result['answer'];
+
+// A refusal is a 200, not an error.
+if (!$result['answered']) {
+    echo 'No answer: ' . $result['reason'];
+}`,
+  },
+
+  curl: {
+    label: 'curl',
+    install: null,
+    code: `curl https://api.yourdomain.com/v1/chat \\
+  -H "Authorization: Bearer $AGENT_API_KEY" \\
+  -H "Content-Type: application/json" \\
+  -d '{"question":"What is your returns policy?"}'`,
+  },
+};
+
+export const STREAMING = {
+  node: {
+    label: 'Node.js',
+    install: null,
+    code: `for await (const event of client.stream('What is your returns policy?')) {
+  if (event.type === 'token') process.stdout.write(event.text);
+}`,
+  },
+
+  python: {
+    label: 'Python',
+    install: null,
+    code: `for event in client.stream("What is your returns policy?"):
+    if event["type"] == "token":
+        print(event["text"], end="", flush=True)`,
+  },
+
+  php: {
+    label: 'PHP',
+    install: null,
+    code: `$client->stream('What is your returns policy?', function (array $event) {
+    if ($event['type'] === 'token') {
+        echo $event['text'];
+        flush();
+    }
+});`,
+  },
+
+  curl: {
+    label: 'curl',
+    install: null,
+    code: `curl -N https://api.yourdomain.com/v1/chat/stream \\
+  -H "Authorization: Bearer $AGENT_API_KEY" \\
+  -H "Content-Type: application/json" \\
+  -d '{"question":"What is your returns policy?"}'`,
+  },
+};
+
+export const CONTINUING = {
+  node: {
+    label: 'Node.js',
+    install: null,
+    code: `// Use your own thread id and you never have to store ours.
+await client.ask('And to the Channel Islands?', {
+  externalId: \`ticket-\${ticket.id}\`,
+});`,
+  },
+
+  python: {
+    label: 'Python',
+    install: null,
+    code: `# Use your own thread id and you never have to store ours.
+client.ask("And to the Channel Islands?", external_id=f"ticket-{ticket.id}")`,
+  },
+
+  php: {
+    label: 'PHP',
+    install: null,
+    code: `// Use your own thread id and you never have to store ours.
+$client->ask('And to the Channel Islands?', [
+    'externalId' => "ticket-{$ticket->id}",
+]);`,
+  },
+};
+
+export const TRAINING = {
+  node: {
+    label: 'Node.js',
+    install: null,
+    code: `// Accepted immediately; searchable a little later.
+const doc = await client.addDocument({
+  title: 'Returns policy',
+  content: '# Returns\\n\\nWe accept returns within 30 days.',
+});
+
+// Poll until it is ready.
+const ready = async () => {
+  const all = await client.documents();
+  return all.find((d) => d.id === doc.id)?.status === 'INDEXED';
+};`,
+  },
+
+  python: {
+    label: 'Python',
+    install: null,
+    code: `# Accepted immediately; searchable a little later.
+doc = client.add_document(
+    title="Returns policy",
+    content="# Returns\\n\\nWe accept returns within 30 days.",
+)
+
+# Poll until it is ready.
+def ready():
+    return any(
+        d["id"] == doc["id"] and d["status"] == "INDEXED"
+        for d in client.documents()
+    )`,
+  },
+
+  php: {
+    label: 'PHP',
+    install: null,
+    code: `// Accepted immediately; searchable a little later.
+$doc = $client->addDocument('Returns policy', "# Returns\\n\\nWe accept returns within 30 days.");
+
+// Poll until it is ready.
+$ready = function () use ($client, $doc) {
+    foreach ($client->documents() as $d) {
+        if ($d['id'] === $doc['id']) {
+            return $d['status'] === 'INDEXED';
+        }
+    }
+
+    return false;
+};`,
+  },
+};
+
+export const ERRORS = {
+  node: {
+    label: 'Node.js',
+    install: null,
+    code: `import { AgentError } from '@agentsaas/sdk';
+
+try {
+  await client.ask('What is your returns policy?');
+} catch (error) {
+  if (error instanceof AgentError) {
+    console.error(error.code);      // branch on this
+    console.error(error.requestId); // quote this when reporting a problem
+  }
+}`,
+  },
+
+  python: {
+    label: 'Python',
+    install: null,
+    code: `from agentsaas import AgentError
+
+try:
+    client.ask("What is your returns policy?")
+except AgentError as error:
+    print(error.code)        # branch on this
+    print(error.request_id)  # quote this when reporting a problem`,
+  },
+
+  php: {
+    label: 'PHP',
+    install: null,
+    code: `use AgentSaas\\AgentError;
+
+try {
+    $client->ask('What is your returns policy?');
+} catch (AgentError $error) {
+    echo $error->code();      // branch on this
+    echo $error->requestId(); // quote this when reporting a problem
+}`,
+  },
+};
+
+/**
+ * Every API path a sample calls.
+ *
+ * Listed rather than parsed out of the code, because parsing paths from four
+ * languages' worth of string literals is guesswork. The test asserts each of
+ * these exists in the live OpenAPI document.
+ */
+export const SAMPLE_PATHS = ['/chat', '/chat/stream', '/documents'];

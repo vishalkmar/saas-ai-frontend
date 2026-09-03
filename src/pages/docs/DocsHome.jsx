@@ -1,103 +1,99 @@
-import { Card } from '@/components/ui/Card.jsx';
+import { Link } from 'react-router-dom';
 
-const snippets = [
-  {
-    language: 'Node.js',
-    install: 'npm install @agent-platform/sdk',
-    code: `import { AgentClient } from '@agent-platform/sdk';
-
-const client = new AgentClient({ apiKey: process.env.AGENT_API_KEY });
-
-const reply = await client.chat({
-  agentId: 'agt_...',
-  message: 'What is your return policy?',
-});
-
-console.log(reply.text, reply.citations);`,
-  },
-  {
-    language: 'Python',
-    install: 'pip install agent-platform',
-    code: `from agent_platform import AgentClient
-
-client = AgentClient(api_key=os.environ["AGENT_API_KEY"])
-
-reply = client.chat(
-    agent_id="agt_...",
-    message="What is your return policy?",
-)
-
-print(reply.text, reply.citations)`,
-  },
-];
+import { CodeTabs } from '@/components/docs/CodeBlock.jsx';
+import { Callout, DocPage, DocSection } from '@/components/docs/DocPage.jsx';
+import { QUICKSTART } from '@/config/docs-samples.js';
 
 /**
- * The docs landing page. Written by hand; the endpoint reference under
- * /docs/endpoints is generated from the OpenAPI spec in Phase 27 so it can
- * never drift from the running API.
+ * Getting started (module 27.02).
+ *
+ * Written by hand, unlike the endpoint reference, because a first page has to
+ * make choices a generator cannot: what to show first, what to leave out, and
+ * which two mistakes to head off before somebody makes them.
+ *
+ * The samples come from `docs-samples.js`, which is the single place every
+ * snippet in this portal lives — a test asserts they use methods the SDKs
+ * actually have, because the previous version of this page documented a
+ * `client.chat()` that was never shipped.
  */
 export function DocsHome() {
   return (
-    <div className="mx-auto max-w-3xl px-6 py-10">
-      <h1 className="text-2xl font-semibold text-ink">Getting started</h1>
-      <p className="mt-3 text-sm leading-relaxed text-ink-muted">
-        Your trained agent is reachable over a REST API and through official SDKs. Authentication uses an API
-        key issued from <span className="font-medium text-ink">API Keys &amp; SDK</span> in your dashboard.
-        Test keys hit the same endpoints against your draft agent version and are never billed.
-      </p>
+    <DocPage
+      title="Getting started"
+      intro="Your trained agent over a REST API, with official SDKs for Node, Python and PHP."
+    >
+      <Callout title="You need a key first">
+        Keys are issued from <strong>API Keys &amp; SDK</strong> in your dashboard. There is no
+        self-serve signup here — if your workspace is not active yet, your onboarding contact can
+        arrange it.
+      </Callout>
 
-      <div className="mt-8 rounded-card border border-info/30 bg-info-soft px-5 py-4">
-        <p className="text-sm text-ink">
-          <span className="font-semibold">Before you start:</span> API keys are issued when an administrator
-          activates your account. If you do not have one yet, your onboarding contact can arrange it.
+      <DocSection id="first-request" title="Your first request">
+        <p>
+          One call. The agent answers from the documents you have trained it on, and tells you
+          which ones it used.
         </p>
-      </div>
+        <CodeTabs samples={QUICKSTART} />
+      </DocSection>
 
-      <h2 className="mt-10 text-lg font-semibold text-ink">Your first request</h2>
-      <div className="mt-4 space-y-6">
-        {snippets.map((snippet) => (
-          <Card key={snippet.language} className="overflow-hidden">
-            <div className="flex items-center justify-between border-b border-line px-5 py-3">
-              <span className="text-sm font-semibold text-ink">{snippet.language}</span>
-              <code className="rounded bg-surface-sunken px-2 py-1 font-mono text-xs text-ink-muted">
-                {snippet.install}
-              </code>
-            </div>
-            <pre className="overflow-x-auto px-5 py-4">
-              <code className="font-mono text-xs leading-relaxed text-ink">{snippet.code}</code>
-            </pre>
-          </Card>
-        ))}
-      </div>
+      <DocSection id="refusals" title="A refusal is not an error">
+        <p>
+          When the agent cannot find an answer in your documents, it says so rather than guessing.
+          That comes back as a <strong>200</strong> with <code>answered: false</code> and a{' '}
+          <code>reason</code> — not as an exception, and not as a 4xx.
+        </p>
+        <p>
+          This is deliberate and it matters: if a refusal threw, every integration would learn to
+          catch and ignore it, and that is how a real error gets swallowed six months later. Check{' '}
+          <code>answered</code> and decide what your product should do — hand off to a person, show
+          a fallback, log it as a gap in your documents.
+        </p>
+      </DocSection>
 
-      <h2 className="mt-10 text-lg font-semibold text-ink">Base URL and versioning</h2>
-      <p className="mt-3 text-sm leading-relaxed text-ink-muted">
-        Every endpoint lives under <code className="font-mono text-ink">/v1</code>. The v1 contract is frozen
-        — new fields may be added, but nothing is removed or renamed without a new version and a published
-        deprecation window.
-      </p>
+      <DocSection id="test-keys" title="Test and live keys">
+        <p>
+          A <code>sk_test_</code> key behaves exactly like a live one and hits the same endpoints.
+          Use it in your non-production environment so a staging deploy cannot fill your real
+          transcripts.
+        </p>
+        <p>
+          Both belong on your server. Anything you put in a browser is public — for a chat bubble
+          on your own website, use the{' '}
+          <Link to="/docs/authentication" className="text-brand-600 underline">
+            widget key
+          </Link>{' '}
+          instead, which is domain-locked and safe to publish.
+        </p>
+      </DocSection>
 
-      <h2 className="mt-10 text-lg font-semibold text-ink">Errors</h2>
-      <p className="mt-3 text-sm leading-relaxed text-ink-muted">
-        Failures always return the same envelope, so you can branch on{' '}
-        <code className="font-mono text-ink">error.code</code> rather than parsing messages:
-      </p>
-      <Card className="mt-4 overflow-hidden">
-        <pre className="overflow-x-auto px-5 py-4">
-          <code className="font-mono text-xs leading-relaxed text-ink">{`{
-  "error": {
-    "code": "QUOTA_EXCEEDED",
-    "message": "You have used your plan allowance for this billing period.",
-    "details": { "metric": "MESSAGES", "limit": 25000, "used": 25000 },
-    "requestId": "6f1c…"
-  }
-}`}</code>
-        </pre>
-      </Card>
-      <p className="mt-3 text-sm text-ink-muted">
-        Always log <code className="font-mono text-ink">requestId</code> — it is what support needs to trace a
-        specific failure.
-      </p>
-    </div>
+      <DocSection id="next" title="Where to go next">
+        <ul className="list-disc space-y-1 pl-5">
+          <li>
+            <Link to="/docs/authentication" className="text-brand-600 underline">
+              Authentication
+            </Link>{' '}
+            — keys, scopes, and what each one allows.
+          </li>
+          <li>
+            <Link to="/docs/endpoints" className="text-brand-600 underline">
+              Core endpoints
+            </Link>{' '}
+            — every endpoint, generated from the running API.
+          </li>
+          <li>
+            <Link to="/docs/training" className="text-brand-600 underline">
+              Training API
+            </Link>{' '}
+            — adding and removing what the agent knows.
+          </li>
+          <li>
+            <Link to="/docs/limits" className="text-brand-600 underline">
+              Rate limits &amp; errors
+            </Link>{' '}
+            — what to retry, and what not to.
+          </li>
+        </ul>
+      </DocSection>
+    </DocPage>
   );
 }
