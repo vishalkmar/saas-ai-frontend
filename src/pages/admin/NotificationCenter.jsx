@@ -36,8 +36,8 @@ export function NotificationCenter() {
   return (
     <div className="space-y-6">
       <header>
-        <h1 className="text-2xl font-semibold text-slate-900 dark:text-white">Notification Center</h1>
-        <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+        <h1 className="text-2xl font-semibold text-ink">Notification Center</h1>
+        <p className="mt-1 text-sm text-ink-muted">
           Which events are delivered on which channels, by default.
         </p>
       </header>
@@ -61,8 +61,8 @@ export function NotificationCenter() {
       ) : null}
 
       {health && !health.stream.crossInstance ? (
-        <p className="flex items-start gap-2 rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300">
-          <Info className="mt-0.5 size-4 shrink-0 text-slate-400" aria-hidden />
+        <p className="flex items-start gap-2 rounded-lg border border-line bg-surface-sunken p-3 text-sm text-ink-muted">
+          <Info className="mt-0.5 size-4 shrink-0 text-ink-subtle" aria-hidden />
           <span>
             Live delivery is in-process, so it reaches {health.stream.connections} connection
             {health.stream.connections === 1 ? '' : 's'} on this instance only. Everyone else picks
@@ -72,7 +72,7 @@ export function NotificationCenter() {
       ) : null}
 
       {!mayConfigure ? (
-        <p className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300">
+        <p className="rounded-lg border border-line bg-surface-sunken p-3 text-sm text-ink-muted">
           You can read this configuration. Changing a default is Super Admin only — it changes what every
           person on the platform receives.
         </p>
@@ -91,7 +91,7 @@ export function NotificationCenter() {
           ) : (
             <table className="w-full text-sm">
               <caption className="sr-only">Default delivery channels by event</caption>
-              <thead className="border-b border-slate-200 text-left text-xs uppercase tracking-wide text-slate-500 dark:border-slate-700">
+              <thead className="border-b border-line text-left text-xs uppercase tracking-wide text-ink-muted">
                 <tr>
                   <th scope="col" className="px-4 py-3 font-medium">
                     Event
@@ -109,12 +109,12 @@ export function NotificationCenter() {
                   ))}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+              <tbody className="divide-y divide-line">
                 {config.map((event) => (
                   <tr key={event.type}>
                     <td className="px-4 py-3">
-                      <p className="font-medium text-slate-900 dark:text-white">{event.description}</p>
-                      <p className="mt-0.5 flex items-center gap-2 font-mono text-xs text-slate-400">
+                      <p className="font-medium text-ink">{event.description}</p>
+                      <p className="mt-0.5 flex items-center gap-2 font-mono text-xs text-ink-subtle">
                         {event.type}
                         {event.digestible ? <Badge tone="neutral">Batched</Badge> : null}
                       </p>
@@ -143,7 +143,7 @@ export function NotificationCenter() {
                                   enabled: e.target.checked,
                                 })
                               }
-                              className="size-4 rounded border-slate-300 disabled:opacity-40"
+                              className="size-4 rounded border-line-strong disabled:opacity-40"
                             />
                           </label>
                         ) : (
@@ -152,7 +152,7 @@ export function NotificationCenter() {
                             floor — this channel is not available for this event
                             at all, and a switch that cannot move reads as a bug.
                           */
-                          <span className="text-slate-300" aria-label="Not available for this event">
+                          <span className="text-ink-subtle" aria-label="Not available for this event">
                             —
                           </span>
                         )}
@@ -167,7 +167,7 @@ export function NotificationCenter() {
       </Card>
 
       {health && health.webhooks.dead > 0 ? (
-        <p className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-100">
+        <p className="flex items-start gap-2 rounded-lg border border-warning/40 bg-warning-soft p-3 text-sm text-ink">
           <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
           <span>
             {health.webhooks.dead} webhook{health.webhooks.dead === 1 ? '' : 's'} exhausted every retry and
@@ -176,7 +176,7 @@ export function NotificationCenter() {
         </p>
       ) : null}
 
-      <p className="text-xs text-slate-400">
+      <p className="text-xs text-ink-subtle">
         Every event, its payload and its delivery rules are documented in <code>docs/events.md</code> in the
         API repository.
       </p>

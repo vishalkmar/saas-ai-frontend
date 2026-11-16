@@ -30,8 +30,8 @@ export function InvoicesPage() {
   return (
     <div className="space-y-6">
       <header>
-        <h1 className="text-2xl font-semibold text-slate-900 dark:text-white">Invoices</h1>
-        <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+        <h1 className="text-2xl font-semibold text-ink">Invoices</h1>
+        <p className="mt-1 text-sm text-ink-muted">
           Every invoice raised on your workspace, and what is still outstanding.
         </p>
       </header>
@@ -50,7 +50,7 @@ export function InvoicesPage() {
       {failure ? (
         <div
           role="alert"
-          className="flex items-start gap-3 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800 dark:border-red-900 dark:bg-red-950 dark:text-red-200"
+          className="flex items-start gap-3 rounded-lg border border-danger/30 bg-danger-soft p-4 text-sm text-danger"
         >
           <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden />
           <span>{failure}</span>
@@ -74,7 +74,7 @@ export function InvoicesPage() {
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <caption className="sr-only">Invoices for this workspace</caption>
-                <thead className="border-b border-slate-200 text-left text-xs uppercase tracking-wide text-slate-500 dark:border-slate-700">
+                <thead className="border-b border-line text-left text-xs uppercase tracking-wide text-ink-muted">
                   <tr>
                     <th scope="col" className="px-4 py-3 font-medium">
                       Invoice
@@ -99,7 +99,7 @@ export function InvoicesPage() {
                     </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                <tbody className="divide-y divide-line">
                   {invoices.map((invoice) => (
                     <InvoiceRow
                       key={invoice.id}
@@ -116,7 +116,7 @@ export function InvoicesPage() {
         </CardBody>
       </Card>
 
-      <p className="text-xs text-slate-400">
+      <p className="text-xs text-ink-subtle">
         Payments are handled by Cashfree. Your card details are entered on their secure checkout and never
         reach this platform.
       </p>
@@ -153,10 +153,10 @@ function InvoiceRow({ invoice, busy, onBusy, onFailure }) {
   }
 
   return (
-    <tr className="hover:bg-slate-50 dark:hover:bg-slate-800/40">
-      <td className="px-4 py-3 font-medium text-slate-900 dark:text-white">{invoice.number}</td>
-      <td className="px-4 py-3 text-slate-500">{formatDate(invoice.issuedAt)}</td>
-      <td className="px-4 py-3 text-slate-500">
+    <tr className="hover:bg-surface-sunken">
+      <td className="px-4 py-3 font-medium text-ink">{invoice.number}</td>
+      <td className="px-4 py-3 text-ink-muted">{formatDate(invoice.issuedAt)}</td>
+      <td className="px-4 py-3 text-ink-muted">
         {invoice.periodStart ? (
           <>
             {formatDate(invoice.periodStart)} – {formatDate(invoice.periodEnd)}
@@ -165,16 +165,16 @@ function InvoiceRow({ invoice, busy, onBusy, onFailure }) {
           '—'
         )}
       </td>
-      <td className="px-4 py-3 text-right tabular-nums text-slate-900 dark:text-white">
+      <td className="px-4 py-3 text-right tabular-nums text-ink">
         {money(invoice.totalMinor, invoice.currency, { precise: true })}
       </td>
       <td className="px-4 py-3 text-right tabular-nums">
         {owing ? (
-          <span className="font-medium text-red-600 dark:text-red-400">
+          <span className="font-medium text-danger">
             {money(invoice.outstandingMinor, invoice.currency, { precise: true })}
           </span>
         ) : (
-          <span className="text-slate-400">—</span>
+          <span className="text-ink-subtle">—</span>
         )}
       </td>
       <td className="px-4 py-3">

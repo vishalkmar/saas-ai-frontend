@@ -45,7 +45,7 @@ export function WebSourceForm({ agentId, disabled, disabledReason }) {
       <div
         role="tablist"
         aria-label="How to add a page"
-        className="flex gap-1 rounded-lg bg-slate-100 p-1 dark:bg-slate-800"
+        className="flex gap-1 rounded-lg bg-surface-sunken p-1"
       >
         {[
           { id: 'website', label: 'A website', icon: Globe },
@@ -59,8 +59,8 @@ export function WebSourceForm({ agentId, disabled, disabledReason }) {
             onClick={() => setTab(option.id)}
             className={`flex flex-1 items-center justify-center gap-2 rounded-md px-3 py-1.5 text-sm transition ${
               tab === option.id
-                ? 'bg-white font-medium text-slate-900 shadow-sm dark:bg-slate-900 dark:text-white'
-                : 'text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'
+                ? 'bg-surface-raised font-medium text-ink shadow-sm'
+                : 'text-ink-muted hover:text-ink'
             }`}
           >
             <option.icon className="size-4" aria-hidden />
@@ -70,7 +70,7 @@ export function WebSourceForm({ agentId, disabled, disabledReason }) {
       </div>
 
       {disabled ? (
-        <p className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm text-slate-500 dark:border-slate-700 dark:bg-slate-900">
+        <p className="rounded-lg border border-line bg-surface-sunken p-3 text-sm text-ink-muted">
           {disabledReason}
         </p>
       ) : tab === 'website' ? (
@@ -109,14 +109,14 @@ function WebsiteFields({ agentId }) {
       {failure ? (
         <p
           role="alert"
-          className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800 dark:border-red-900 dark:bg-red-950 dark:text-red-200"
+          className="rounded-lg border border-danger/30 bg-danger-soft p-3 text-sm text-danger"
         >
           {failure}
         </p>
       ) : null}
 
       {added ? (
-        <p className="flex items-center gap-2 text-sm text-emerald-700 dark:text-emerald-400">
+        <p className="flex items-center gap-2 text-sm text-success">
           <Check className="size-4" aria-hidden />
           Added {added}. It is being read now — watch the queue below.
         </p>
@@ -133,7 +133,7 @@ function WebsiteFields({ agentId }) {
       />
 
       <fieldset>
-        <legend className="mb-2 text-sm font-medium text-slate-700 dark:text-slate-200">
+        <legend className="mb-2 text-sm font-medium text-ink">
           How much to read
         </legend>
         <div className="grid gap-2 sm:grid-cols-3">
@@ -142,8 +142,8 @@ function WebsiteFields({ agentId }) {
               key={option.value}
               className={`cursor-pointer rounded-lg border p-3 transition ${
                 depth === option.value
-                  ? 'border-indigo-400 bg-indigo-50 dark:border-indigo-500 dark:bg-indigo-950/40'
-                  : 'border-slate-200 hover:border-slate-300 dark:border-slate-700'
+                  ? 'border-brand-500 bg-brand-50'
+                  : 'border-line hover:border-line-strong'
               }`}
             >
               <input
@@ -153,21 +153,21 @@ function WebsiteFields({ agentId }) {
                 onChange={() => setDepth(option.value)}
                 className="sr-only"
               />
-              <span className="block text-sm font-medium text-slate-900 dark:text-white">{option.label}</span>
-              <span className="mt-0.5 block text-xs text-slate-500">{option.hint}</span>
+              <span className="block text-sm font-medium text-ink">{option.label}</span>
+              <span className="mt-0.5 block text-xs text-ink-muted">{option.hint}</span>
             </label>
           ))}
         </div>
       </fieldset>
 
       <label className="block">
-        <span className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-200">
+        <span className="mb-1 block text-sm font-medium text-ink">
           Read it again
         </span>
         <select
           value={refreshInterval ?? ''}
           onChange={(event) => setRefreshInterval(event.target.value || null)}
-          className="rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-900"
+          className="rounded-lg border border-line px-3 py-2 text-sm"
         >
           {REFRESH.map((option) => (
             <option key={option.label} value={option.value ?? ''}>
@@ -180,7 +180,7 @@ function WebsiteFields({ agentId }) {
           that is worth re-reading on its own, and saying so here is what stops
           somebody wondering why their site went stale.
         */}
-        <span className="mt-1 block text-xs text-slate-400">
+        <span className="mt-1 block text-xs text-ink-subtle">
           A website changes. Uploaded files do not, so only this can be refreshed.
         </span>
       </label>
@@ -217,13 +217,13 @@ function HtmlFields({ agentId }) {
   return (
     <form onSubmit={submit} className="space-y-4">
       {failure ? (
-        <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+        <p role="alert" className="rounded-lg border border-danger/30 bg-danger-soft p-3 text-sm text-danger">
           {failure}
         </p>
       ) : null}
 
       {added ? (
-        <p className="flex items-center gap-2 text-sm text-emerald-700 dark:text-emerald-400">
+        <p className="flex items-center gap-2 text-sm text-success">
           <Check className="size-4" aria-hidden />
           Added. It is being read now.
         </p>
@@ -239,7 +239,7 @@ function HtmlFields({ agentId }) {
       />
 
       <label className="block">
-        <span className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-200">
+        <span className="mb-1 block text-sm font-medium text-ink">
           The page’s HTML
         </span>
         <textarea
@@ -248,9 +248,9 @@ function HtmlFields({ agentId }) {
           rows={10}
           required
           placeholder="<html>…</html>"
-          className="w-full rounded-lg border border-slate-200 p-3 font-mono text-xs dark:border-slate-700 dark:bg-slate-950"
+          className="w-full rounded-lg border border-line p-3 font-mono text-xs"
         />
-        <span className="mt-1 block text-xs text-slate-400">
+        <span className="mt-1 block text-xs text-ink-subtle">
           For a page behind a login, or one that draws its content with JavaScript — the crawler runs neither.
           In your browser: right-click, Inspect, copy the outer HTML.
         </span>

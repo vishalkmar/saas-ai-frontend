@@ -74,7 +74,7 @@ export function LineChart({ points, formatValue, ariaLabel, height = 180 }) {
           x2={width - pad.right}
           y1={pad.top + plotH - f * plotH}
           y2={pad.top + plotH - f * plotH}
-          className="stroke-slate-200 dark:stroke-slate-700"
+          className="stroke-line"
           strokeWidth="1"
           strokeDasharray="3 3"
         />
@@ -113,7 +113,7 @@ export function LineChart({ points, formatValue, ariaLabel, height = 180 }) {
             x={x(i)}
             y={height - 8}
             textAnchor={i === 0 ? 'start' : i === points.length - 1 ? 'end' : 'middle'}
-            className="fill-slate-500 text-[10px]"
+            className="fill-ink-muted text-[10px]"
           >
             {points[i].label}
           </text>
@@ -142,13 +142,13 @@ export function BarBreakdown({ items, formatValue, ariaLabel }) {
       {items.map((item, index) => (
         <li key={item.label}>
           <div className="mb-1 flex items-baseline justify-between gap-3 text-sm">
-            <span className="truncate font-medium text-slate-700 dark:text-slate-200">{item.label}</span>
-            <span className="shrink-0 tabular-nums text-slate-600 dark:text-slate-300">
+            <span className="truncate font-medium text-ink">{item.label}</span>
+            <span className="shrink-0 tabular-nums text-ink-muted">
               {formatValue(item.value)}
-              {item.hint ? <span className="ml-2 text-xs text-slate-400">{item.hint}</span> : null}
+              {item.hint ? <span className="ml-2 text-xs text-ink-subtle">{item.hint}</span> : null}
             </span>
           </div>
-          <div className="h-2 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+          <div className="h-2 overflow-hidden rounded-full bg-surface-sunken">
             <div
               className="h-full rounded-full transition-[width] duration-500"
               style={{
@@ -169,7 +169,7 @@ export function BarBreakdown({ items, formatValue, ariaLabel }) {
 function ChartEmpty({ height }) {
   return (
     <div
-      className="flex items-center justify-center rounded-lg border border-dashed border-slate-200 text-sm text-slate-400 dark:border-slate-700"
+      className="flex items-center justify-center rounded-lg border border-dashed border-line text-sm text-ink-subtle"
       style={{ height }}
     >
       Nothing to plot yet

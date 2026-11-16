@@ -244,7 +244,7 @@ export function CustomerDetail() {
                     <li key={contract.id} className="flex items-center justify-between gap-2">
                       <Link
                         to={`/admin/contracts/${contract.id}`}
-                        className="font-mono text-xs text-brand-600 hover:underline"
+                        className="font-mono text-xs text-link hover:underline"
                       >
                         {contract.number}
                       </Link>
@@ -264,7 +264,7 @@ export function CustomerDetail() {
                 <Row label="Campaign" value={tenant.sourceLead.utmSource} />
                 <Link
                   to={`/admin/leads/${tenant.sourceLead.id}`}
-                  className="mt-1 block text-sm text-brand-600 hover:underline"
+                  className="mt-1 block text-sm text-link hover:underline"
                 >
                   View the original lead
                 </Link>

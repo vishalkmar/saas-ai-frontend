@@ -89,14 +89,14 @@ export function FeatureGate({ feature, title, description, fallback, children })
   return (
     <Card>
       <CardBody className="flex flex-col items-center gap-3 py-10 text-center">
-        <span className="grid size-10 place-items-center rounded-full bg-slate-100 dark:bg-slate-800">
-          <Lock className="size-5 text-slate-400" aria-hidden />
+        <span className="grid size-10 place-items-center rounded-full bg-surface-sunken">
+          <Lock className="size-5 text-ink-subtle" aria-hidden />
         </span>
         <div>
-          <h3 className="text-base font-semibold text-slate-900 dark:text-white">{title}</h3>
-          <p className="mx-auto mt-1 max-w-sm text-sm text-slate-500 dark:text-slate-400">{description}</p>
+          <h3 className="text-base font-semibold text-ink">{title}</h3>
+          <p className="mx-auto mt-1 max-w-sm text-sm text-ink-muted">{description}</p>
         </div>
-        <p className="text-xs text-slate-400">Not included in {plan?.planName ?? 'your plan'}.</p>
+        <p className="text-xs text-ink-subtle">Not included in {plan?.planName ?? 'your plan'}.</p>
         <Button to="/app/billing" size="sm" variant="secondary">
           See plans
         </Button>
@@ -121,7 +121,7 @@ export function FeatureLock({ feature, className = '' }) {
 
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-500 dark:bg-slate-800 dark:text-slate-400 ${className}`}
+      className={`inline-flex items-center gap-1 rounded-full bg-surface-sunken px-1.5 py-0.5 text-[10px] font-medium text-ink-muted ${className}`}
       title="Not included in your plan"
     >
       <Lock className="size-2.5" aria-hidden />

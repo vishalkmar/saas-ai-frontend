@@ -2,7 +2,7 @@ import { STATUS_TONES } from './status-tones.js';
 
 const TONES = {
   neutral: 'bg-surface-sunken text-ink-muted border-line',
-  brand: 'bg-brand-50 text-brand-700 border-brand-100',
+  brand: 'bg-brand-50 text-link border-brand-100',
   success: 'bg-success-soft text-success border-transparent',
   warning: 'bg-warning-soft text-ink border-transparent',
   danger: 'bg-danger-soft text-danger border-transparent',

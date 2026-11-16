@@ -213,7 +213,7 @@ function LeadCard({ lead, dragging, onDragStart, onDragEnd, onMove }) {
     >
       <Link
         to={`/admin/leads/${lead.id}`}
-        className="block text-sm font-medium text-ink hover:text-brand-600"
+        className="block text-sm font-medium text-ink hover:text-link"
       >
         {lead.companyName}
       </Link>

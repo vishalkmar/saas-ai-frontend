@@ -34,7 +34,7 @@ export function CrawlDetails({ source, onFailure }) {
   };
 
   return (
-    <div className="space-y-3 border-t border-slate-100 bg-slate-50/60 p-4 dark:border-slate-800 dark:bg-slate-900/40">
+    <div className="space-y-3 border-t border-line bg-surface-sunken/60 p-4">
       <div className="flex flex-wrap items-center gap-3">
         <Button
           size="sm"
@@ -47,12 +47,12 @@ export function CrawlDetails({ source, onFailure }) {
         </Button>
 
         <label className="flex items-center gap-2 text-sm">
-          <span className="text-slate-500">Automatically</span>
+          <span className="text-ink-muted">Automatically</span>
           <select
             value={source.refreshInterval ?? ''}
             disabled={setRefresh.isPending}
             onChange={(event) => run(() => setRefresh.mutateAsync(event.target.value || null))}
-            className="rounded-lg border border-slate-200 px-2 py-1 text-sm dark:border-slate-700 dark:bg-slate-900"
+            className="rounded-lg border border-line px-2 py-1 text-sm"
           >
             <option value="">Never</option>
             <option value="daily">Daily</option>
@@ -61,14 +61,14 @@ export function CrawlDetails({ source, onFailure }) {
         </label>
 
         {source.nextRefreshAt ? (
-          <span className="text-xs text-slate-400">Next: {formatDateTime(source.nextRefreshAt)}</span>
+          <span className="text-xs text-ink-subtle">Next: {formatDateTime(source.nextRefreshAt)}</span>
         ) : null}
       </div>
 
       {warnings.map((warning) => (
         <p
           key={warning}
-          className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-2.5 text-xs text-amber-900 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-100"
+          className="flex items-start gap-2 rounded-lg border border-warning/40 bg-warning-soft p-2.5 text-xs text-ink"
         >
           <AlertTriangle className="mt-0.5 size-3.5 shrink-0" aria-hidden />
           {warning}
@@ -77,7 +77,7 @@ export function CrawlDetails({ source, onFailure }) {
 
       {pages.length > 0 ? (
         <details className="text-sm">
-          <summary className="cursor-pointer text-slate-600 hover:text-slate-900 dark:text-slate-300">
+          <summary className="cursor-pointer text-ink-muted hover:text-ink">
             {pages.length} {pages.length === 1 ? 'page' : 'pages'} read
           </summary>
 
@@ -92,12 +92,12 @@ export function CrawlDetails({ source, onFailure }) {
                   href={page.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex min-w-0 items-center gap-1 text-xs text-indigo-600 hover:underline dark:text-indigo-400"
+                  className="flex min-w-0 items-center gap-1 text-xs text-link hover:underline"
                 >
                   <span className="truncate">{page.title || page.url}</span>
                   <ExternalLink className="size-3 shrink-0" aria-hidden />
                 </a>
-                <span className="shrink-0 text-xs text-slate-400">{page.blocks} blocks</span>
+                <span className="shrink-0 text-xs text-ink-subtle">{page.blocks} blocks</span>
               </li>
             ))}
           </ul>

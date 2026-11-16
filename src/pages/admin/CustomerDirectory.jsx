@@ -97,7 +97,7 @@ export function CustomerDirectory() {
                     <td className="px-4 py-3">
                       <Link
                         to={`/admin/customers/${tenant.id}`}
-                        className="font-medium text-brand-600 hover:underline"
+                        className="font-medium text-link hover:underline"
                       >
                         {tenant.name}
                       </Link>

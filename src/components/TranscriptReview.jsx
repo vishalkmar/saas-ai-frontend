@@ -63,21 +63,21 @@ export function TranscriptReview({ dataSource, onClose }) {
       <button
         type="button"
         aria-label="Close"
-        className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm"
+        className="fixed inset-0 bg-surface-inverse/40 backdrop-blur-sm"
         onClick={onClose}
       />
 
       <div
         role="dialog"
         aria-label={`What we read from ${dataSource?.name}`}
-        className="relative w-full max-w-3xl rounded-xl border border-slate-200 bg-white shadow-2xl dark:border-slate-700 dark:bg-slate-900"
+        className="relative w-full max-w-3xl rounded-xl border border-line bg-surface-raised shadow-2xl"
       >
-        <header className="flex items-start justify-between gap-4 border-b border-slate-100 p-4 dark:border-slate-800">
+        <header className="flex items-start justify-between gap-4 border-b border-line p-4">
           <div className="min-w-0">
-            <h2 className="truncate text-base font-semibold text-slate-900 dark:text-white">
+            <h2 className="truncate text-base font-semibold text-ink">
               {dataSource?.name}
             </h2>
-            <p className="mt-0.5 text-xs text-slate-500">
+            <p className="mt-0.5 text-xs text-ink-muted">
               {meta.wordCount ? `${meta.wordCount.toLocaleString()} words · ` : ''}
               {passages.length} {passages.length === 1 ? 'passage' : 'passages'}
               {meta.durationSeconds ? ` · ${Math.round(meta.durationSeconds / 60)} min` : ''}
@@ -87,7 +87,7 @@ export function TranscriptReview({ dataSource, onClose }) {
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800"
+            className="rounded p-1 text-ink-subtle hover:bg-surface-sunken hover:text-ink-muted"
           >
             <X className="size-4" aria-hidden />
           </button>
@@ -106,7 +106,7 @@ export function TranscriptReview({ dataSource, onClose }) {
                 typed it is a transcript nobody thinks to check.
               */}
               {isMachineGenerated ? (
-                <p className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-100">
+                <p className="flex items-start gap-2 rounded-lg border border-warning/40 bg-warning-soft p-3 text-sm text-ink">
                   <Sparkles className="mt-0.5 size-4 shrink-0" aria-hidden />
                   <span>
                     This was transcribed automatically. Speech models mishear names and technical terms —
@@ -116,7 +116,7 @@ export function TranscriptReview({ dataSource, onClose }) {
               ) : null}
 
               {wasEdited ? (
-                <p className="flex items-center gap-2 text-sm text-emerald-700 dark:text-emerald-400">
+                <p className="flex items-center gap-2 text-sm text-success">
                   <Check className="size-4" aria-hidden />
                   Corrected by someone in your team.
                 </p>
@@ -125,9 +125,9 @@ export function TranscriptReview({ dataSource, onClose }) {
               {(data?.parsed?.warnings ?? []).map((warning) => (
                 <p
                   key={warning}
-                  className="flex items-start gap-2 rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs text-slate-600 dark:border-slate-700 dark:bg-slate-800/50 dark:text-slate-300"
+                  className="flex items-start gap-2 rounded-lg border border-line bg-surface-sunken p-3 text-xs text-ink-muted"
                 >
-                  <AlertTriangle className="mt-0.5 size-3.5 shrink-0 text-amber-500" aria-hidden />
+                  <AlertTriangle className="mt-0.5 size-3.5 shrink-0 text-warning" aria-hidden />
                   {warning}
                 </p>
               ))}
@@ -135,14 +135,14 @@ export function TranscriptReview({ dataSource, onClose }) {
               {failure ? (
                 <p
                   role="alert"
-                  className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800"
+                  className="rounded-lg border border-danger/30 bg-danger-soft p-3 text-sm text-danger"
                 >
                   {failure}
                 </p>
               ) : null}
 
               <label className="block">
-                <span className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-200">
+                <span className="mb-1.5 block text-sm font-medium text-ink">
                   {editable ? 'What your agent will answer from' : 'What your agent read'}
                 </span>
                 <textarea
@@ -154,12 +154,12 @@ export function TranscriptReview({ dataSource, onClose }) {
                   readOnly={!editable}
                   rows={18}
                   spellCheck
-                  className="w-full rounded-lg border border-slate-200 p-3 font-mono text-xs leading-relaxed read-only:bg-slate-50 dark:border-slate-700 dark:bg-slate-950 dark:read-only:bg-slate-900"
+                  className="w-full rounded-lg border border-line p-3 font-mono text-xs leading-relaxed read-only:bg-surface-sunken"
                 />
               </label>
 
               {editable ? (
-                <p className="text-xs text-slate-400">
+                <p className="text-xs text-ink-subtle">
                   Leave a blank line between passages. Saving replaces what the agent has learned from this
                   file; the original recording is untouched.
                 </p>
@@ -167,7 +167,7 @@ export function TranscriptReview({ dataSource, onClose }) {
                 // A PDF says what it says. Offering an edit box here would
                 // invite somebody to "fix" a document into disagreeing with
                 // the file it came from.
-                <p className="text-xs text-slate-400">
+                <p className="text-xs text-ink-subtle">
                   Documents are read as written, so there is nothing to correct here.
                 </p>
               )}
@@ -175,9 +175,9 @@ export function TranscriptReview({ dataSource, onClose }) {
           )}
         </div>
 
-        <footer className="flex items-center justify-end gap-3 border-t border-slate-100 p-4 dark:border-slate-800">
+        <footer className="flex items-center justify-end gap-3 border-t border-line p-4">
           {saved ? (
-            <span className="mr-auto flex items-center gap-1 text-sm text-emerald-600">
+            <span className="mr-auto flex items-center gap-1 text-sm text-success">
               <Check className="size-4" aria-hidden />
               Saved
             </span>

@@ -36,8 +36,8 @@ export function RevenueDashboard() {
     <div className="space-y-6">
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold text-slate-900 dark:text-white">Revenue Dashboard</h1>
-          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+          <h1 className="text-2xl font-semibold text-ink">Revenue Dashboard</h1>
+          <p className="mt-1 text-sm text-ink-muted">
             Recurring revenue, churn and where it is coming from.
           </p>
         </div>
@@ -48,7 +48,7 @@ export function RevenueDashboard() {
             <select
               value={months}
               onChange={(e) => setMonths(Number(e.target.value))}
-              className="rounded-lg border border-slate-200 px-2 py-1.5 text-sm dark:border-slate-700 dark:bg-slate-900"
+              className="rounded-lg border border-line px-2 py-1.5 text-sm"
             >
               {[6, 12, 24].map((m) => (
                 <option key={m} value={m}>
@@ -62,7 +62,7 @@ export function RevenueDashboard() {
             <select
               value={churnDays}
               onChange={(e) => setChurnDays(Number(e.target.value))}
-              className="rounded-lg border border-slate-200 px-2 py-1.5 text-sm dark:border-slate-700 dark:bg-slate-900"
+              className="rounded-lg border border-line px-2 py-1.5 text-sm"
             >
               {[30, 60, 90].map((d) => (
                 <option key={d} value={d}>
@@ -106,8 +106,8 @@ export function RevenueDashboard() {
         without letting that number leak into the one people quote.
       */}
       {recurring.trials.count > 0 ? (
-        <p className="flex items-start gap-2 rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300">
-          <Info className="mt-0.5 size-4 shrink-0 text-slate-400" aria-hidden />
+        <p className="flex items-start gap-2 rounded-lg border border-line bg-surface-sunken p-3 text-sm text-ink-muted">
+          <Info className="mt-0.5 size-4 shrink-0 text-ink-subtle" aria-hidden />
           <span>
             <strong>{recurring.trials.count}</strong> workspace
             {recurring.trials.count === 1 ? '' : 's'} on trial, worth{' '}
@@ -123,7 +123,7 @@ export function RevenueDashboard() {
           description={`Invoiced recurring revenue, normalised to a month. Last ${months} months.`}
           action={
             <span
-              className={`flex items-center gap-1 text-sm font-medium ${growing ? 'text-emerald-600' : 'text-red-600'}`}
+              className={`flex items-center gap-1 text-sm font-medium ${growing ? 'text-success' : 'text-danger'}`}
             >
               {growing ? (
                 <TrendingUp className="size-4" aria-hidden />
@@ -145,12 +145,12 @@ export function RevenueDashboard() {
           {/* The numbers behind the chart. A chart alone is unreadable to a
               screen reader and un-checkable by anyone who wants the figure. */}
           <details className="mt-4">
-            <summary className="cursor-pointer text-sm text-slate-500 hover:text-slate-700">
+            <summary className="cursor-pointer text-sm text-ink-muted hover:text-ink">
               Show the numbers
             </summary>
             <div className="mt-3 overflow-x-auto">
               <table className="w-full text-sm">
-                <thead className="text-left text-xs uppercase tracking-wide text-slate-500">
+                <thead className="text-left text-xs uppercase tracking-wide text-ink-muted">
                   <tr>
                     <th scope="col" className="py-2 font-medium">
                       Month
@@ -175,16 +175,16 @@ export function RevenueDashboard() {
                     </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                <tbody className="divide-y divide-line">
                   {trend.series.map((m) => (
                     <tr key={m.month}>
-                      <td className="py-2 text-slate-600 dark:text-slate-300">{m.month}</td>
+                      <td className="py-2 text-ink-muted">{m.month}</td>
                       <td className="py-2 text-right tabular-nums">{money(m.recurringMinor)}</td>
-                      <td className="py-2 text-right tabular-nums text-slate-500">{money(m.overageMinor)}</td>
-                      <td className="py-2 text-right tabular-nums text-slate-500">{money(m.oneOffMinor)}</td>
+                      <td className="py-2 text-right tabular-nums text-ink-muted">{money(m.overageMinor)}</td>
+                      <td className="py-2 text-right tabular-nums text-ink-muted">{money(m.oneOffMinor)}</td>
                       <td className="py-2 text-right tabular-nums">{money(m.invoicedMinor)}</td>
                       <td className="py-2 text-right tabular-nums">{money(m.collectedMinor)}</td>
-                      <td className="py-2 text-right tabular-nums text-slate-500">
+                      <td className="py-2 text-right tabular-nums text-ink-muted">
                         {m.growthPct == null ? '—' : `${m.growthPct}%`}
                       </td>
                     </tr>
@@ -209,7 +209,7 @@ export function RevenueDashboard() {
               formatValue={(v) => money(v)}
               ariaLabel="Monthly recurring revenue by plan"
             />
-            <p className="mt-4 text-xs text-slate-400">
+            <p className="mt-4 text-xs text-ink-subtle">
               Customers and revenue rarely rank the same way — the cheapest plan usually has the most
               customers and the least revenue.
             </p>
@@ -231,7 +231,7 @@ export function RevenueDashboard() {
               formatValue={(v) => money(v)}
               ariaLabel="Outstanding invoices by how overdue they are"
             />
-            <p className="mt-4 text-xs text-slate-400">
+            <p className="mt-4 text-xs text-ink-subtle">
               {collections.customersOwing} customer
               {collections.customersOwing === 1 ? '' : 's'} owing.
             </p>
@@ -269,11 +269,11 @@ export function RevenueDashboard() {
                 ariaLabel="Reasons customers gave for cancelling"
               />
             ) : (
-              <p className="text-sm text-slate-400">Nobody cancelled in this window.</p>
+              <p className="text-sm text-ink-subtle">Nobody cancelled in this window.</p>
             )}
 
             {churn.medianLifetimeDays != null ? (
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-ink-subtle">
                 Median lifetime of a churned customer: {churn.medianLifetimeDays} days.
               </p>
             ) : null}
@@ -284,7 +284,7 @@ export function RevenueDashboard() {
           <CardHeader title="Cohorts" description="What each signup month is worth now." />
           <CardBody className="overflow-x-auto">
             <table className="w-full text-sm">
-              <thead className="text-left text-xs uppercase tracking-wide text-slate-500">
+              <thead className="text-left text-xs uppercase tracking-wide text-ink-muted">
                 <tr>
                   <th scope="col" className="py-2 font-medium">
                     Cohort
@@ -303,23 +303,23 @@ export function RevenueDashboard() {
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+              <tbody className="divide-y divide-line">
                 {cohorts.cohorts
                   .filter((c) => c.joined > 0)
                   .map((c) => (
                     <tr key={c.cohort}>
-                      <td className="py-2 text-slate-600 dark:text-slate-300">{c.cohort}</td>
+                      <td className="py-2 text-ink-muted">{c.cohort}</td>
                       <td className="py-2 text-right tabular-nums">{c.joined}</td>
                       <td className="py-2 text-right tabular-nums">
                         {c.retained}
-                        <span className="ml-1 text-xs text-slate-400">
+                        <span className="ml-1 text-xs text-ink-subtle">
                           {c.retentionPct == null ? '' : `${c.retentionPct}%`}
                         </span>
                       </td>
                       <td className="py-2 text-right tabular-nums">{money(c.currentMrrMinor)}</td>
                       <td
                         className={`py-2 text-right tabular-nums ${
-                          (c.netRevenueRetentionPct ?? 0) >= 100 ? 'text-emerald-600' : 'text-slate-500'
+                          (c.netRevenueRetentionPct ?? 0) >= 100 ? 'text-success' : 'text-ink-muted'
                         }`}
                       >
                         {c.netRevenueRetentionPct == null ? '—' : `${c.netRevenueRetentionPct}%`}
@@ -329,9 +329,9 @@ export function RevenueDashboard() {
               </tbody>
             </table>
             {cohorts.cohorts.every((c) => c.joined === 0) ? (
-              <p className="py-6 text-center text-sm text-slate-400">No signups in this window yet.</p>
+              <p className="py-6 text-center text-sm text-ink-subtle">No signups in this window yet.</p>
             ) : (
-              <p className="mt-3 text-xs text-slate-400">
+              <p className="mt-3 text-xs text-ink-subtle">
                 NRR above 100% means the cohort is worth more now than at signup — expansion outpacing churn.
               </p>
             )}
@@ -355,7 +355,7 @@ export function RevenueDashboard() {
               measuring cost yet" look identical in a number and are completely
               different facts — so this says which one it is.
             */
-            <p className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-100">
+            <p className="flex items-start gap-2 rounded-lg border border-warning/40 bg-warning-soft p-3 text-sm text-ink">
               <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
               <span>{margin.note}</span>
             </p>
@@ -363,7 +363,7 @@ export function RevenueDashboard() {
         </CardBody>
       </Card>
 
-      <p className="text-xs text-slate-400">
+      <p className="text-xs text-ink-subtle">
         Definitions for every metric on this screen are in <code>docs/metrics.md</code> in the API repository.
         Recurring revenue is what customers are contracted to pay, not cash collected — the two are supposed
         to differ.

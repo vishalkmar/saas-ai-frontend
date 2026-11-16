@@ -77,8 +77,8 @@ export function PaymentsInvoices() {
     <div className="space-y-6">
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold text-slate-900 dark:text-white">Payments &amp; Invoices</h1>
-          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+          <h1 className="text-2xl font-semibold text-ink">Payments &amp; Invoices</h1>
+          <p className="mt-1 text-sm text-ink-muted">
             Every invoice across every customer.
           </p>
         </div>
@@ -113,7 +113,7 @@ export function PaymentsInvoices() {
               <label className="relative">
                 <span className="sr-only">Search invoices</span>
                 <Search
-                  className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-slate-400"
+                  className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-ink-subtle"
                   aria-hidden
                 />
                 <input
@@ -121,7 +121,7 @@ export function PaymentsInvoices() {
                   value={filters.q}
                   onChange={(e) => update({ q: e.target.value })}
                   placeholder="Invoice number or customer"
-                  className="w-60 rounded-lg border border-slate-200 py-1.5 pl-8 pr-3 text-sm dark:border-slate-700 dark:bg-slate-900"
+                  className="w-60 rounded-lg border border-line py-1.5 pl-8 pr-3 text-sm"
                 />
               </label>
 
@@ -130,7 +130,7 @@ export function PaymentsInvoices() {
                 <select
                   value={filters.status}
                   onChange={(e) => update({ status: e.target.value })}
-                  className="rounded-lg border border-slate-200 px-2 py-1.5 text-sm dark:border-slate-700 dark:bg-slate-900"
+                  className="rounded-lg border border-line px-2 py-1.5 text-sm"
                 >
                   <option value="">All statuses</option>
                   {STATUSES.map((s) => (
@@ -146,7 +146,7 @@ export function PaymentsInvoices() {
                 <select
                   value={filters.type}
                   onChange={(e) => update({ type: e.target.value })}
-                  className="rounded-lg border border-slate-200 px-2 py-1.5 text-sm dark:border-slate-700 dark:bg-slate-900"
+                  className="rounded-lg border border-line px-2 py-1.5 text-sm"
                 >
                   <option value="">All types</option>
                   {TYPES.map((t) => (
@@ -162,7 +162,7 @@ export function PaymentsInvoices() {
 
         <CardBody className="p-0">
           {failure ? (
-            <p role="alert" className="border-b border-red-200 bg-red-50 p-3 text-sm text-red-800">
+            <p role="alert" className="border-b border-danger/30 bg-danger-soft p-3 text-sm text-danger">
               {failure}
             </p>
           ) : null}
@@ -181,7 +181,7 @@ export function PaymentsInvoices() {
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <caption className="sr-only">Invoices across all customers</caption>
-                <thead className="border-b border-slate-200 text-left text-xs uppercase tracking-wide text-slate-500 dark:border-slate-700">
+                <thead className="border-b border-line text-left text-xs uppercase tracking-wide text-ink-muted">
                   <tr>
                     <th scope="col" className="px-4 py-3 font-medium">
                       Invoice
@@ -212,30 +212,30 @@ export function PaymentsInvoices() {
                     </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                <tbody className="divide-y divide-line">
                   {invoices.map((invoice) => {
                     const outstanding = invoice.totalMinor - invoice.amountPaidMinor;
                     return (
-                      <tr key={invoice.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40">
-                        <td className="px-4 py-3 font-medium text-slate-900 dark:text-white">
+                      <tr key={invoice.id} className="hover:bg-surface-sunken">
+                        <td className="px-4 py-3 font-medium text-ink">
                           {invoice.number}
                         </td>
-                        <td className="px-4 py-3 text-slate-600 dark:text-slate-300">
+                        <td className="px-4 py-3 text-ink-muted">
                           {invoice.tenant?.name ?? '—'}
                         </td>
-                        <td className="px-4 py-3 text-slate-500">{formatEnum(invoice.type)}</td>
-                        <td className="px-4 py-3 text-slate-500">{formatDate(invoice.issuedAt)}</td>
-                        <td className="px-4 py-3 text-slate-500">{formatDate(invoice.dueAt)}</td>
-                        <td className="px-4 py-3 text-right tabular-nums text-slate-900 dark:text-white">
+                        <td className="px-4 py-3 text-ink-muted">{formatEnum(invoice.type)}</td>
+                        <td className="px-4 py-3 text-ink-muted">{formatDate(invoice.issuedAt)}</td>
+                        <td className="px-4 py-3 text-ink-muted">{formatDate(invoice.dueAt)}</td>
+                        <td className="px-4 py-3 text-right tabular-nums text-ink">
                           {money(invoice.totalMinor, invoice.currency, { precise: true })}
                         </td>
                         <td className="px-4 py-3 text-right tabular-nums">
                           {outstanding > 0 ? (
-                            <span className="font-medium text-red-600 dark:text-red-400">
+                            <span className="font-medium text-danger">
                               {money(outstanding, invoice.currency, { precise: true })}
                             </span>
                           ) : (
-                            <span className="text-slate-400">—</span>
+                            <span className="text-ink-subtle">—</span>
                           )}
                         </td>
                         <td className="px-4 py-3">
@@ -267,7 +267,7 @@ export function PaymentsInvoices() {
 
       {pagination.totalPages > 1 ? (
         <nav className="flex items-center justify-between" aria-label="Pagination">
-          <p className="text-sm text-slate-500">
+          <p className="text-sm text-ink-muted">
             Page {pagination.page} of {pagination.totalPages}
           </p>
           <div className="flex gap-2">

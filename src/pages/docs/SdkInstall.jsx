@@ -47,7 +47,7 @@ export function SdkInstall() {
           directly: it is JSON over HTTPS with a bearer key, and the standard library of any
           language is enough. Every sample on these pages has a Java, Go, C# and Ruby version, and
           every endpoint in the{' '}
-          <Link to="/docs/endpoints" className="text-brand-600 underline">
+          <Link to="/docs/endpoints" className="text-link underline">
             reference
           </Link>{' '}
           has a request in all eight languages and an example of every response it can send.

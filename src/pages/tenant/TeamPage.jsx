@@ -58,8 +58,8 @@ export function TeamPage() {
     <div className="mx-auto max-w-5xl space-y-6 px-4 py-6 sm:px-6">
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold text-slate-900 dark:text-white">Team</h1>
-          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+          <h1 className="text-2xl font-semibold text-ink">Team</h1>
+          <p className="mt-1 text-sm text-ink-muted">
             {seats.limit == null
               ? `${seats.used ?? 0} in this workspace`
               : `${seats.used} of ${seats.limit} seats used`}
@@ -76,14 +76,14 @@ export function TeamPage() {
       {failure ? (
         <p
           role="alert"
-          className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800 dark:border-red-900 dark:bg-red-950 dark:text-red-200"
+          className="rounded-lg border border-danger/30 bg-danger-soft p-3 text-sm text-danger"
         >
           {failure}
         </p>
       ) : null}
 
       {atLimit ? (
-        <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-100">
+        <p className="rounded-lg border border-warning/40 bg-warning-soft p-3 text-sm text-ink">
           Your plan includes {seats.limit} {seats.limit === 1 ? 'seat' : 'seats'} and they are all used.
           Remove somebody, or upgrade to add more.
         </p>
@@ -104,7 +104,7 @@ export function TeamPage() {
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <caption className="sr-only">People in this workspace</caption>
-                <thead className="border-b border-slate-200 text-left text-xs uppercase tracking-wide text-slate-500 dark:border-slate-700">
+                <thead className="border-b border-line text-left text-xs uppercase tracking-wide text-ink-muted">
                   <tr>
                     <th scope="col" className="px-4 py-3 font-medium">
                       Person
@@ -123,20 +123,20 @@ export function TeamPage() {
                     </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                <tbody className="divide-y divide-line">
                   {members.map((member) => {
                     const isSelf = member.id === user?.id;
 
                     return (
-                      <tr key={member.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+                      <tr key={member.id} className="hover:bg-surface-sunken">
                         <td className="px-4 py-3">
-                          <p className="font-medium text-slate-900 dark:text-white">
+                          <p className="font-medium text-ink">
                             {member.firstName} {member.lastName}
                             {isSelf ? (
-                              <span className="ml-2 text-xs font-normal text-slate-400">you</span>
+                              <span className="ml-2 text-xs font-normal text-ink-subtle">you</span>
                             ) : null}
                           </p>
-                          <p className="text-xs text-slate-500">{member.email}</p>
+                          <p className="text-xs text-ink-muted">{member.email}</p>
                         </td>
                         <td className="px-4 py-3">
                           {mayManage && !isSelf ? (
@@ -148,7 +148,7 @@ export function TeamPage() {
                                 onChange={(e) =>
                                   run(() => changeRole.mutateAsync({ id: member.id, role: e.target.value }))
                                 }
-                                className="rounded-lg border border-slate-200 px-2 py-1 text-sm dark:border-slate-700 dark:bg-slate-900"
+                                className="rounded-lg border border-line px-2 py-1 text-sm"
                               >
                                 {ROLES.map((r) => (
                                   <option key={r.value} value={r.value}>
@@ -158,7 +158,7 @@ export function TeamPage() {
                               </select>
                             </label>
                           ) : (
-                            <span className="text-slate-600 dark:text-slate-300">
+                            <span className="text-ink-muted">
                               {formatEnum(member.role)}
                             </span>
                           )}
@@ -168,7 +168,7 @@ export function TeamPage() {
                             {formatEnum(member.status)}
                           </Badge>
                         </td>
-                        <td className="px-4 py-3 text-slate-500">
+                        <td className="px-4 py-3 text-ink-muted">
                           {member.lastLoginAt ? formatDate(member.lastLoginAt) : 'Never'}
                         </td>
                         <td className="px-4 py-3">
@@ -203,7 +203,7 @@ export function TeamPage() {
                                   }
                                 }}
                                 disabled={removeMember.isPending}
-                                className="text-red-600 hover:bg-red-50 dark:text-red-400"
+                                className="text-danger hover:bg-danger-soft"
                               >
                                 Remove
                               </Button>
@@ -223,11 +223,11 @@ export function TeamPage() {
       <Card>
         <CardHeader title="What each role can do" />
         <CardBody className="p-0">
-          <ul className="divide-y divide-slate-100 text-sm dark:divide-slate-800">
+          <ul className="divide-y divide-line text-sm">
             {ROLES.map((role) => (
               <li key={role.value} className="flex gap-4 px-4 py-3">
-                <span className="w-24 shrink-0 font-medium text-slate-900 dark:text-white">{role.label}</span>
-                <span className="text-slate-500">{role.description}</span>
+                <span className="w-24 shrink-0 font-medium text-ink">{role.label}</span>
+                <span className="text-ink-muted">{role.description}</span>
               </li>
             ))}
           </ul>
@@ -274,15 +274,15 @@ function InviteForm({ onDone, onFailure }) {
           </div>
 
           <fieldset>
-            <legend className="mb-2 text-sm font-medium text-slate-700 dark:text-slate-200">Role</legend>
+            <legend className="mb-2 text-sm font-medium text-ink">Role</legend>
             <div className="grid gap-2 sm:grid-cols-3">
               {ROLES.map((role) => (
                 <label
                   key={role.value}
                   className={`cursor-pointer rounded-lg border p-3 transition ${
                     form.role === role.value
-                      ? 'border-indigo-400 bg-indigo-50 dark:border-indigo-500 dark:bg-indigo-950/40'
-                      : 'border-slate-200 hover:border-slate-300 dark:border-slate-700'
+                      ? 'border-brand-500 bg-brand-50'
+                      : 'border-line hover:border-line-strong'
                   }`}
                 >
                   <input
@@ -293,10 +293,10 @@ function InviteForm({ onDone, onFailure }) {
                     onChange={set('role')}
                     className="sr-only"
                   />
-                  <span className="block text-sm font-medium text-slate-900 dark:text-white">
+                  <span className="block text-sm font-medium text-ink">
                     {role.label}
                   </span>
-                  <span className="mt-0.5 block text-xs text-slate-500">{role.description}</span>
+                  <span className="mt-0.5 block text-xs text-ink-muted">{role.description}</span>
                 </label>
               ))}
             </div>

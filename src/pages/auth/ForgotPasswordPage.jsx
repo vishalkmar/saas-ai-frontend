@@ -76,7 +76,7 @@ export function ForgotPasswordPage({ realm }) {
           </form>
 
           <div className="mt-5 text-center">
-            <Link to={isAdmin ? '/admin/login' : '/login'} className="text-sm text-brand-600 hover:underline">
+            <Link to={isAdmin ? '/admin/login' : '/login'} className="text-sm text-link hover:underline">
               Back to sign in
             </Link>
           </div>

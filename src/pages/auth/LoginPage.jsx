@@ -140,7 +140,7 @@ export function LoginPage({ realm }) {
           <div className="mt-5 text-center">
             <Link
               to={isAdmin ? '/admin/forgot-password' : '/forgot-password'}
-              className="text-sm text-brand-600 hover:underline"
+              className="text-sm text-link hover:underline"
             >
               Forgot your password?
             </Link>
@@ -152,7 +152,7 @@ export function LoginPage({ realm }) {
             {/* No signup link: accounts are created by an administrator after a
                 contract is signed (spec §7), so offering one would dead-end. */}
             Don’t have an account yet?{' '}
-            <Link to="/contact" className="text-brand-600 hover:underline">
+            <Link to="/contact" className="text-link hover:underline">
               Talk to us
             </Link>
           </p>

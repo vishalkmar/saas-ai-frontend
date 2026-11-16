@@ -4,7 +4,7 @@ const VARIANTS = {
   primary: 'bg-brand-600 text-white hover:bg-brand-700 disabled:bg-brand-300',
   secondary: 'bg-surface-raised text-ink border border-line-strong hover:bg-surface-sunken',
   ghost: 'text-ink-muted hover:bg-surface-sunken hover:text-ink',
-  danger: 'bg-danger text-white hover:opacity-90',
+  danger: 'bg-danger-strong text-white hover:opacity-90',
 };
 
 const SIZES = {

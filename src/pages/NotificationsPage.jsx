@@ -16,10 +16,10 @@ import {
 import { formatDateTime, formatEnum } from '@/lib/format.js';
 
 const LEVEL = {
-  INFO: { icon: Info, className: 'text-slate-400', tone: 'neutral' },
-  SUCCESS: { icon: CheckCheck, className: 'text-emerald-500', tone: 'success' },
-  WARNING: { icon: TriangleAlert, className: 'text-amber-500', tone: 'warning' },
-  CRITICAL: { icon: AlertTriangle, className: 'text-red-500', tone: 'danger' },
+  INFO: { icon: Info, className: 'text-ink-subtle', tone: 'neutral' },
+  SUCCESS: { icon: CheckCheck, className: 'text-success', tone: 'success' },
+  WARNING: { icon: TriangleAlert, className: 'text-warning', tone: 'warning' },
+  CRITICAL: { icon: AlertTriangle, className: 'text-danger', tone: 'danger' },
 };
 
 /**
@@ -44,13 +44,13 @@ export function NotificationsPage() {
     <div className="space-y-6">
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold text-slate-900 dark:text-white">Notifications</h1>
-          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+          <h1 className="text-2xl font-semibold text-ink">Notifications</h1>
+          <p className="mt-1 text-sm text-ink-muted">
             {unread > 0 ? `${unread} unread` : 'Everything is read'}
           </p>
         </div>
 
-        <div className="flex gap-1 rounded-lg bg-slate-100 p-0.5 dark:bg-slate-800">
+        <div className="flex gap-1 rounded-lg bg-surface-sunken p-0.5">
           {[
             ['inbox', 'Inbox'],
             ['preferences', 'What reaches me'],
@@ -62,8 +62,8 @@ export function NotificationsPage() {
               aria-pressed={tab === value}
               className={`rounded-md px-3 py-1.5 text-sm font-medium transition ${
                 tab === value
-                  ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-white'
-                  : 'text-slate-500'
+                  ? 'bg-surface-raised text-ink shadow-sm'
+                  : 'text-ink-muted'
               }`}
             >
               {label}
@@ -79,12 +79,12 @@ export function NotificationsPage() {
             description={`${notifications.length} shown`}
             action={
               <div className="flex items-center gap-2">
-                <label className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300">
+                <label className="flex items-center gap-2 text-sm text-ink-muted">
                   <input
                     type="checkbox"
                     checked={unreadOnly}
                     onChange={(e) => setUnreadOnly(e.target.checked)}
-                    className="rounded border-slate-300"
+                    className="rounded border-line-strong"
                   />
                   Unread only
                 </label>
@@ -113,7 +113,7 @@ export function NotificationsPage() {
                 description="This is where payments, contracts, plan changes and your agents report in."
               />
             ) : (
-              <ul className="divide-y divide-slate-100 dark:divide-slate-800">
+              <ul className="divide-y divide-line">
                 {notifications.map((n) => {
                   const tone = LEVEL[n.level] ?? LEVEL.INFO;
                   const Icon = tone.icon;
@@ -123,7 +123,7 @@ export function NotificationsPage() {
                       <Icon className={`mt-0.5 size-4 shrink-0 ${tone.className}`} aria-hidden />
                       <div className="min-w-0 flex-1">
                         <p
-                          className={`text-sm ${n.readAt ? 'text-slate-500' : 'font-medium text-slate-900 dark:text-white'}`}
+                          className={`text-sm ${n.readAt ? 'text-ink-muted' : 'font-medium text-ink'}`}
                         >
                           {n.link ? (
                             <Link
@@ -137,8 +137,8 @@ export function NotificationsPage() {
                             n.title
                           )}
                         </p>
-                        {n.body ? <p className="mt-0.5 text-sm text-slate-500">{n.body}</p> : null}
-                        <p className="mt-1 text-xs text-slate-400">{formatDateTime(n.createdAt)}</p>
+                        {n.body ? <p className="mt-0.5 text-sm text-ink-muted">{n.body}</p> : null}
+                        <p className="mt-1 text-xs text-ink-subtle">{formatDateTime(n.createdAt)}</p>
                       </div>
                       {!n.readAt ? (
                         <Button size="sm" variant="ghost" onClick={() => markRead.mutate([n.id])}>
@@ -182,7 +182,7 @@ function PreferencesPanel() {
       <CardBody className="overflow-x-auto p-0">
         <table className="w-full text-sm">
           <caption className="sr-only">Notification channels by event</caption>
-          <thead className="border-b border-slate-200 text-left text-xs uppercase tracking-wide text-slate-500 dark:border-slate-700">
+          <thead className="border-b border-line text-left text-xs uppercase tracking-wide text-ink-muted">
             <tr>
               <th scope="col" className="px-4 py-3 font-medium">
                 Event
@@ -194,15 +194,15 @@ function PreferencesPanel() {
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+          <tbody className="divide-y divide-line">
             {data.map((event) => (
               <tr key={event.type}>
                 <td className="px-4 py-3">
                   <div className="flex items-center gap-2">
-                    <span className="font-medium text-slate-900 dark:text-white">{event.description}</span>
+                    <span className="font-medium text-ink">{event.description}</span>
                     {event.digestible ? <Badge tone="neutral">Batched</Badge> : null}
                   </div>
-                  <p className="mt-0.5 font-mono text-xs text-slate-400">{event.type}</p>
+                  <p className="mt-0.5 font-mono text-xs text-ink-subtle">{event.type}</p>
                 </td>
                 {event.channels.map((channel) => (
                   <td key={channel.channel} className="px-4 py-3 text-center">
@@ -222,11 +222,11 @@ function PreferencesPanel() {
                               enabled: e.target.checked,
                             })
                           }
-                          className="size-4 rounded border-slate-300"
+                          className="size-4 rounded border-line-strong"
                         />
                       </label>
                     ) : (
-                      <span className="text-slate-300" aria-label="Not available for this event">
+                      <span className="text-ink-subtle" aria-label="Not available for this event">
                         —
                       </span>
                     )}

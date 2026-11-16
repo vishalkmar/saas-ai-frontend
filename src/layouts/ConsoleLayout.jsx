@@ -5,6 +5,7 @@ import { Link, NavLink, Outlet } from 'react-router-dom';
 import { Breadcrumb } from '@/components/Breadcrumb.jsx';
 import { GlobalSearch } from '@/components/GlobalSearch.jsx';
 import { NotificationBell } from '@/components/NotificationBell.jsx';
+import { ThemeToggle } from '@/components/ui/ThemeToggle.jsx';
 import { ImpersonationBanner, UserMenu } from '@/components/UserMenu.jsx';
 import { FeatureLock } from '@/lib/entitlements.jsx';
 
@@ -45,7 +46,7 @@ export function ConsoleLayout({ nav, brand, homeTo, realm, actions = null, showU
                   className={({ isActive }) =>
                     `flex items-center gap-2.5 rounded-lg px-2 py-1.5 text-sm transition-colors ${
                       isActive
-                        ? 'bg-brand-50 font-medium text-brand-700'
+                        ? 'bg-brand-50 font-medium text-link'
                         : 'text-ink-muted hover:bg-surface-sunken hover:text-ink'
                     }`
                   }
@@ -113,6 +114,7 @@ export function ConsoleLayout({ nav, brand, homeTo, realm, actions = null, showU
             sending somebody from their own bell to a global config screen is
             the obvious wrong turn.
           */}
+          <ThemeToggle className="hidden sm:inline-flex" />
           {showUserMenu ? (
             <NotificationBell
               allTo={homeTo === '/admin' ? '/admin/my-notifications' : '/app/notifications'}

@@ -40,8 +40,8 @@ export function EmailTemplates() {
   return (
     <div className="space-y-6">
       <header>
-        <h1 className="text-2xl font-semibold text-slate-900 dark:text-white">Email Templates</h1>
-        <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+        <h1 className="text-2xl font-semibold text-ink">Email Templates</h1>
+        <p className="mt-1 text-sm text-ink-muted">
           Every message the platform sends. Editing one takes effect on the next send.
         </p>
       </header>
@@ -67,7 +67,7 @@ export function EmailTemplates() {
       {health && !health.providerConfigured ? (
         <p
           role="alert"
-          className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-100"
+          className="flex items-start gap-2 rounded-lg border border-warning/40 bg-warning-soft p-3 text-sm text-ink"
         >
           <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
           <span>
@@ -86,24 +86,24 @@ export function EmailTemplates() {
             ) : error ? (
               <ErrorState error={error} onRetry={refetch} />
             ) : (
-              <ul className="divide-y divide-slate-100 dark:divide-slate-800">
+              <ul className="divide-y divide-line">
                 {templates.map((t) => (
                   <li key={t.key}>
                     <button
                       type="button"
                       onClick={() => setSelected(t.key)}
                       aria-current={selected === t.key}
-                      className={`w-full px-4 py-3 text-left transition hover:bg-slate-50 dark:hover:bg-slate-800/40 ${
-                        selected === t.key ? 'bg-indigo-50 dark:bg-indigo-950/40' : ''
+                      className={`w-full px-4 py-3 text-left transition hover:bg-surface-sunken ${
+                        selected === t.key ? 'bg-brand-50' : ''
                       }`}
                     >
                       <div className="flex items-start justify-between gap-2">
-                        <span className="text-sm font-medium text-slate-900 dark:text-white">{t.name}</span>
+                        <span className="text-sm font-medium text-ink">{t.name}</span>
                         <Badge tone={CATEGORY_TONE[t.category] ?? 'neutral'}>{t.category}</Badge>
                       </div>
-                      <p className="mt-0.5 font-mono text-xs text-slate-400">{t.key}</p>
+                      <p className="mt-0.5 font-mono text-xs text-ink-subtle">{t.key}</p>
                       {t.source === 'database' ? (
-                        <p className="mt-1 text-xs text-indigo-600 dark:text-indigo-400">
+                        <p className="mt-1 text-xs text-link">
                           Edited · v{t.version}
                         </p>
                       ) : null}
@@ -121,8 +121,8 @@ export function EmailTemplates() {
           <Card>
             <CardBody className="flex min-h-64 items-center justify-center text-center">
               <div>
-                <Mail className="mx-auto size-8 text-slate-300" aria-hidden />
-                <p className="mt-3 text-sm text-slate-500">Pick a template to read, preview or edit it.</p>
+                <Mail className="mx-auto size-8 text-ink-subtle" aria-hidden />
+                <p className="mt-3 text-sm text-ink-muted">Pick a template to read, preview or edit it.</p>
               </div>
             </CardBody>
           </Card>
@@ -221,14 +221,14 @@ function TemplateEditor({ templateKey }) {
           {failure ? (
             <p
               role="alert"
-              className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800 dark:border-red-900 dark:bg-red-950 dark:text-red-200"
+              className="rounded-lg border border-danger/30 bg-danger-soft p-3 text-sm text-danger"
             >
               {failure}
             </p>
           ) : null}
 
           {!mayEdit ? (
-            <p className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300">
+            <p className="rounded-lg border border-line bg-surface-sunken p-3 text-sm text-ink-muted">
               You can read and preview templates. Editing is Super Admin only — these go out over the
               company&rsquo;s name to every customer.
             </p>
@@ -236,8 +236,8 @@ function TemplateEditor({ templateKey }) {
 
           <div className="flex flex-wrap items-center gap-2 text-xs">
             <Badge tone={CATEGORY_TONE[data.category] ?? 'neutral'}>{data.category}</Badge>
-            <span className="font-mono text-slate-400">{data.key}</span>
-            <span className="text-slate-400">
+            <span className="font-mono text-ink-subtle">{data.key}</span>
+            <span className="text-ink-subtle">
               {data.source === 'database'
                 ? `Version ${data.version} · edited ${formatDateTime(data.versions[0]?.createdAt)}`
                 : 'Shipped default — never edited'}
@@ -245,47 +245,47 @@ function TemplateEditor({ templateKey }) {
           </div>
 
           <label className="block">
-            <span className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-200">Subject</span>
+            <span className="mb-1 block text-sm font-medium text-ink">Subject</span>
             <input
               type="text"
               value={current.subject}
               onChange={(e) => update({ subject: e.target.value })}
               readOnly={!mayEdit}
-              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm read-only:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:read-only:bg-slate-800"
+              className="w-full rounded-lg border border-line px-3 py-2 text-sm read-only:bg-surface-sunken"
             />
           </label>
 
           <label className="block">
-            <span className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-200">Body</span>
+            <span className="mb-1 block text-sm font-medium text-ink">Body</span>
             <textarea
               value={current.htmlBody}
               onChange={(e) => update({ htmlBody: e.target.value })}
               readOnly={!mayEdit}
               rows={16}
               spellCheck={false}
-              className="w-full rounded-lg border border-slate-200 p-3 font-mono text-xs leading-relaxed read-only:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:read-only:bg-slate-800"
+              className="w-full rounded-lg border border-line p-3 font-mono text-xs leading-relaxed read-only:bg-surface-sunken"
             />
           </label>
 
           <div>
-            <p className="mb-1 text-sm font-medium text-slate-700 dark:text-slate-200">
+            <p className="mb-1 text-sm font-medium text-ink">
               Variables this template uses
             </p>
             <div className="flex flex-wrap gap-1.5">
               {data.variables.length === 0 ? (
-                <span className="text-sm text-slate-400">None</span>
+                <span className="text-sm text-ink-subtle">None</span>
               ) : (
                 data.variables.map((v) => (
                   <code
                     key={v}
-                    className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-xs text-slate-600 dark:bg-slate-800 dark:text-slate-300"
+                    className="rounded bg-surface-sunken px-1.5 py-0.5 font-mono text-xs text-ink-muted"
                   >
                     {`{{${v}}}`}
                   </code>
                 ))
               )}
             </div>
-            <p className="mt-2 text-xs text-slate-400">
+            <p className="mt-2 text-xs text-ink-subtle">
               A missing variable renders empty rather than failing the send. URLs must go through{' '}
               <code className="font-mono">{'{{safeUrl x}}'}</code> — see{' '}
               <code className="font-mono">docs/emails.md</code>.
@@ -303,13 +303,13 @@ function TemplateEditor({ templateKey }) {
             description="Kept so a past send can always be reconstructed."
           />
           <CardBody className="p-0">
-            <ul className="divide-y divide-slate-100 text-sm dark:divide-slate-800">
+            <ul className="divide-y divide-line text-sm">
               {data.versions.map((v) => (
                 <li key={v.id} className="flex items-center justify-between gap-3 px-4 py-2.5">
-                  <span className="text-slate-600 dark:text-slate-300">
+                  <span className="text-ink-muted">
                     v{v.version} · {v.subject}
                   </span>
-                  <span className="flex items-center gap-2 text-xs text-slate-400">
+                  <span className="flex items-center gap-2 text-xs text-ink-subtle">
                     {formatDateTime(v.createdAt)}
                     {v.isActive ? <Badge tone="success">Live</Badge> : null}
                   </span>
@@ -332,7 +332,7 @@ function PreviewPane({ preview }) {
         title="Preview"
         description={preview.subject}
         action={
-          <div className="flex gap-1 rounded-lg bg-slate-100 p-0.5 dark:bg-slate-800">
+          <div className="flex gap-1 rounded-lg bg-surface-sunken p-0.5">
             {['html', 'text'].map((t) => (
               <button
                 key={t}
@@ -341,8 +341,8 @@ function PreviewPane({ preview }) {
                 aria-pressed={tab === t}
                 className={`rounded-md px-3 py-1 text-xs font-medium transition ${
                   tab === t
-                    ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-white'
-                    : 'text-slate-500'
+                    ? 'bg-surface-raised text-ink shadow-sm'
+                    : 'text-ink-muted'
                 }`}
               >
                 {t === 'html' ? 'HTML' : 'Plain text'}
@@ -363,14 +363,14 @@ function PreviewPane({ preview }) {
             title={`Preview of ${preview.key}`}
             srcDoc={preview.html}
             sandbox=""
-            className="h-[520px] w-full rounded-lg border border-slate-200 bg-white dark:border-slate-700"
+            className="h-[520px] w-full rounded-lg border border-line bg-surface-raised"
           />
         ) : (
-          <pre className="max-h-[520px] overflow-auto whitespace-pre-wrap rounded-lg border border-slate-200 bg-slate-50 p-4 font-mono text-xs leading-relaxed text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300">
+          <pre className="max-h-[520px] overflow-auto whitespace-pre-wrap rounded-lg border border-line bg-surface-sunken p-4 font-mono text-xs leading-relaxed text-ink">
             {preview.text}
           </pre>
         )}
-        <p className="mt-3 text-xs text-slate-400">
+        <p className="mt-3 text-xs text-ink-subtle">
           Rendered with sample data through the same code that sends. Never a real customer.
         </p>
       </CardBody>

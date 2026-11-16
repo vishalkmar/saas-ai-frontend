@@ -30,14 +30,14 @@ export function WorkspaceSettings() {
        to 1400px is one nobody can read the label of. */
     <div className="mx-auto max-w-4xl space-y-6 px-4 py-6 sm:px-6">
       <header>
-        <h1 className="text-2xl font-semibold text-slate-900 dark:text-white">Settings</h1>
-        <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+        <h1 className="text-2xl font-semibold text-ink">Settings</h1>
+        <p className="mt-1 text-sm text-ink-muted">
           Your company details and how your agent looks to your customers.
         </p>
       </header>
 
       {!mayEdit ? (
-        <p className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300">
+        <p className="rounded-lg border border-line bg-surface-sunken p-3 text-sm text-ink-muted">
           You can see these settings. Changing them is for Owners — company details appear on your invoices.
         </p>
       ) : null}
@@ -104,7 +104,7 @@ function ProfileForm({ workspace, mayEdit }) {
           {failure ? (
             <p
               role="alert"
-              className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800 dark:border-red-900 dark:bg-red-950 dark:text-red-200"
+              className="rounded-lg border border-danger/30 bg-danger-soft p-3 text-sm text-danger"
             >
               {failure}
             </p>
@@ -184,7 +184,7 @@ function ProfileForm({ workspace, mayEdit }) {
                 {update.isPending ? 'Saving…' : 'Save changes'}
               </Button>
               {saved ? (
-                <span className="flex items-center gap-1 text-sm text-emerald-600">
+                <span className="flex items-center gap-1 text-sm text-success">
                   <Check className="size-4" aria-hidden />
                   Saved
                 </span>
@@ -221,7 +221,7 @@ function BrandingForm({ workspace, mayEdit }) {
       <CardBody>
         <form onSubmit={handleSubmit} className="space-y-4">
           {failure ? (
-            <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+            <p role="alert" className="rounded-lg border border-danger/30 bg-danger-soft p-3 text-sm text-danger">
               {failure}
             </p>
           ) : null}
@@ -239,7 +239,7 @@ function BrandingForm({ workspace, mayEdit }) {
               hint="A square PNG or SVG works best"
             />
             <label className="block">
-              <span className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-200">
+              <span className="mb-1 block text-sm font-medium text-ink">
                 Brand colour
               </span>
               <div className="flex items-center gap-2">
@@ -252,7 +252,7 @@ function BrandingForm({ workspace, mayEdit }) {
                   }}
                   disabled={!mayEdit}
                   aria-label="Brand colour"
-                  className="size-9 shrink-0 cursor-pointer rounded border border-slate-200 dark:border-slate-700"
+                  className="size-9 shrink-0 cursor-pointer rounded border border-line"
                 />
                 <input
                   type="text"
@@ -264,7 +264,7 @@ function BrandingForm({ workspace, mayEdit }) {
                   disabled={!mayEdit}
                   placeholder="#4F46E5"
                   aria-label="Brand colour hex value"
-                  className="w-full rounded-lg border border-slate-200 px-3 py-2 font-mono text-sm disabled:bg-slate-50 dark:border-slate-700 dark:bg-slate-900"
+                  className="w-full rounded-lg border border-line px-3 py-2 font-mono text-sm disabled:bg-surface-sunken"
                 />
               </div>
             </label>
@@ -272,8 +272,8 @@ function BrandingForm({ workspace, mayEdit }) {
 
           {/* A preview, because a hex value tells nobody what the widget will
               look like — and the widget is what the customer's customers see. */}
-          <div className="rounded-lg border border-slate-200 p-4 dark:border-slate-700">
-            <p className="mb-2 text-xs font-medium uppercase tracking-wide text-slate-400">Preview</p>
+          <div className="rounded-lg border border-line p-4">
+            <p className="mb-2 text-xs font-medium uppercase tracking-wide text-ink-subtle">Preview</p>
             <div className="flex items-center gap-3">
               <span
                 className="grid size-10 shrink-0 place-items-center overflow-hidden rounded-full text-sm font-semibold text-white"
@@ -285,7 +285,7 @@ function BrandingForm({ workspace, mayEdit }) {
                   <Palette className="size-4" aria-hidden />
                 )}
               </span>
-              <span className="rounded-2xl rounded-bl-sm bg-slate-100 px-3 py-2 text-sm text-slate-700 dark:bg-slate-800 dark:text-slate-200">
+              <span className="rounded-2xl rounded-bl-sm bg-surface-sunken px-3 py-2 text-sm text-ink">
                 Hi — how can I help you today?
               </span>
             </div>
@@ -297,7 +297,7 @@ function BrandingForm({ workspace, mayEdit }) {
                 {update.isPending ? 'Saving…' : 'Save branding'}
               </Button>
               {saved ? (
-                <span className="flex items-center gap-1 text-sm text-emerald-600">
+                <span className="flex items-center gap-1 text-sm text-success">
                   <Check className="size-4" aria-hidden />
                   Saved
                 </span>
@@ -313,9 +313,9 @@ function BrandingForm({ workspace, mayEdit }) {
 function ReadOnly({ label, value, hint }) {
   return (
     <div>
-      <p className="text-sm font-medium text-slate-700 dark:text-slate-200">{label}</p>
-      <p className="mt-1 font-mono text-sm text-slate-500">{value}</p>
-      {hint ? <p className="mt-0.5 text-xs text-slate-400">{hint}</p> : null}
+      <p className="text-sm font-medium text-ink">{label}</p>
+      <p className="mt-1 font-mono text-sm text-ink-muted">{value}</p>
+      {hint ? <p className="mt-0.5 text-xs text-ink-subtle">{hint}</p> : null}
     </div>
   );
 }

@@ -40,7 +40,7 @@ export function LandingPage() {
   return (
     <>
       <section className="mx-auto max-w-6xl px-6 pb-16 pt-20 md:pt-28">
-        <p className="text-sm font-semibold uppercase tracking-wide text-brand-600">
+        <p className="text-sm font-semibold uppercase tracking-wide text-link">
           AI agents, as a service
         </p>
         <h1 className="mt-4 max-w-3xl text-4xl font-semibold leading-tight text-ink md:text-5xl">
@@ -70,7 +70,7 @@ export function LandingPage() {
         <div className="mx-auto grid max-w-6xl gap-4 px-6 py-16 sm:grid-cols-2 lg:grid-cols-3">
           {capabilities.map(({ icon: Icon, title, body }) => (
             <Card key={title} className="p-6">
-              <Icon className="size-5 text-brand-600" aria-hidden="true" />
+              <Icon className="size-5 text-link" aria-hidden="true" />
               <h2 className="mt-4 text-sm font-semibold text-ink">{title}</h2>
               <p className="mt-2 text-sm leading-relaxed text-ink-muted">{body}</p>
             </Card>

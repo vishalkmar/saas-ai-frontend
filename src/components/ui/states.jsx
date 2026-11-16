@@ -21,7 +21,7 @@ export function LoadingState({ label = 'Loading…', className = '' }) {
       role="status"
       aria-live="polite"
     >
-      <Spinner className="size-6 text-brand-500" />
+      <Spinner className="size-6 text-link" />
       <p className="text-sm">{label}</p>
     </div>
   );

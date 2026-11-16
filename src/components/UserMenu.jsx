@@ -31,7 +31,7 @@ export function UserMenu() {
       </div>
 
       <span
-        className="grid size-8 shrink-0 place-items-center rounded-full bg-brand-100 text-xs font-semibold text-brand-700"
+        className="grid size-8 shrink-0 place-items-center rounded-full bg-brand-100 text-xs font-semibold text-link"
         aria-hidden="true"
       >
         {initials}

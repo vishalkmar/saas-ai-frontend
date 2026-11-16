@@ -108,10 +108,10 @@ export function UploadZone({ agentId, accept, maxUploadMb, disabled, disabledRea
         onDrop={onDrop}
         className={`flex cursor-pointer flex-col items-center gap-2 rounded-xl border-2 border-dashed px-6 py-10 text-center transition ${
           disabled
-            ? 'cursor-not-allowed border-slate-200 bg-slate-50 dark:border-slate-800 dark:bg-slate-900/50'
+            ? 'cursor-not-allowed border-line bg-surface-sunken'
             : dragging
-              ? 'border-indigo-400 bg-indigo-50 dark:border-indigo-500 dark:bg-indigo-950/30'
-              : 'border-slate-300 hover:border-slate-400 dark:border-slate-700 dark:hover:border-slate-600'
+              ? 'border-brand-500 bg-brand-50'
+              : 'border-line-strong hover:border-line-strong'
         }`}
       >
         <input
@@ -127,15 +127,15 @@ export function UploadZone({ agentId, accept, maxUploadMb, disabled, disabledRea
             event.target.value = '';
           }}
         />
-        <FileUp className={`size-6 ${disabled ? 'text-slate-300' : 'text-slate-400'}`} aria-hidden />
+        <FileUp className={`size-6 ${disabled ? 'text-ink-subtle' : 'text-ink-subtle'}`} aria-hidden />
         {disabled ? (
-          <p className="text-sm text-slate-500">{disabledReason ?? 'Uploading is not available.'}</p>
+          <p className="text-sm text-ink-muted">{disabledReason ?? 'Uploading is not available.'}</p>
         ) : (
           <>
-            <p className="text-sm font-medium text-slate-700 dark:text-slate-200">
+            <p className="text-sm font-medium text-ink">
               Drop files here, or click to choose
             </p>
-            <p className="text-xs text-slate-400">
+            <p className="text-xs text-ink-subtle">
               Up to {maxUploadMb}MB each. Several at a time is fine — they upload one after another.
             </p>
           </>
@@ -145,14 +145,14 @@ export function UploadZone({ agentId, accept, maxUploadMb, disabled, disabledRea
       {items.length > 0 ? (
         <ul className="space-y-1.5">
           {items.map((item) => (
-            <li key={item.id} className="rounded-lg border border-slate-200 px-3 py-2 dark:border-slate-700">
+            <li key={item.id} className="rounded-lg border border-line px-3 py-2">
               <div className="flex items-center gap-3">
                 <StatusIcon status={item.status} />
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm text-slate-800 dark:text-slate-100">
+                  <span className="block truncate text-sm text-ink">
                     {item.name}
                   </span>
-                  <span className="text-xs text-slate-400">
+                  <span className="text-xs text-ink-subtle">
                     {formatBytes(item.size)}
                     {item.status === 'uploading' ? ` · ${item.percent}%` : ''}
                     {item.status === 'queued' ? ' · waiting' : ''}
@@ -164,7 +164,7 @@ export function UploadZone({ agentId, accept, maxUploadMb, disabled, disabledRea
                     type="button"
                     onClick={() => setItems((c) => c.filter((i) => i.id !== item.id))}
                     aria-label={`Dismiss ${item.name}`}
-                    className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800"
+                    className="rounded p-1 text-ink-subtle hover:bg-surface-sunken hover:text-ink-muted"
                   >
                     <X className="size-3.5" aria-hidden />
                   </button>
@@ -173,7 +173,7 @@ export function UploadZone({ agentId, accept, maxUploadMb, disabled, disabledRea
 
               {item.status === 'uploading' ? (
                 <div
-                  className="mt-2 h-1 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800"
+                  className="mt-2 h-1 overflow-hidden rounded-full bg-surface-sunken"
                   role="progressbar"
                   aria-valuenow={item.percent}
                   aria-valuemin={0}
@@ -181,14 +181,14 @@ export function UploadZone({ agentId, accept, maxUploadMb, disabled, disabledRea
                   aria-label={`Uploading ${item.name}`}
                 >
                   <div
-                    className="h-full rounded-full bg-indigo-500 transition-[width]"
+                    className="h-full rounded-full bg-brand-500 transition-[width]"
                     style={{ width: `${item.percent}%` }}
                   />
                 </div>
               ) : null}
 
               {item.error ? (
-                <p className="mt-1.5 text-xs text-red-600 dark:text-red-400">{item.error}</p>
+                <p className="mt-1.5 text-xs text-danger">{item.error}</p>
               ) : null}
             </li>
           ))}
@@ -213,7 +213,7 @@ export function UploadZone({ agentId, accept, maxUploadMb, disabled, disabledRea
 }
 
 function StatusIcon({ status }) {
-  if (status === 'done') return <CheckCircle2 className="size-4 shrink-0 text-emerald-500" aria-hidden />;
-  if (status === 'failed') return <AlertCircle className="size-4 shrink-0 text-red-500" aria-hidden />;
-  return <FileUp className="size-4 shrink-0 text-slate-400" aria-hidden />;
+  if (status === 'done') return <CheckCircle2 className="size-4 shrink-0 text-success" aria-hidden />;
+  if (status === 'failed') return <AlertCircle className="size-4 shrink-0 text-danger" aria-hidden />;
+  return <FileUp className="size-4 shrink-0 text-ink-subtle" aria-hidden />;
 }

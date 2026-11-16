@@ -74,10 +74,10 @@ export function TenantOverview() {
     <div className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-6">
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold text-slate-900 dark:text-white">
+          <h1 className="text-2xl font-semibold text-ink">
             {workspace?.name ?? 'Your workspace'}
           </h1>
-          <p className="mt-1 flex items-center gap-2 text-sm text-slate-500 dark:text-slate-400">
+          <p className="mt-1 flex items-center gap-2 text-sm text-ink-muted">
             {data.plan ? (
               <>
                 <Badge tone={STATUS_TONES[data.subscription?.status] ?? 'neutral'}>
@@ -103,14 +103,14 @@ export function TenantOverview() {
         <Card>
           <CardHeader title="Needs your attention" />
           <CardBody className="space-y-2 p-0">
-            <ul className="divide-y divide-slate-100 dark:divide-slate-800">
+            <ul className="divide-y divide-line">
               {needsAttention.map((item) => (
                 <li key={item.text} className="flex items-center gap-3 px-4 py-3">
                   <AlertTriangle
-                    className={`size-4 shrink-0 ${item.tone === 'danger' ? 'text-red-500' : 'text-amber-500'}`}
+                    className={`size-4 shrink-0 ${item.tone === 'danger' ? 'text-danger' : 'text-warning'}`}
                     aria-hidden
                   />
-                  <span className="flex-1 text-sm text-slate-700 dark:text-slate-200">{item.text}</span>
+                  <span className="flex-1 text-sm text-ink">{item.text}</span>
                   <Button to={item.to} size="sm" variant="secondary">
                     {item.cta}
                   </Button>
@@ -158,29 +158,29 @@ export function TenantOverview() {
           />
           <CardBody>
             {data.quotaUsage.length === 0 ? (
-              <p className="text-sm text-slate-400">No quotas configured on this plan.</p>
+              <p className="text-sm text-ink-subtle">No quotas configured on this plan.</p>
             ) : (
               <ul className="space-y-3">
                 {data.quotaUsage.map((q) => (
                   <li key={q.key}>
                     <div className="mb-1 flex items-baseline justify-between gap-3 text-sm">
-                      <span className="text-slate-700 dark:text-slate-200">
+                      <span className="text-ink">
                         {QUOTA_LABEL[q.key] ?? q.key}
                       </span>
-                      <span className="tabular-nums text-slate-500">
+                      <span className="tabular-nums text-ink-muted">
                         {q.unlimited ? (
                           <>
-                            {q.used} <span className="text-slate-400">· unlimited</span>
+                            {q.used} <span className="text-ink-subtle">· unlimited</span>
                           </>
                         ) : (
                           `${q.used} of ${q.limit}`
                         )}
                       </span>
                     </div>
-                    <div className="h-1.5 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+                    <div className="h-1.5 overflow-hidden rounded-full bg-surface-sunken">
                       <div
                         className={`h-full rounded-full transition-[width] duration-500 ${
-                          q.exceeded ? 'bg-red-500' : q.warning ? 'bg-amber-500' : 'bg-indigo-500'
+                          q.exceeded ? 'bg-danger' : q.warning ? 'bg-warning' : 'bg-brand-500'
                         }`}
                         /* An unlimited quota gets a flat sliver rather than a
                            full bar: a bar at 100% reads as "you are out". */
@@ -193,7 +193,7 @@ export function TenantOverview() {
             )}
 
             {data.currentOverage?.totalMinor > 0 ? (
-              <p className="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-100">
+              <p className="mt-4 rounded-lg border border-warning/40 bg-warning-soft p-3 text-sm text-ink">
                 Overage so far this period: <strong>{money(data.currentOverage.totalMinor)}</strong>. It is
                 invoiced once the period closes.
               </p>
@@ -219,18 +219,18 @@ export function TenantOverview() {
                 description="Your first agent is created when your workspace is activated. Train it from the AI Training Studio."
               />
             ) : (
-              <ul className="divide-y divide-slate-100 dark:divide-slate-800">
+              <ul className="divide-y divide-line">
                 {data.agents.list.map((agent) => (
                   <li key={agent.id} className="flex items-center gap-3 px-4 py-3">
-                    <Bot className="size-4 shrink-0 text-slate-400" aria-hidden />
+                    <Bot className="size-4 shrink-0 text-ink-subtle" aria-hidden />
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-medium text-slate-900 dark:text-white">
+                      <p className="truncate text-sm font-medium text-ink">
                         {agent.name}
                         {agent.isDefault ? (
-                          <span className="ml-2 text-xs font-normal text-slate-400">default</span>
+                          <span className="ml-2 text-xs font-normal text-ink-subtle">default</span>
                         ) : null}
                       </p>
-                      <p className="text-xs text-slate-400">
+                      <p className="text-xs text-ink-subtle">
                         {agent.lastTrainedAt ? `Trained ${formatDate(agent.lastTrainedAt)}` : 'Never trained'}
                       </p>
                     </div>
@@ -269,7 +269,7 @@ export function TenantOverview() {
         broken query rather than as a feature that has not shipped — and the
         person most confused by that is the customer.
       */}
-      <p className="text-xs text-slate-400">
+      <p className="text-xs text-ink-subtle">
         Conversation and message figures start filling in once your agent is live and answering.
       </p>
     </div>
@@ -280,12 +280,12 @@ function QuickLink({ to, icon: Icon, title, body }) {
   return (
     <Link
       to={to}
-      className="flex items-start gap-3 rounded-xl border border-slate-200 bg-white p-4 transition hover:border-slate-300 hover:shadow-sm dark:border-slate-700 dark:bg-slate-900 dark:hover:border-slate-600"
+      className="flex items-start gap-3 rounded-xl border border-line bg-surface-raised p-4 transition hover:border-line-strong hover:shadow-sm"
     >
-      <Icon className="mt-0.5 size-5 shrink-0 text-slate-400" aria-hidden />
+      <Icon className="mt-0.5 size-5 shrink-0 text-ink-subtle" aria-hidden />
       <span className="min-w-0">
-        <span className="block text-sm font-medium text-slate-900 dark:text-white">{title}</span>
-        <span className="mt-0.5 block text-xs text-slate-500">{body}</span>
+        <span className="block text-sm font-medium text-ink">{title}</span>
+        <span className="mt-0.5 block text-xs text-ink-muted">{body}</span>
       </span>
     </Link>
   );

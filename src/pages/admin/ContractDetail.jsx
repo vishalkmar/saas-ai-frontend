@@ -203,7 +203,7 @@ export function ContractDetail() {
               <CardBody>
                 <Link
                   to={`/admin/leads/${contract.lead.id}`}
-                  className="text-sm text-brand-600 hover:underline"
+                  className="text-sm text-link hover:underline"
                 >
                   {contract.lead.companyName}
                 </Link>

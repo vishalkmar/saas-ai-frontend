@@ -1,5 +1,6 @@
 import { Link, NavLink, Outlet } from 'react-router-dom';
 
+import { ThemeToggle } from '@/components/ui/ThemeToggle.jsx';
 import { Button } from '@/components/ui/Button.jsx';
 
 const links = [
@@ -38,6 +39,7 @@ export function MarketingLayout() {
           </nav>
 
           <div className="ml-auto flex items-center gap-2 md:ml-0">
+            <ThemeToggle className="hidden sm:inline-flex" />
             <Button to="/login" variant="ghost" size="sm">
               Sign in
             </Button>

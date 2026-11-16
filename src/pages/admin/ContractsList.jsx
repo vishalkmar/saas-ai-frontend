@@ -105,7 +105,7 @@ export function ContractsList() {
                     <td className="px-4 py-3">
                       <Link
                         to={`/admin/contracts/${contract.id}`}
-                        className="font-mono text-xs font-medium text-brand-600 hover:underline"
+                        className="font-mono text-xs font-medium text-link hover:underline"
                       >
                         {contract.number}
                       </Link>

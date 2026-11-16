@@ -116,7 +116,7 @@ function ModeTab({ current, value, onSelect, icon: Icon, children }) {
       aria-selected={active}
       onClick={() => onSelect(value)}
       className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm ${
-        active ? 'bg-brand-50 text-brand-700' : 'text-ink-muted hover:text-ink'
+        active ? 'bg-brand-50 text-link' : 'text-ink-muted hover:text-ink'
       }`}
     >
       <Icon className="h-4 w-4" aria-hidden="true" />
@@ -444,7 +444,7 @@ function RateButton({ icon: Icon, label, onClick }) {
         setChosen(true);
         onClick();
       }}
-      className={`rounded p-1 ${chosen ? 'text-brand-600' : 'text-ink-subtle hover:text-ink'}`}
+      className={`rounded p-1 ${chosen ? 'text-link' : 'text-ink-subtle hover:text-ink'}`}
     >
       <Icon className="h-4 w-4" aria-hidden="true" />
       <span className="sr-only">{label}</span>
@@ -574,7 +574,7 @@ function Rating({ conversationId, rating }) {
               }}
               className={`h-9 w-9 rounded-lg border text-sm ${
                 chosen === score
-                  ? 'border-brand-500 bg-brand-50 text-brand-700'
+                  ? 'border-brand-500 bg-brand-50 text-link'
                   : 'border-line-strong text-ink-muted hover:text-ink'
               }`}
             >

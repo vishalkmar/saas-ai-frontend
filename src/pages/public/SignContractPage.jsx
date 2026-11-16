@@ -113,7 +113,7 @@ export function SignContractPage() {
 
       <Card className="mt-5 p-6">
         <div className="flex items-center gap-2.5">
-          <FileSignature className="size-5 text-brand-600" aria-hidden="true" />
+          <FileSignature className="size-5 text-link" aria-hidden="true" />
           <h2 className="text-base font-semibold text-ink">Sign this agreement</h2>
         </div>
 
@@ -141,7 +141,7 @@ export function SignContractPage() {
               type="checkbox"
               checked={agreed}
               onChange={(e) => setAgreed(e.target.checked)}
-              className="mt-0.5 size-4 rounded border-line-strong text-brand-600 focus:ring-2 focus:ring-brand-500/40"
+              className="mt-0.5 size-4 rounded border-line-strong text-link focus:ring-2 focus:ring-brand-500/40"
             />
             <span>
               I have read the agreement above, I accept its terms on behalf of{' '}

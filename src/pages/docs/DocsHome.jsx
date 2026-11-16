@@ -59,7 +59,7 @@ export function DocsHome() {
         <p>
           Both belong on your server. Anything you put in a browser is public — for a chat bubble
           on your own website, use the{' '}
-          <Link to="/docs/authentication" className="text-brand-600 underline">
+          <Link to="/docs/authentication" className="text-link underline">
             widget key
           </Link>{' '}
           instead, which is domain-locked and safe to publish.
@@ -69,25 +69,25 @@ export function DocsHome() {
       <DocSection id="next" title="Where to go next">
         <ul className="list-disc space-y-1 pl-5">
           <li>
-            <Link to="/docs/authentication" className="text-brand-600 underline">
+            <Link to="/docs/authentication" className="text-link underline">
               Authentication
             </Link>{' '}
             — keys, scopes, and what each one allows.
           </li>
           <li>
-            <Link to="/docs/endpoints" className="text-brand-600 underline">
+            <Link to="/docs/endpoints" className="text-link underline">
               Core endpoints
             </Link>{' '}
             — every endpoint, generated from the running API.
           </li>
           <li>
-            <Link to="/docs/training" className="text-brand-600 underline">
+            <Link to="/docs/training" className="text-link underline">
               Training API
             </Link>{' '}
             — adding and removing what the agent knows.
           </li>
           <li>
-            <Link to="/docs/limits" className="text-brand-600 underline">
+            <Link to="/docs/limits" className="text-link underline">
               Rate limits &amp; errors
             </Link>{' '}
             — what to retry, and what not to.

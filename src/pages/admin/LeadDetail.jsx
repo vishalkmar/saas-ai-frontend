@@ -160,7 +160,7 @@ export function LeadDetail() {
             <CardHeader title="Contact" />
             <CardBody className="space-y-2.5 text-sm">
               <DetailRow icon={Mail} label="Email">
-                <a href={`mailto:${lead.email}`} className="text-brand-600 hover:underline">
+                <a href={`mailto:${lead.email}`} className="text-link hover:underline">
                   {lead.email}
                 </a>
               </DetailRow>
@@ -175,7 +175,7 @@ export function LeadDetail() {
                     href={lead.website}
                     target="_blank"
                     rel="noreferrer noopener"
-                    className="break-all text-brand-600 hover:underline"
+                    className="break-all text-link hover:underline"
                   >
                     {lead.website}
                   </a>

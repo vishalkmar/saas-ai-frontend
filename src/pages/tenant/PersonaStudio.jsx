@@ -275,7 +275,7 @@ function PersonaEditor({ agentId }) {
                       key={language.code}
                       className={`cursor-pointer rounded-full border px-3 py-1 text-sm ${
                         on
-                          ? 'border-brand-500 bg-brand-50 text-brand-700'
+                          ? 'border-brand-500 bg-brand-50 text-link'
                           : 'border-line-strong bg-surface text-ink-muted hover:text-ink'
                       }`}
                     >

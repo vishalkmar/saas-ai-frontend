@@ -41,8 +41,8 @@ export function TrainingStudio() {
   return (
     <div className="mx-auto max-w-5xl space-y-6 px-4 py-6 sm:px-6">
       <header>
-        <h1 className="text-2xl font-semibold text-slate-900 dark:text-white">Training Studio</h1>
-        <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+        <h1 className="text-2xl font-semibold text-ink">Training Studio</h1>
+        <p className="mt-1 text-sm text-ink-muted">
           Add the documents your agent should answer from. Each one is scanned, then queued for processing.
         </p>
       </header>
@@ -67,11 +67,11 @@ export function TrainingStudio() {
             action={
               agents.length > 1 ? (
                 <label className="flex items-center gap-2 text-sm">
-                  <span className="text-slate-500">Agent</span>
+                  <span className="text-ink-muted">Agent</span>
                   <select
                     value={agentId}
                     onChange={(event) => setAgentId(event.target.value)}
-                    className="rounded-lg border border-slate-200 px-2 py-1 text-sm dark:border-slate-700 dark:bg-slate-900"
+                    className="rounded-lg border border-line px-2 py-1 text-sm"
                   >
                     {agents.map((agent) => (
                       <option key={agent.id} value={agent.id}>
@@ -134,8 +134,8 @@ export function TrainingStudio() {
 function StorageMeter({ storage }) {
   if (storage.unlimited) {
     return (
-      <p className="flex items-center gap-2 text-sm text-slate-500 dark:text-slate-400">
-        <HardDrive className="size-4 text-slate-400" aria-hidden />
+      <p className="flex items-center gap-2 text-sm text-ink-muted">
+        <HardDrive className="size-4 text-ink-subtle" aria-hidden />
         {formatBytes(storage.usedBytes)} stored · no limit on your plan
       </p>
     );
@@ -147,30 +147,30 @@ function StorageMeter({ storage }) {
   return (
     <div className="space-y-1.5">
       <div className="flex items-baseline justify-between text-sm">
-        <span className="flex items-center gap-2 text-slate-600 dark:text-slate-300">
-          <HardDrive className="size-4 text-slate-400" aria-hidden />
+        <span className="flex items-center gap-2 text-ink-muted">
+          <HardDrive className="size-4 text-ink-subtle" aria-hidden />
           Storage
         </span>
-        <span className="tabular-nums text-slate-500">
+        <span className="tabular-nums text-ink-muted">
           {formatBytes(storage.usedBytes)} of {storage.limitMb} MB
         </span>
       </div>
 
-      <div className="h-1.5 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+      <div className="h-1.5 overflow-hidden rounded-full bg-surface-sunken">
         <div
           className={`h-full rounded-full transition-[width] duration-500 ${
-            full ? 'bg-red-500' : nearlyFull ? 'bg-amber-500' : 'bg-indigo-500'
+            full ? 'bg-danger' : nearlyFull ? 'bg-warning' : 'bg-brand-500'
           }`}
           style={{ width: `${storage.percentUsed}%` }}
         />
       </div>
 
       {full ? (
-        <p className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800 dark:border-red-900 dark:bg-red-950 dark:text-red-200">
+        <p className="rounded-lg border border-danger/30 bg-danger-soft p-3 text-sm text-danger">
           Your storage is full. Remove a document to make room, or upgrade your plan.
         </p>
       ) : nearlyFull ? (
-        <p className="text-xs text-amber-700 dark:text-amber-400">
+        <p className="text-xs text-ink">
           {formatBytes(storage.remainingBytes)} left. Uploads will start failing once it runs out.
         </p>
       ) : null}
@@ -193,12 +193,12 @@ function TypeList({ types }) {
 
         return (
           <div key={group.key}>
-            <p className="mb-1.5 text-xs font-medium uppercase tracking-wide text-slate-400">{group.label}</p>
-            <ul className="space-y-1 text-xs text-slate-500">
+            <p className="mb-1.5 text-xs font-medium uppercase tracking-wide text-ink-subtle">{group.label}</p>
+            <ul className="space-y-1 text-xs text-ink-muted">
               {rows.map((entry) => (
                 <li key={entry.type} className="flex justify-between gap-3">
                   <span className="truncate">{entry.extensions.join(', ')}</span>
-                  <span className="shrink-0 tabular-nums text-slate-400">up to {entry.maxMb}MB</span>
+                  <span className="shrink-0 tabular-nums text-ink-subtle">up to {entry.maxMb}MB</span>
                 </li>
               ))}
             </ul>

@@ -11,10 +11,10 @@ import {
 import { formatDateTime } from '@/lib/format.js';
 
 const LEVEL = {
-  INFO: { icon: Info, className: 'text-slate-400' },
-  SUCCESS: { icon: CheckCheck, className: 'text-emerald-500' },
-  WARNING: { icon: TriangleAlert, className: 'text-amber-500' },
-  CRITICAL: { icon: AlertTriangle, className: 'text-red-500' },
+  INFO: { icon: Info, className: 'text-ink-subtle' },
+  SUCCESS: { icon: CheckCheck, className: 'text-success' },
+  WARNING: { icon: TriangleAlert, className: 'text-warning' },
+  CRITICAL: { icon: AlertTriangle, className: 'text-danger' },
 };
 
 /**
@@ -75,13 +75,13 @@ export function NotificationBell({ allTo = '/app/notifications' }) {
         aria-expanded={open}
         aria-haspopup="true"
         aria-label={unread > 0 ? `Notifications, ${unread} unread` : 'Notifications'}
-        className="relative rounded-lg p-2 text-slate-500 transition hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+        className="relative rounded-lg p-2 text-ink-muted transition hover:bg-surface-sunken hover:text-ink"
       >
         <Bell className="size-5" aria-hidden />
         {unread > 0 ? (
           <span
             aria-hidden
-            className="absolute right-1 top-1 flex min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-semibold leading-4 text-white"
+            className="absolute right-1 top-1 flex min-w-4 items-center justify-center rounded-full bg-danger-strong px-1 text-[10px] font-semibold leading-4 text-white"
           >
             {unread > 99 ? '99+' : unread}
           </span>
@@ -93,16 +93,16 @@ export function NotificationBell({ allTo = '/app/notifications' }) {
           ref={panelRef}
           role="dialog"
           aria-label="Notifications"
-          className="absolute right-0 z-50 mt-2 w-80 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-lg dark:border-slate-700 dark:bg-slate-900 sm:w-96"
+          className="absolute right-0 z-50 mt-2 w-80 overflow-hidden rounded-xl border border-line bg-surface-raised shadow-lg sm:w-96"
         >
-          <div className="flex items-center justify-between border-b border-slate-100 px-4 py-2.5 dark:border-slate-800">
-            <span className="text-sm font-semibold text-slate-900 dark:text-white">Notifications</span>
+          <div className="flex items-center justify-between border-b border-line px-4 py-2.5">
+            <span className="text-sm font-semibold text-ink">Notifications</span>
             {unread > 0 ? (
               <button
                 type="button"
                 onClick={() => markAllRead.mutate()}
                 disabled={markAllRead.isPending}
-                className="text-xs font-medium text-indigo-600 hover:underline disabled:opacity-50 dark:text-indigo-400"
+                className="text-xs font-medium text-link hover:underline disabled:opacity-50"
               >
                 Mark all read
               </button>
@@ -111,11 +111,11 @@ export function NotificationBell({ allTo = '/app/notifications' }) {
 
           <div className="max-h-96 overflow-y-auto">
             {notifications.length === 0 ? (
-              <p className="px-4 py-8 text-center text-sm text-slate-400">
+              <p className="px-4 py-8 text-center text-sm text-ink-subtle">
                 Nothing yet. This is where you will hear about payments, contracts and your agents.
               </p>
             ) : (
-              <ul className="divide-y divide-slate-100 dark:divide-slate-800">
+              <ul className="divide-y divide-line">
                 {notifications.map((n) => {
                   const tone = LEVEL[n.level] ?? LEVEL.INFO;
                   const Icon = tone.icon;
@@ -125,17 +125,17 @@ export function NotificationBell({ allTo = '/app/notifications' }) {
                       <Icon className={`mt-0.5 size-4 shrink-0 ${tone.className}`} aria-hidden />
                       <div className="min-w-0">
                         <p
-                          className={`text-sm ${n.readAt ? 'text-slate-500' : 'font-medium text-slate-900 dark:text-white'}`}
+                          className={`text-sm ${n.readAt ? 'text-ink-muted' : 'font-medium text-ink'}`}
                         >
                           {n.title}
                         </p>
-                        {n.body ? <p className="mt-0.5 truncate text-xs text-slate-500">{n.body}</p> : null}
-                        <p className="mt-1 text-xs text-slate-400">{formatDateTime(n.createdAt)}</p>
+                        {n.body ? <p className="mt-0.5 truncate text-xs text-ink-muted">{n.body}</p> : null}
+                        <p className="mt-1 text-xs text-ink-subtle">{formatDateTime(n.createdAt)}</p>
                       </div>
                       {!n.readAt ? (
                         <span
                           aria-hidden
-                          className="ml-auto mt-1.5 size-2 shrink-0 rounded-full bg-indigo-500"
+                          className="ml-auto mt-1.5 size-2 shrink-0 rounded-full bg-brand-500"
                         />
                       ) : null}
                     </div>
@@ -150,7 +150,7 @@ export function NotificationBell({ allTo = '/app/notifications' }) {
                             if (!n.readAt) markRead.mutate([n.id]);
                             setOpen(false);
                           }}
-                          className="block px-4 py-3 transition hover:bg-slate-50 dark:hover:bg-slate-800/40"
+                          className="block px-4 py-3 transition hover:bg-surface-sunken"
                         >
                           {content}
                         </Link>
@@ -158,7 +158,7 @@ export function NotificationBell({ allTo = '/app/notifications' }) {
                         <button
                           type="button"
                           onClick={() => !n.readAt && markRead.mutate([n.id])}
-                          className="block w-full px-4 py-3 text-left transition hover:bg-slate-50 dark:hover:bg-slate-800/40"
+                          className="block w-full px-4 py-3 text-left transition hover:bg-surface-sunken"
                         >
                           {content}
                         </button>
@@ -173,7 +173,7 @@ export function NotificationBell({ allTo = '/app/notifications' }) {
           <Link
             to={allTo}
             onClick={() => setOpen(false)}
-            className="block border-t border-slate-100 px-4 py-2.5 text-center text-sm font-medium text-indigo-600 transition hover:bg-slate-50 dark:border-slate-800 dark:text-indigo-400 dark:hover:bg-slate-800/40"
+            className="block border-t border-line px-4 py-2.5 text-center text-sm font-medium text-link transition hover:bg-surface-sunken"
           >
             See everything
           </Link>

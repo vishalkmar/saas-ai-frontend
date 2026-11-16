@@ -31,14 +31,24 @@
   --color-line: oklch(0.9 0.006 265);
   --color-line-strong: oklch(0.82 0.008 265);
 
-  --color-success: oklch(0.62 0.15 150);
+  --color-success: oklch(0.5 0.13 150);
   --color-success-soft: oklch(0.95 0.04 150);
-  --color-warning: oklch(0.75 0.15 75);
+  --color-warning: oklch(0.66 0.15 70);
   --color-warning-soft: oklch(0.96 0.05 85);
-  --color-danger: oklch(0.58 0.2 25);
+  --color-danger: oklch(0.53 0.2 25);
+  /* Solid fills carrying white text (danger buttons, the unread badge). */
+  --color-danger-strong: oklch(0.53 0.2 25);
   --color-danger-soft: oklch(0.95 0.04 25);
-  --color-info: oklch(0.62 0.14 240);
+  --color-info: oklch(0.5 0.12 240);
   --color-info-soft: oklch(0.95 0.035 240);
+
+  /*
+   * Text in the brand colour (links, inline actions). Separate from the
+   * brand scale because one value cannot be both a fill that carries white
+   * text and text that reads on a dark surface (Phase 34).
+   */
+  --color-link: oklch(0.51 0.2 275);
+  --color-link-hover: oklch(0.44 0.18 275);
 
   --radius-card: 0.75rem;
 
@@ -48,20 +58,63 @@
 }
 
 /*
- * Dark mode is opt-in per the spec ("dark/light not required unless requested"),
- * but the tokens are defined so a later `data-theme="dark"` toggle is a
- * one-line change rather than a redesign.
+ * Dark mode (Phase 34). `data-theme` on <html> is set from the reader's choice
+ * — light, dark, or follow the system — by public/theme-init.js before first
+ * paint and by src/lib/theme.js afterwards.
+ *
+ * Every pair a screen uses is held to WCAG AA in both themes (4.5:1 for text,
+ * 3:1 for icons and large text); the values below were chosen by measuring,
+ * not by eye.
  */
 :root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --color-brand-50: oklch(0.27 0.06 275);
+  --color-brand-100: oklch(0.33 0.08 275);
+  --color-brand-300: oklch(0.5 0.13 275);
+  --color-brand-500: oklch(0.6 0.17 275);
+  --color-brand-600: oklch(0.52 0.19 275);
+  --color-brand-700: oklch(0.46 0.18 275);
+  --color-brand-900: oklch(0.9 0.04 275);
+
   --color-surface: oklch(0.19 0.015 265);
   --color-surface-raised: oklch(0.24 0.018 265);
   --color-surface-sunken: oklch(0.16 0.014 265);
+  --color-surface-inverse: oklch(0.93 0.005 260);
+
   --color-ink: oklch(0.96 0.003 260);
   --color-ink-muted: oklch(0.75 0.012 265);
-  --color-ink-subtle: oklch(0.6 0.012 265);
+  --color-ink-subtle: oklch(0.62 0.012 265);
+  --color-ink-inverse: oklch(0.21 0.02 265);
+
   --color-line: oklch(0.32 0.014 265);
   --color-line-strong: oklch(0.42 0.016 265);
+
+  --color-success: oklch(0.74 0.15 150);
+  --color-success-soft: oklch(0.29 0.05 150);
+  --color-warning: oklch(0.8 0.14 80);
+  --color-warning-soft: oklch(0.31 0.05 80);
+  --color-danger: oklch(0.72 0.16 25);
+  --color-danger-soft: oklch(0.29 0.06 25);
+  --color-danger-strong: oklch(0.52 0.19 25);
+  --color-info: oklch(0.74 0.12 240);
+  --color-info-soft: oklch(0.29 0.05 240);
+
+  --color-link: oklch(0.78 0.11 275);
+  --color-link-hover: oklch(0.86 0.08 275);
 }
+
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+
+/*
+ * `dark:` follows the theme toggle, not the operating system. Tailwind's
+ * default is the OS media query, which made the parts of screens written
+ * with `dark:` classes go dark on a light page — white text on white cards
+ * (Phase 34). Screens use tokens now; this keeps any future `dark:` honest.
+ */
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
 
 @layer base {
   * {

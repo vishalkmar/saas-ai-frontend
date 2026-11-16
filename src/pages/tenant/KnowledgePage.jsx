@@ -80,8 +80,8 @@ export function KnowledgePage() {
     <div className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-6">
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold text-slate-900 dark:text-white">Data Sources</h1>
-          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+          <h1 className="text-2xl font-semibold text-ink">Data Sources</h1>
+          <p className="mt-1 text-sm text-ink-muted">
             {list.length} {list.length === 1 ? 'document' : 'documents'}
             {storage && !storage.unlimited
               ? ` · ${formatBytes(storage.usedBytes)} of ${storage.limitMb} MB used`
@@ -96,14 +96,14 @@ export function KnowledgePage() {
       {failure ? (
         <p
           role="alert"
-          className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800 dark:border-red-900 dark:bg-red-950 dark:text-red-200"
+          className="rounded-lg border border-danger/30 bg-danger-soft p-3 text-sm text-danger"
         >
           {failure}
         </p>
       ) : null}
 
       {summary?.active > 0 ? (
-        <p className="rounded-lg border border-indigo-200 bg-indigo-50 p-3 text-sm text-indigo-900 dark:border-indigo-900 dark:bg-indigo-950 dark:text-indigo-100">
+        <p className="rounded-lg border border-brand-100 bg-brand-50 p-3 text-sm text-brand-900">
           {summary.active} {summary.active === 1 ? 'document is' : 'documents are'} still being processed.
           This page updates on its own.
         </p>
@@ -126,7 +126,7 @@ export function KnowledgePage() {
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <caption className="sr-only">Documents in your knowledge base</caption>
-                <thead className="border-b border-slate-200 text-left text-xs uppercase tracking-wide text-slate-500 dark:border-slate-700">
+                <thead className="border-b border-line text-left text-xs uppercase tracking-wide text-ink-muted">
                   <tr>
                     <th scope="col" className="px-4 py-3 font-medium">
                       Document
@@ -145,13 +145,13 @@ export function KnowledgePage() {
                     </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                <tbody className="divide-y divide-line">
                   {list.map((source) => (
                     <Fragment key={source.id}>
-                      <tr className="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+                      <tr className="hover:bg-surface-sunken">
                         <td className="px-4 py-3">
-                          <p className="truncate font-medium text-slate-900 dark:text-white">{source.name}</p>
-                          <p className="text-xs text-slate-400">{formatEnum(source.type)}</p>
+                          <p className="truncate font-medium text-ink">{source.name}</p>
+                          <p className="text-xs text-ink-subtle">{formatEnum(source.type)}</p>
                         </td>
                         <td className="px-4 py-3">
                           <Badge tone={SOURCE_TONE[source.status] ?? 'info'}>
@@ -164,13 +164,13 @@ export function KnowledgePage() {
                           a bug in our product.
                         */}
                           {source.statusMessage ? (
-                            <p className="mt-1 max-w-xs text-xs text-slate-500">{source.statusMessage}</p>
+                            <p className="mt-1 max-w-xs text-xs text-ink-muted">{source.statusMessage}</p>
                           ) : null}
                         </td>
-                        <td className="px-4 py-3 tabular-nums text-slate-500">
+                        <td className="px-4 py-3 tabular-nums text-ink-muted">
                           {source.sizeBytes == null ? '—' : formatBytes(source.sizeBytes)}
                         </td>
-                        <td className="whitespace-nowrap px-4 py-3 text-slate-500">
+                        <td className="whitespace-nowrap px-4 py-3 text-ink-muted">
                           {formatDateTime(source.createdAt)}
                         </td>
                         <td className="px-4 py-3">
@@ -211,7 +211,7 @@ export function KnowledgePage() {
                                   run(() => remove.mutateAsync(source.id));
                                 }
                               }}
-                              className="text-red-600 hover:bg-red-50 dark:text-red-400"
+                              className="text-danger hover:bg-danger-soft"
                             >
                               <Trash2 className="size-3.5" aria-hidden />
                               Remove
@@ -257,14 +257,14 @@ export function KnowledgePage() {
               description="Jobs appear here while your documents are being processed."
             />
           ) : (
-            <ul className="divide-y divide-slate-100 dark:divide-slate-800">
+            <ul className="divide-y divide-line">
               {jobs.data.data.map((job) => (
                 <li key={job.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-medium text-slate-900 dark:text-white">
+                    <p className="truncate text-sm font-medium text-ink">
                       {job.dataSource?.name ?? 'Removed document'}
                     </p>
-                    <p className="text-xs text-slate-400">
+                    <p className="text-xs text-ink-subtle">
                       {job.progressNote || STAGE_LABEL[job.stage] || formatEnum(job.stage)}
                       {job.attempt > 0 ? ` · attempt ${job.attempt} of ${job.maxAttempts}` : ''}
                       {job.durationMs != null ? ` · ${formatDuration(job.durationMs)}` : ''}
@@ -278,7 +278,7 @@ export function KnowledgePage() {
                     */}
                     {job.status === 'RUNNING' ? (
                       <div
-                        className="mt-1.5 h-1 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800"
+                        className="mt-1.5 h-1 overflow-hidden rounded-full bg-surface-sunken"
                         role="progressbar"
                         aria-valuenow={job.progress ?? 0}
                         aria-valuemin={0}
@@ -286,14 +286,14 @@ export function KnowledgePage() {
                         aria-label={`Processing ${job.dataSource?.name ?? 'a file'}`}
                       >
                         <div
-                          className="h-full rounded-full bg-indigo-500 transition-[width] duration-500"
+                          className="h-full rounded-full bg-brand-500 transition-[width] duration-500"
                           style={{ width: `${job.progress ?? 0}%` }}
                         />
                       </div>
                     ) : null}
 
                     {job.error ? (
-                      <p className="mt-1 text-xs text-red-600 dark:text-red-400">{job.error}</p>
+                      <p className="mt-1 text-xs text-danger">{job.error}</p>
                     ) : null}
                   </div>
 
