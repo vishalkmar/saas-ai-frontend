@@ -32,18 +32,12 @@ const DocsHome = lazy(() => import('@/pages/docs/DocsHome.jsx').then((m) => ({ d
 const Authentication = lazy(() =>
   import('@/pages/docs/Authentication.jsx').then((m) => ({ default: m.Authentication })),
 );
-const SdkInstall = lazy(() =>
-  import('@/pages/docs/SdkInstall.jsx').then((m) => ({ default: m.SdkInstall })),
-);
-const Endpoints = lazy(() =>
-  import('@/pages/docs/Endpoints.jsx').then((m) => ({ default: m.Endpoints })),
-);
+const SdkInstall = lazy(() => import('@/pages/docs/SdkInstall.jsx').then((m) => ({ default: m.SdkInstall })));
+const Endpoints = lazy(() => import('@/pages/docs/Endpoints.jsx').then((m) => ({ default: m.Endpoints })));
 const Training = lazy(() => import('@/pages/docs/Training.jsx').then((m) => ({ default: m.Training })));
 const Webhooks = lazy(() => import('@/pages/docs/Webhooks.jsx').then((m) => ({ default: m.Webhooks })));
 const Limits = lazy(() => import('@/pages/docs/Limits.jsx').then((m) => ({ default: m.Limits })));
-const Changelog = lazy(() =>
-  import('@/pages/docs/Changelog.jsx').then((m) => ({ default: m.Changelog })),
-);
+const Changelog = lazy(() => import('@/pages/docs/Changelog.jsx').then((m) => ({ default: m.Changelog })));
 const LeadsPipeline = lazy(() =>
   import('@/pages/admin/LeadsPipeline.jsx').then((m) => ({ default: m.LeadsPipeline })),
 );
@@ -87,6 +81,18 @@ const IntegrationsHub = lazy(() =>
 const UsagePage = lazy(() => import('@/pages/tenant/UsagePage.jsx').then((m) => ({ default: m.UsagePage })));
 const UsageCostMonitor = lazy(() =>
   import('@/pages/admin/UsageCostMonitor.jsx').then((m) => ({ default: m.UsageCostMonitor })),
+);
+const SupportPage = lazy(() =>
+  import('@/pages/tenant/SupportPage.jsx').then((m) => ({ default: m.SupportPage })),
+);
+const TicketPage = lazy(() =>
+  import('@/pages/tenant/TicketPage.jsx').then((m) => ({ default: m.TicketPage })),
+);
+const TicketQueue = lazy(() =>
+  import('@/pages/admin/TicketQueue.jsx').then((m) => ({ default: m.TicketQueue })),
+);
+const TicketDetail = lazy(() =>
+  import('@/pages/admin/TicketDetail.jsx').then((m) => ({ default: m.TicketDetail })),
 );
 const ReportsPage = lazy(() =>
   import('@/pages/tenant/ReportsPage.jsx').then((m) => ({ default: m.ReportsPage })),
@@ -186,6 +192,8 @@ export function App() {
             <Route path="payments" element={<PaymentsInvoices />} />
             <Route path="revenue" element={<RevenueDashboard />} />
             <Route path="usage" element={<UsageCostMonitor />} />
+            <Route path="tickets" element={<TicketQueue />} />
+            <Route path="tickets/:id" element={<TicketDetail />} />
             <Route path="email-templates" element={<EmailTemplates />} />
             {/* Two different screens, deliberately: the Center sets the system
                 default, `notifications` is this admin's own inbox. */}
@@ -201,6 +209,7 @@ export function App() {
                 '/admin/payments',
                 '/admin/revenue',
                 '/admin/usage',
+                '/admin/tickets',
                 '/admin/email-templates',
                 '/admin/notifications',
               ],
@@ -227,6 +236,8 @@ export function App() {
             <Route path="api-keys" element={<ApiKeysPage />} />
             <Route path="reports" element={<ReportsPage />} />
             <Route path="usage" element={<UsagePage />} />
+            <Route path="support" element={<SupportPage />} />
+            <Route path="support/:id" element={<TicketPage />} />
             {placeholderRoutes(tenantNav, {
               skip: [
                 '/app',
@@ -242,6 +253,7 @@ export function App() {
                 '/app/api-keys',
                 '/app/reports',
                 '/app/usage',
+                '/app/support',
               ],
             })}
           </Route>
