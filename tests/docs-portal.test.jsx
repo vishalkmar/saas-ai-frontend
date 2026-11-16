@@ -43,6 +43,7 @@ const { Training } = await import('@/pages/docs/Training.jsx');
 const { Limits } = await import('@/pages/docs/Limits.jsx');
 const { Changelog } = await import('@/pages/docs/Changelog.jsx');
 const { TryIt, isTryable } = await import('@/components/docs/TryIt.jsx');
+const { CodeTabs } = await import('@/components/docs/CodeBlock.jsx');
 const { search } = await import('@/components/docs/DocsSearch.jsx');
 const samples = await import('@/config/docs-samples.js');
 const { CHANGELOG } = await import('@/config/changelog.js');
@@ -159,6 +160,8 @@ function renderPage(ui) {
 beforeEach(() => {
   state.spec = SPEC;
   state.isError = false;
+  // The language choice persists across visits (33.05); each test starts fresh.
+  window.localStorage.clear();
 });
 
 // =============================================================================
@@ -175,7 +178,9 @@ describe('the samples describe software that exists', () => {
 
     for (const setName of SAMPLE_SETS) {
       for (const [language, sample] of Object.entries(samples[setName])) {
-        if (language === 'curl') continue;
+        // Only the SDK languages call an SDK. Java's `client.send()` is the
+        // JDK's own HttpClient, not a method of ours.
+        if (!samples.SDK_METHODS[language]) continue;
 
         const called = [
           ...sample.code.matchAll(/(?:client|\$client)(?:\.|->)([a-zA-Z_]+)\s*\(/g),
@@ -205,12 +210,55 @@ describe('the samples describe software that exists', () => {
     }
   });
 
-  it('offers every sample set in all three languages', () => {
+  it('offers every guide in all eight languages, in one order (Phase 33)', () => {
     for (const setName of SAMPLE_SETS) {
-      expect(Object.keys(samples[setName]), setName).toEqual(
-        expect.arrayContaining(['node', 'python', 'php']),
-      );
+      expect(Object.keys(samples[setName]), setName).toEqual(samples.GUIDE_LANGUAGES);
+      for (const [language, sample] of Object.entries(samples[setName])) {
+        expect(sample.code.trim().length, `${setName}.${language}`).toBeGreaterThan(20);
+      }
     }
+  });
+
+  it('streams on `delta`, the event the server actually sends — never `token`', () => {
+    /*
+     * The guides said `token` for three phases; the server has always sent
+     * `delta`. Every reader who copied the sample printed nothing.
+     */
+    for (const [language, sample] of Object.entries(samples.STREAMING)) {
+      if (language === 'curl') continue;
+      expect(sample.code, language).toMatch(/delta/);
+      expect(sample.code, language).not.toMatch(/['"]token['"]/);
+    }
+  });
+});
+
+describe('one language for the whole portal (33.05)', () => {
+  it('switches every sample on the page, and remembers the choice', async () => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <section aria-label="first">
+          <CodeTabs samples={samples.QUICKSTART} />
+        </section>
+        <section aria-label="second">
+          <CodeTabs samples={samples.ERRORS} />
+        </section>
+      </>,
+    );
+
+    const [firstJava] = screen.getAllByRole('tab', { name: 'Java' });
+    await user.click(firstJava);
+
+    for (const tab of screen.getAllByRole('tab', { name: 'Java' })) {
+      expect(tab).toHaveAttribute('aria-selected', 'true');
+    }
+    expect(window.localStorage.getItem('docs-language')).toBe('java');
+  });
+
+  it('opens in the remembered language on the next visit', () => {
+    window.localStorage.setItem('docs-language', 'go');
+    render(<CodeTabs samples={samples.QUICKSTART} />);
+    expect(screen.getByRole('tab', { name: 'Go' })).toHaveAttribute('aria-selected', 'true');
   });
 });
 

@@ -20,7 +20,7 @@ export function DocsHome() {
   return (
     <DocPage
       title="Getting started"
-      intro="Your trained agent over a REST API, with official SDKs for Node, Python and PHP."
+      intro="Your trained agent over a REST API. Official SDKs for Node, Python and PHP; samples in Java, Go, C#, Ruby and curl too."
     >
       <Callout title="You need a key first">
         Keys are issued from <strong>API Keys &amp; SDK</strong> in your dashboard. There is no

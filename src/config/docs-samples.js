@@ -19,6 +19,14 @@
  * a runtime error.
  */
 
+import {
+  CONTINUING_HTTP,
+  ERRORS_HTTP,
+  QUICKSTART_HTTP,
+  STREAMING_HTTP,
+  TRAINING_HTTP,
+} from './docs-samples-http.js';
+
 /** The methods each SDK exposes. Kept beside the samples that use them. */
 export const SDK_METHODS = {
   node: [
@@ -71,7 +79,7 @@ export const PACKAGES = {
   php: 'agentsaas/sdk',
 };
 
-export const QUICKSTART = {
+const QUICKSTART_SDK = {
   node: {
     label: 'Node.js',
     install: 'npm install @agentsaas/sdk',
@@ -133,12 +141,12 @@ if (!$result['answered']) {
   },
 };
 
-export const STREAMING = {
+const STREAMING_SDK = {
   node: {
     label: 'Node.js',
     install: null,
     code: `for await (const event of client.stream('What is your returns policy?')) {
-  if (event.type === 'token') process.stdout.write(event.text);
+  if (event.type === 'delta') process.stdout.write(event.text);
 }`,
   },
 
@@ -146,7 +154,7 @@ export const STREAMING = {
     label: 'Python',
     install: null,
     code: `for event in client.stream("What is your returns policy?"):
-    if event["type"] == "token":
+    if event["type"] == "delta":
         print(event["text"], end="", flush=True)`,
   },
 
@@ -154,7 +162,7 @@ export const STREAMING = {
     label: 'PHP',
     install: null,
     code: `$client->stream('What is your returns policy?', function (array $event) {
-    if ($event['type'] === 'token') {
+    if ($event['type'] === 'delta') {
         echo $event['text'];
         flush();
     }
@@ -171,7 +179,7 @@ export const STREAMING = {
   },
 };
 
-export const CONTINUING = {
+const CONTINUING_SDK = {
   node: {
     label: 'Node.js',
     install: null,
@@ -198,7 +206,7 @@ $client->ask('And to the Channel Islands?', [
   },
 };
 
-export const TRAINING = {
+const TRAINING_SDK = {
   node: {
     label: 'Node.js',
     install: null,
@@ -251,7 +259,7 @@ $ready = function () use ($client, $doc) {
   },
 };
 
-export const ERRORS = {
+const ERRORS_SDK = {
   node: {
     label: 'Node.js',
     install: null,
@@ -301,3 +309,21 @@ try {
  * these exists in the live OpenAPI document.
  */
 export const SAMPLE_PATHS = ['/chat', '/chat/stream', '/documents'];
+
+/**
+ * Every guide in every language (Phase 33, module 33.03): the three SDKs
+ * first, then the languages that call HTTP directly, then curl. One order
+ * everywhere, so the reader's chosen tab is in the same place on every page.
+ */
+export const GUIDE_LANGUAGES = ['node', 'python', 'php', 'java', 'go', 'csharp', 'ruby', 'curl'];
+
+const inOrder = (...sources) => {
+  const merged = Object.assign({}, ...sources);
+  return Object.fromEntries(GUIDE_LANGUAGES.filter((id) => merged[id]).map((id) => [id, merged[id]]));
+};
+
+export const QUICKSTART = inOrder(QUICKSTART_SDK, QUICKSTART_HTTP);
+export const STREAMING = inOrder(STREAMING_SDK, STREAMING_HTTP);
+export const CONTINUING = inOrder(CONTINUING_SDK, CONTINUING_HTTP);
+export const TRAINING = inOrder(TRAINING_SDK, TRAINING_HTTP);
+export const ERRORS = inOrder(ERRORS_SDK, ERRORS_HTTP);

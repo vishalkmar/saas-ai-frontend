@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Check, Copy } from 'lucide-react';
 
 /**
@@ -47,31 +47,49 @@ export function CodeBlock({ code, language, className = '' }) {
   );
 }
 
+const LANGUAGE_EVENT = 'docs-language-change';
+
+function readLanguage(storageKey) {
+  try {
+    return window.localStorage.getItem(storageKey);
+  } catch {
+    // Storage can throw outright in a private window. Not a reason to fail.
+    return null;
+  }
+}
+
 /**
  * The same sample in several languages.
  *
- * The chosen language is remembered for the session, because somebody reading
- * documentation is reading it in one language and re-picking it on every page
- * is the kind of small friction that makes docs feel hostile.
+ * One choice for the whole portal (Phase 33, module 33.05): picking Java on
+ * one sample switches every sample on the page, and the choice is remembered
+ * on the next visit. Somebody reading documentation reads it in one language,
+ * and re-picking it on every block is the kind of small friction that makes
+ * docs feel hostile. A sample set without the chosen language shows its
+ * first one, and says which languages it does have.
  */
 export function CodeTabs({ samples, storageKey = 'docs-language' }) {
-  const [language, setLanguage] = useState(() => {
-    try {
-      const stored = window.sessionStorage.getItem(storageKey);
-      if (stored && samples[stored]) return stored;
-    } catch {
-      // Storage can throw outright in a private window. Not a reason to fail.
-    }
-    return Object.keys(samples)[0];
-  });
+  const pick = (stored) => (stored && samples[stored] ? stored : Object.keys(samples)[0]);
+  const [preferred, setPreferred] = useState(() => readLanguage(storageKey));
+
+  useEffect(() => {
+    const onChange = (event) => {
+      if (event.detail?.storageKey === storageKey) setPreferred(event.detail.language);
+    };
+    window.addEventListener(LANGUAGE_EVENT, onChange);
+    return () => window.removeEventListener(LANGUAGE_EVENT, onChange);
+  }, [storageKey]);
+
+  const language = pick(preferred);
 
   const choose = (value) => {
-    setLanguage(value);
+    setPreferred(value);
     try {
-      window.sessionStorage.setItem(storageKey, value);
+      window.localStorage.setItem(storageKey, value);
     } catch {
       // As above.
     }
+    window.dispatchEvent(new CustomEvent(LANGUAGE_EVENT, { detail: { storageKey, language: value } }));
   };
 
   const sample = samples[language];

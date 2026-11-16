@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 
 import { Badge } from '@/components/ui/Badge.jsx';
-import { CodeBlock } from './CodeBlock.jsx';
+import { responseExamples, samplesFor } from '@/lib/code-samples.js';
+import { CodeBlock, CodeTabs } from './CodeBlock.jsx';
 import { isTryable, TryIt } from './TryIt.jsx';
 
 /**
@@ -80,7 +81,14 @@ export function Endpoint({ method, path, operation, spec, defaultOpen = false })
 
           <Parameters parameters={operation.parameters} />
           <RequestBody operation={operation} />
-          <Responses responses={operation.responses} spec={spec} />
+
+          <div>
+            <h3 className="mb-2 text-sm font-semibold text-ink">Request</h3>
+            <CodeTabs samples={samplesFor({ method, path, operation, spec })} />
+          </div>
+
+          <Responses responses={operation.responses} />
+          <ResponseExamples method={method} path={path} operation={operation} spec={spec} />
 
           {isTryable(method, path) ? (
             <TryIt method={method} path={path} sampleBody={sampleBodyFor(operation)} />
@@ -138,7 +146,7 @@ function RequestBody({ operation }) {
   );
 }
 
-function Responses({ responses, spec }) {
+function Responses({ responses }) {
   return (
     <div>
       <h3 className="mb-2 text-sm font-semibold text-ink">Responses</h3>
@@ -150,28 +158,49 @@ function Responses({ responses, spec }) {
           </li>
         ))}
       </ul>
-
-      <ResponseShape responses={responses} spec={spec} />
     </div>
   );
 }
 
-/** The success body, resolved through `$ref` so the reader sees real fields. */
-function ResponseShape({ responses, spec }) {
-  const success = Object.entries(responses).find(([status]) => Number(status) < 400);
-  if (!success) return null;
+/**
+ * An example body for every status the endpoint can answer with (Phase 33).
+ *
+ * Success bodies are built from the response schema with realistic values;
+ * errors use the platform's frozen error envelope, so a reader sees exactly
+ * what to branch on (`error.code`) and what to quote (`error.requestId`).
+ */
+function ResponseExamples({ method, path, operation, spec }) {
+  const examples = responseExamples({ operation, spec }).filter((example) => example.body !== null);
+  const [selected, setSelected] = useState(examples[0]?.status);
+  if (examples.length === 0) return null;
 
-  const schema = success[1].content?.['application/json']?.schema;
-  const data = schema?.properties?.data;
-  if (!data) return null;
-
-  const resolved = resolve(data, spec);
-  if (!resolved) return null;
+  const current = examples.find((example) => example.status === selected) ?? examples[0];
+  const id = slug(`${method}-${path}-responses`);
 
   return (
-    <div className="mt-3">
-      <p className="mb-1 text-xs font-medium text-ink-muted">Shape of `data`</p>
-      <CodeBlock code={JSON.stringify(shapeOf(resolved, spec), null, 2)} language="json" />
+    <div>
+      <h3 className="mb-2 text-sm font-semibold text-ink">Example responses</h3>
+      <div className="mb-2 flex flex-wrap gap-2" role="tablist" aria-label="Response status">
+        {examples.map((example) => (
+          <button
+            key={example.status}
+            type="button"
+            role="tab"
+            id={`${id}-${example.status}`}
+            aria-selected={example.status === current.status}
+            onClick={() => setSelected(example.status)}
+            className={`rounded-lg px-3 py-1.5 text-sm ${
+              example.status === current.status
+                ? 'bg-surface-inverse text-ink-inverse'
+                : 'border border-line text-ink-muted hover:text-ink'
+            }`}
+          >
+            {example.status}
+          </button>
+        ))}
+      </div>
+      <p className="mb-1 text-xs text-ink-muted">{current.description}</p>
+      <CodeBlock code={JSON.stringify(current.body, null, 2)} language="json" />
     </div>
   );
 }
@@ -226,56 +255,6 @@ function groupByTag(spec) {
       description: spec.tags?.find((entry) => entry.name === tag)?.description,
       operations: byTag.get(tag),
     }));
-}
-
-function resolve(schema, spec) {
-  if (!schema) return null;
-
-  if (schema.$ref) {
-    const name = schema.$ref.split('/').pop();
-    return spec.components?.schemas?.[name] ?? null;
-  }
-
-  if (schema.allOf) {
-    // Merge the branches, so a conversation-with-messages reads as one object
-    // rather than as a puzzle the reader has to assemble.
-    return schema.allOf.reduce(
-      (merged, branch) => {
-        const part = resolve(branch, spec) ?? branch;
-        return {
-          ...merged,
-          properties: { ...merged.properties, ...part.properties },
-          required: [...(merged.required ?? []), ...(part.required ?? [])],
-        };
-      },
-      { type: 'object', properties: {}, required: [] },
-    );
-  }
-
-  return schema;
-}
-
-/** An example-shaped object, so the reader sees the shape rather than a schema. */
-function shapeOf(schema, spec, depth = 0) {
-  const resolved = resolve(schema, spec);
-  if (!resolved || depth > 3) return null;
-
-  if (resolved.type === 'array') {
-    return [shapeOf(resolved.items, spec, depth + 1)];
-  }
-
-  if (resolved.properties) {
-    return Object.fromEntries(
-      Object.entries(resolved.properties).map(([name, property]) => [
-        name,
-        property.properties || property.$ref || property.type === 'array'
-          ? shapeOf(property, spec, depth + 1)
-          : describeType(property),
-      ]),
-    );
-  }
-
-  return describeType(resolved);
 }
 
 function describeType(schema) {

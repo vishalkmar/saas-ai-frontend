@@ -1,5 +1,6 @@
-import { CodeBlock } from '@/components/docs/CodeBlock.jsx';
+import { CodeBlock, CodeTabs } from '@/components/docs/CodeBlock.jsx';
 import { Callout, DocPage, DocSection, DocTable } from '@/components/docs/DocPage.jsx';
+import { WEBHOOK_VERIFY } from '@/config/docs-samples-http.js';
 
 /**
  * Webhooks (module 27.04).
@@ -76,27 +77,7 @@ export function Webhooks() {
           signature.
         </p>
 
-        <CodeBlock
-          language="Node.js"
-          code={`import crypto from 'node:crypto';
-
-function verify(rawBody, header, secret) {
-  const parts = Object.fromEntries(
-    header.split(',').map((p) => p.split('=').map((s) => s.trim())),
-  );
-
-  // Refuse anything older than five minutes.
-  if (Math.abs(Date.now() / 1000 - Number(parts.t)) > 300) return false;
-
-  const expected = crypto
-    .createHmac('sha256', secret)
-    .update(\`\${parts.t}.\${rawBody}\`)
-    .digest('hex');
-
-  // Constant-time, so the comparison is not a way to guess the signature.
-  return crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(parts.v1));
-}`}
-        />
+        <CodeTabs samples={WEBHOOK_VERIFY} />
 
         <Callout tone="warning" title="Sign the raw body, not the parsed one">
           Verify against the exact bytes you received. If your framework parses JSON before you

@@ -1,3 +1,5 @@
+import { Link } from 'react-router-dom';
+
 import { CodeTabs } from '@/components/docs/CodeBlock.jsx';
 import { Callout, DocPage, DocSection, DocTable } from '@/components/docs/DocPage.jsx';
 import { CONTINUING, ERRORS, QUICKSTART, STREAMING } from '@/config/docs-samples.js';
@@ -39,6 +41,20 @@ export function SdkInstall() {
         />
       </DocSection>
 
+      <DocSection id="other-languages" title="Java, Go, C#, Ruby and everything else">
+        <p>
+          The SDKs are for Node.js, Python and PHP. Every other language talks to the API
+          directly: it is JSON over HTTPS with a bearer key, and the standard library of any
+          language is enough. Every sample on these pages has a Java, Go, C# and Ruby version, and
+          every endpoint in the{' '}
+          <Link to="/docs/endpoints" className="text-brand-600 underline">
+            reference
+          </Link>{' '}
+          has a request in all eight languages and an example of every response it can send.
+        </p>
+        <p>Pick a language once; every sample in the portal follows it.</p>
+      </DocSection>
+
       <DocSection id="install" title="Install and ask">
         <CodeTabs samples={QUICKSTART} />
       </DocSection>
@@ -46,8 +62,10 @@ export function SdkInstall() {
       <DocSection id="streaming" title="Streaming">
         <p>
           Server-sent events, so there is no websocket and no protocol to reimplement. Events
-          arrive as <code>conversation</code>, then <code>token</code> repeatedly, then{' '}
-          <code>done</code>.
+          arrive as <code>conversation</code> (the thread id), <code>meta</code>, then{' '}
+          <code>delta</code> repeatedly — each carries the next piece of the answer in{' '}
+          <code>text</code> — then <code>done</code> with the full answer, and{' '}
+          <code>saved</code>.
         </p>
         <p>
           A failure part-way through arrives as an <code>error</code> event, because by then the
