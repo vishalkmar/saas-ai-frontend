@@ -46,7 +46,7 @@ export function ContractDetail() {
       <header className="mt-4 flex flex-wrap items-start justify-between gap-4">
         <div>
           <div className="flex flex-wrap items-center gap-2.5">
-            <h1 className="font-mono text-lg font-semibold text-ink">{contract.number}</h1>
+            <h1 className="font-mono text-2xl font-semibold text-ink">{contract.number}</h1>
             <Badge>{contract.status}</Badge>
             {contract.isCustomPricing ? <Badge tone="warning">Negotiated pricing</Badge> : null}
           </div>

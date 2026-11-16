@@ -54,7 +54,7 @@ export function LeadDetail() {
       <header className="mt-4 flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2.5">
-            <h1 className="text-xl font-semibold text-ink">{lead.companyName}</h1>
+            <h1 className="text-2xl font-semibold text-ink">{lead.companyName}</h1>
             <Badge>{lead.stage}</Badge>
             {lead.convertedTenant ? (
               <Badge tone="success">Converted · {lead.convertedTenant.slug}</Badge>

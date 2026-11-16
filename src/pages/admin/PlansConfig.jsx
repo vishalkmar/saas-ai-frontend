@@ -43,7 +43,7 @@ export function PlansConfig() {
     <div className="mx-auto max-w-6xl px-6 py-6">
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-lg font-semibold text-ink">Plans &amp; pricing</h1>
+          <h1 className="text-2xl font-semibold text-ink">Plans &amp; Pricing</h1>
           <p className="mt-0.5 text-sm text-ink-muted">
             One source of truth: the marketing pricing page and every feature check read this.
           </p>

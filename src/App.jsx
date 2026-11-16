@@ -118,6 +118,13 @@ const InvoicesPage = lazy(() =>
 const ContractDetail = lazy(() =>
   import('@/pages/admin/ContractDetail.jsx').then((m) => ({ default: m.ContractDetail })),
 );
+const StaffPage = lazy(() => import('@/pages/admin/StaffPage.jsx').then((m) => ({ default: m.StaffPage })));
+const AuditLogPage = lazy(() =>
+  import('@/pages/admin/AuditLogPage.jsx').then((m) => ({ default: m.AuditLogPage })),
+);
+const SystemSettingsPage = lazy(() =>
+  import('@/pages/admin/SystemSettingsPage.jsx').then((m) => ({ default: m.SystemSettingsPage })),
+);
 const DesignSystem = lazy(() =>
   import('@/pages/admin/DesignSystem.jsx').then((m) => ({ default: m.DesignSystem })),
 );
@@ -203,6 +210,9 @@ export function App() {
             <Route path="notifications" element={<NotificationCenter />} />
             <Route path="my-notifications" element={<NotificationsPage />} />
             <Route path="design-system" element={<DesignSystem />} />
+            <Route path="staff" element={<StaffPage />} />
+            <Route path="audit" element={<AuditLogPage />} />
+            <Route path="settings" element={<SystemSettingsPage />} />
             {placeholderRoutes(adminNav, {
               skip: [
                 '/admin',
@@ -217,6 +227,9 @@ export function App() {
                 '/admin/email-templates',
                 '/admin/notifications',
                 '/admin/design-system',
+                '/admin/staff',
+                '/admin/audit',
+                '/admin/settings',
               ],
             })}
           </Route>

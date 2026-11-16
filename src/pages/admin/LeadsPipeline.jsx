@@ -59,7 +59,7 @@ export function LeadsPipeline() {
       <header className="border-b border-line px-6 py-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h1 className="text-lg font-semibold text-ink">Leads &amp; Onboarding</h1>
+            <h1 className="text-2xl font-semibold text-ink">Leads &amp; Onboarding</h1>
             <p className="mt-0.5 text-sm text-ink-muted">
               Every account starts here. Drag a card, or use the stage menu on it.
             </p>

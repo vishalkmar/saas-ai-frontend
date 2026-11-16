@@ -55,7 +55,7 @@ export function SetupChecklist({ setup }) {
   const next = setup.steps.find((step) => !step.done && !step.optional);
 
   return (
-    <Card aria-labelledby="setup-title">
+    <Card role="region" aria-labelledby="setup-title">
       <CardHeader
         title={<span id="setup-title">Get your agent live</span>}
         description={`${setup.completed} of ${setup.total} steps done`}

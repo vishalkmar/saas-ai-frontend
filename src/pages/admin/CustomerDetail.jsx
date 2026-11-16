@@ -48,7 +48,7 @@ export function CustomerDetail() {
       <header className="mt-4 flex flex-wrap items-start justify-between gap-4">
         <div>
           <div className="flex flex-wrap items-center gap-2.5">
-            <h1 className="text-xl font-semibold text-ink">{tenant.name}</h1>
+            <h1 className="text-2xl font-semibold text-ink">{tenant.name}</h1>
             <Badge>{tenant.status}</Badge>
           </div>
           <p className="mt-1 text-sm text-ink-muted">

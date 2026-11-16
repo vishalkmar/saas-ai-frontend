@@ -81,3 +81,53 @@ describe('internal links', () => {
     expect(broken).toEqual([]);
   });
 });
+
+describe('sidebar labels (Phase 35–36)', () => {
+  /** Component name → the file it is loaded from, static or lazy. */
+  const componentFiles = Object.fromEntries([
+    ...[...app.matchAll(/import \{ (\w+) \} from '@\/(pages\/[^']+)'/g)].map(([, name, file]) => [
+      name,
+      file,
+    ]),
+    ...[...app.matchAll(/const (\w+) = lazy\(\(\) =>\s*import\('@\/(pages\/[^']+)'\)/g)].map(
+      ([, name, file]) => [name, file],
+    ),
+  ]);
+
+  const routeElement = (to) => {
+    const [, realm, rest = ''] = to.match(/^\/(admin|app|docs)\/?(.*)$/) ?? [];
+    const block = app.slice(app.indexOf(`path="${realm}"`));
+    const pattern = rest
+      ? new RegExp(`<Route path="${rest}" element=\\{<(\\w+)`)
+      : /<Route index element=\{<(\w+)/;
+    return block.match(pattern)?.[1] ?? null;
+  };
+
+  const items = [...nav.matchAll(/\{ to: '(\/(?:app|admin)[^']*)', label: '([^']+)'/g)].map(
+    ([, to, label]) => ({
+      to,
+      label,
+    }),
+  );
+
+  it('name each page exactly as its own title does', () => {
+    const mismatched = [];
+    let checked = 0;
+    for (const { to, label } of items) {
+      if (to === '/app') continue; // the dashboard is titled with the workspace's name
+      const component = routeElement(to);
+      const file = componentFiles[component];
+      if (!file) continue; // a placeholder route
+      const source = readFileSync(path.join(root, file), 'utf8');
+      const variants = [label, label.replace(/&/g, '&amp;')];
+      const titled = variants.some(
+        (text) => source.includes(`>${text}</h1>`) || source.includes(`title="${text}"`),
+      );
+      checked += 1;
+      if (!titled) mismatched.push(`${label} → ${file}`);
+    }
+    // Every built page in both consoles, not a handful that happened to resolve.
+    expect(checked).toBe(items.length - 1);
+    expect(mismatched).toEqual([]);
+  });
+});

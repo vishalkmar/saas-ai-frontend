@@ -59,7 +59,7 @@ export function DesignSystem() {
   return (
     <div className="mx-auto max-w-6xl p-6">
       <PageHeader
-        title="Design system"
+        title="Design System"
         description="Every colour token and shared component, rendered live. Change the theme to see both."
         actions={<ThemeToggle />}
       />

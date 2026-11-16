@@ -18,7 +18,7 @@ export function ContractsList() {
     <div className="mx-auto max-w-6xl px-6 py-6">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-lg font-semibold text-ink">Contracts</h1>
+          <h1 className="text-2xl font-semibold text-ink">Contracts</h1>
           <p className="mt-0.5 text-sm text-ink-muted">
             A signed contract is what unlocks activating a customer account.
           </p>
