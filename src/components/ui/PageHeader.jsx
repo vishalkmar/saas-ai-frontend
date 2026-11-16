@@ -32,7 +32,7 @@ export function PageHeader({ title, description, actions, back, meta, className 
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-xl font-semibold tracking-tight text-ink">{title}</h1>
+            <h1 className="text-2xl font-semibold text-ink">{title}</h1>
             {meta}
           </div>
           {description ? <p className="mt-1 max-w-2xl text-sm text-ink-muted">{description}</p> : null}

@@ -97,7 +97,7 @@ export function FeatureGate({ feature, title, description, fallback, children })
           <p className="mx-auto mt-1 max-w-sm text-sm text-ink-muted">{description}</p>
         </div>
         <p className="text-xs text-ink-subtle">Not included in {plan?.planName ?? 'your plan'}.</p>
-        <Button to="/app/billing" size="sm" variant="secondary">
+        <Button to="/app/usage" size="sm" variant="secondary">
           See plans
         </Button>
       </CardBody>

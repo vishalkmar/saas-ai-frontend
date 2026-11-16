@@ -5,6 +5,7 @@ import { Badge } from '@/components/ui/Badge.jsx';
 import { Button } from '@/components/ui/Button.jsx';
 import { Card, CardBody, CardHeader } from '@/components/ui/Card.jsx';
 import { Field, FormError } from '@/components/ui/Field.jsx';
+import { Select } from '@/components/ui/Select.jsx';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/states.jsx';
 import { useApiKeys, useCreateApiKey, useRevokeApiKey } from '@/lib/api/api-keys.js';
 import { useTenantOverview } from '@/lib/api/tenant.js';
@@ -166,38 +167,27 @@ function CreateKey({ agents, onIssued }) {
             onChange={(event) => setForm({ ...form, name: event.target.value })}
           />
 
-          <label className="block text-sm">
-            <span className="mb-1 block font-medium text-ink">Environment</span>
-            <select
-              aria-label="Environment"
-              value={form.type}
-              onChange={(event) => setForm({ ...form, type: event.target.value })}
-              className="w-full rounded-lg border border-line-strong bg-surface-raised px-3 py-2 text-sm text-ink"
-            >
-              <option value="TEST">Test — sk_test_…</option>
-              <option value="LIVE">Live — sk_live_…</option>
-            </select>
-          </label>
+          <Select
+            label="Environment"
+            hint="A test key works exactly like a live one, but keeps your staging traffic out of your real transcripts and reports."
+            value={form.type}
+            onChange={(event) => setForm({ ...form, type: event.target.value })}
+            options={[
+              { value: 'TEST', label: 'Test — sk_test_…' },
+              { value: 'LIVE', label: 'Live — sk_live_…' },
+            ]}
+          />
 
-          <label className="block text-sm">
-            <span className="mb-1 block font-medium text-ink">Agent</span>
-            <select
-              aria-label="Agent"
-              value={form.agentId}
-              onChange={(event) => setForm({ ...form, agentId: event.target.value })}
-              className="w-full rounded-lg border border-line-strong bg-surface-raised px-3 py-2 text-sm text-ink"
-            >
-              <option value="">Any agent in this workspace</option>
-              {agents.map((agent) => (
-                <option key={agent.id} value={agent.id}>
-                  {agent.name}
-                </option>
-              ))}
-            </select>
-            <span className="mt-1 block text-xs text-ink-muted">
-              Tying a key to one agent means a leak reaches only that agent.
-            </span>
-          </label>
+          <Select
+            label="Agent"
+            hint="Tying a key to one agent means a leak reaches only that agent."
+            value={form.agentId}
+            onChange={(event) => setForm({ ...form, agentId: event.target.value })}
+            options={[
+              { value: '', label: 'Any agent in this workspace' },
+              ...agents.map((agent) => ({ value: agent.id, label: agent.name })),
+            ]}
+          />
         </div>
 
         <fieldset>

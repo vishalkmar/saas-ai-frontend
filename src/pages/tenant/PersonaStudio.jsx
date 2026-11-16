@@ -225,6 +225,7 @@ function PersonaEditor({ agentId }) {
                 onChange={set('personaName')}
                 placeholder="Nina"
                 maxLength={60}
+                hint="What the agent calls itself. Customers see it in every channel."
                 error={saveError.personaName}
               />
               <Field

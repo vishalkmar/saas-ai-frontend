@@ -5,6 +5,8 @@ import { Card, CardBody, CardHeader } from '@/components/ui/Card.jsx';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/states.jsx';
 import { useMyUsage } from '@/lib/api/usage.js';
 import { formatDate, money } from '@/lib/format.js';
+import { Badge } from '@/components/ui/Badge.jsx';
+import { PageHeader } from '@/components/ui/PageHeader.jsx';
 
 /**
  * Usage & Billing (module 29.06).
@@ -105,14 +107,18 @@ export function UsagePage() {
 
 function Header({ plan, period }) {
   return (
-    <header>
-      <h1 className="text-2xl font-semibold text-ink">Usage &amp; Billing</h1>
-      <p className="mt-1 text-sm text-ink-muted">
-        {plan
-          ? `${plan.name} · current period ${formatDate(period.start)} – ${formatDate(period.end)}`
-          : 'What your plan includes and how much of it you have used.'}
-      </p>
-    </header>
+    <PageHeader
+      className="mb-0"
+      title="Usage & Billing"
+      description="What your plan includes, how much of this period you have used, and what any overage will cost."
+      meta={
+        plan ? (
+          <Badge tone="neutral">
+            {plan.name} · {formatDate(period.start)} – {formatDate(period.end)}
+          </Badge>
+        ) : null
+      }
+    />
   );
 }
 

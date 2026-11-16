@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { AlertTriangle, ArrowRight, Bot, Database, MessagesSquare, Users } from 'lucide-react';
 
+import { SetupChecklist } from '@/components/SetupChecklist.jsx';
 import { Badge } from '@/components/ui/Badge.jsx';
 import { Button } from '@/components/ui/Button.jsx';
 import { Card, CardBody, CardHeader, StatTile } from '@/components/ui/Card.jsx';
@@ -48,7 +49,8 @@ export function TenantOverview() {
     data.subscription?.cancelAtPeriodEnd && {
       tone: 'warning',
       text: `Your subscription ends on ${formatDate(data.subscription.currentPeriodEnd)}`,
-      to: '/app/billing',
+      // There is no /app/billing; renewal lives on Usage & Billing (Phase 35).
+      to: '/app/usage',
       cta: 'Undo',
     },
     data.subscription?.status === 'PAST_DUE' && {
@@ -95,6 +97,10 @@ export function TenantOverview() {
           <ArrowRight className="size-4" aria-hidden />
         </Button>
       </header>
+
+      {/* A new workspace's first question is "what do I do now?". The
+          checklist answers it until the agent is live, then disappears. */}
+      <SetupChecklist setup={data.setup} />
 
       {/* What needs attention leads, because it is the only part that is
           actionable. A dashboard that buries the failure under four healthy
@@ -151,7 +157,7 @@ export function TenantOverview() {
             title="Your plan"
             description={data.plan ? `${data.plan.name} — what you have used` : 'No plan assigned'}
             action={
-              <Button to="/app/billing" size="sm" variant="ghost">
+              <Button to="/app/usage" size="sm" variant="ghost">
                 Manage
               </Button>
             }
@@ -216,7 +222,7 @@ export function TenantOverview() {
               <EmptyState
                 icon={Bot}
                 title="No agents yet"
-                description="Your first agent is created when your workspace is activated. Train it from the AI Training Studio."
+                description="Your first agent is created when your workspace is activated. Train it from the Training Studio."
               />
             ) : (
               <ul className="divide-y divide-line">

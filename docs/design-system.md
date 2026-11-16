@@ -11,7 +11,7 @@ every token and component rendered by the real code, is at **Admin → Platform 
    `text-slate-500` or `dark:…`. Tokens carry the dark theme, so a screen written with them works
    in both themes without extra work. Raw classes were the reason 19 screens broke in dark mode
    before Phase 34.
-2. **One `PageHeader` per screen.** Give it the title (the page's only `<h1>`), one sentence on
+2. **One `PageHeader` per screen.** The title is the sidebar label word for word (Phase 35). Give it the title (the page's only `<h1>`), one sentence on
    what the page is for, and the primary actions. Detail pages pass `back`.
 3. **Every list is a `DataTable`.** It provides loading, empty and error states, sorting with
    `aria-sort`, and horizontal scrolling on a phone. Give the empty state a next step.
@@ -62,3 +62,5 @@ the OS setting, but screens should not need them.
 - The page tests that render with realistic data also run axe.
 - `tests/ui-components.test.jsx` checks the keyboard behaviour of each component, and checks that
   axe really does catch a missing label, so a clean result means something.
+- `tests/internal-links.test.js` checks every literal `/app`, `/admin` and `/docs` link against
+  the routes in `App.jsx`. Four buttons once pointed at a route that never existed.

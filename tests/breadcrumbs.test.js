@@ -13,7 +13,7 @@ describe('resolveCrumbs', () => {
   it('puts the section between home and the page', () => {
     const crumbs = resolveCrumbs(tenantNav, '/app/team', '/app');
 
-    expect(labels(crumbs)).toEqual(['Dashboard', 'Account', 'Team & Roles']);
+    expect(labels(crumbs)).toEqual(['Dashboard', 'Account', 'Team']);
     expect(crumbs[0].to).toBe('/app');
     // The section is context, not a destination — nothing lives behind it.
     expect(crumbs[1].to).toBeNull();

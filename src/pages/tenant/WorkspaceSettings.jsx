@@ -113,6 +113,7 @@ function ProfileForm({ workspace, mayEdit }) {
           <div className="grid gap-4 sm:grid-cols-2">
             <Field
               label="Trading name"
+              hint="The name your customers know you by. It appears in the chat widget and in emails."
               value={form.name}
               onChange={set('name')}
               disabled={!mayEdit}
@@ -128,6 +129,7 @@ function ProfileForm({ workspace, mayEdit }) {
             <Field
               label="Billing email"
               type="email"
+              hint="Invoices, payment receipts and renewal reminders are sent here."
               value={form.contactEmail}
               onChange={set('contactEmail')}
               disabled={!mayEdit}

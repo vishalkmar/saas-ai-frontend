@@ -103,7 +103,7 @@ export function ReportsPage() {
               Your plan does not include reports. Generate PDF, Excel and PowerPoint files from a
               plain-language question on a plan that does.
             </p>
-            <Button to="/app/billing" size="sm" variant="secondary">
+            <Button to="/app/usage" size="sm" variant="secondary">
               See plans
             </Button>
           </CardBody>

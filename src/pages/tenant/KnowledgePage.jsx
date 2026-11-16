@@ -5,6 +5,7 @@ import { CrawlDetails } from '@/components/CrawlDetails.jsx';
 import { TranscriptReview } from '@/components/TranscriptReview.jsx';
 import { Badge } from '@/components/ui/Badge.jsx';
 import { Button } from '@/components/ui/Button.jsx';
+import { PageHeader } from '@/components/ui/PageHeader.jsx';
 import { Card, CardBody, CardHeader } from '@/components/ui/Card.jsx';
 import { useConfirm, useToast } from '@/components/ui/feedback.jsx';
 import { EmptyState, ErrorState, SkeletonRows } from '@/components/ui/states.jsx';
@@ -83,20 +84,24 @@ export function KnowledgePage() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-6">
-      <header className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold text-ink">Data Sources</h1>
-          <p className="mt-1 text-sm text-ink-muted">
-            {list.length} {list.length === 1 ? 'document' : 'documents'}
+      <PageHeader
+        className="mb-0"
+        title="Data Sources"
+        description="Everything your agent answers from, and how each source is doing. Add more in the Training Studio."
+        meta={
+          <Badge tone="neutral">
+            {list.length} {list.length === 1 ? 'source' : 'sources'}
             {storage && !storage.unlimited
-              ? ` · ${formatBytes(storage.usedBytes)} of ${storage.limitMb} MB used`
+              ? ` · ${formatBytes(storage.usedBytes)} of ${storage.limitMb} MB`
               : ''}
-          </p>
-        </div>
-        <Button to="/app/training" size="sm">
-          Add documents
-        </Button>
-      </header>
+          </Badge>
+        }
+        actions={
+          <Button to="/app/training" size="sm">
+            Add documents
+          </Button>
+        }
+      />
 
       {failure ? (
         <p

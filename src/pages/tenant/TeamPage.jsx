@@ -3,6 +3,7 @@ import { Mail, UserPlus, Users } from 'lucide-react';
 
 import { Badge } from '@/components/ui/Badge.jsx';
 import { Button } from '@/components/ui/Button.jsx';
+import { PageHeader } from '@/components/ui/PageHeader.jsx';
 import { Card, CardBody, CardHeader } from '@/components/ui/Card.jsx';
 import { useConfirm, useToast } from '@/components/ui/feedback.jsx';
 import { Field } from '@/components/ui/Field.jsx';
@@ -61,22 +62,24 @@ export function TeamPage() {
 
   return (
     <div className="mx-auto max-w-5xl space-y-6 px-4 py-6 sm:px-6">
-      <header className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold text-ink">Team</h1>
-          <p className="mt-1 text-sm text-ink-muted">
-            {seats.limit == null
-              ? `${seats.used ?? 0} in this workspace`
-              : `${seats.used} of ${seats.limit} seats used`}
-          </p>
-        </div>
-        {mayManage ? (
-          <Button onClick={() => setInviting((v) => !v)} disabled={atLimit && !inviting} size="sm">
-            <UserPlus className="size-4" aria-hidden />
-            Invite somebody
-          </Button>
-        ) : null}
-      </header>
+      <PageHeader
+        className="mb-0"
+        title="Team"
+        description="Who can use this workspace, and what each person may change."
+        meta={
+          <Badge tone="neutral">
+            {seats.limit == null ? `${seats.used ?? 0} members` : `${seats.used} of ${seats.limit} seats`}
+          </Badge>
+        }
+        actions={
+          mayManage ? (
+            <Button onClick={() => setInviting((v) => !v)} disabled={atLimit && !inviting} size="sm">
+              <UserPlus className="size-4" aria-hidden />
+              Invite somebody
+            </Button>
+          ) : null
+        }
+      />
 
       {failure ? (
         <p

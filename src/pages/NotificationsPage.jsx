@@ -5,6 +5,8 @@ import { AlertTriangle, Bell, CheckCheck, Info, TriangleAlert } from 'lucide-rea
 import { Badge } from '@/components/ui/Badge.jsx';
 import { Button } from '@/components/ui/Button.jsx';
 import { Card, CardBody, CardHeader } from '@/components/ui/Card.jsx';
+import { PageHeader } from '@/components/ui/PageHeader.jsx';
+import { Tabs } from '@/components/ui/Tabs.jsx';
 import { EmptyState, ErrorState, SkeletonRows } from '@/components/ui/states.jsx';
 import {
   useMarkAllRead,
@@ -42,35 +44,22 @@ export function NotificationsPage() {
 
   return (
     <div className="space-y-6">
-      <header className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold text-ink">Notifications</h1>
-          <p className="mt-1 text-sm text-ink-muted">
-            {unread > 0 ? `${unread} unread` : 'Everything is read'}
-          </p>
-        </div>
+      <PageHeader
+        className="mb-0"
+        title="Notifications"
+        description="Updates about training, billing, support and your team — and, under “What reaches me”, which of them you get and where."
+        meta={<Badge tone={unread > 0 ? 'brand' : 'neutral'}>{unread > 0 ? `${unread} unread` : 'All read'}</Badge>}
+      />
 
-        <div className="flex gap-1 rounded-lg bg-surface-sunken p-0.5">
-          {[
-            ['inbox', 'Inbox'],
-            ['preferences', 'What reaches me'],
-          ].map(([value, label]) => (
-            <button
-              key={value}
-              type="button"
-              onClick={() => setTab(value)}
-              aria-pressed={tab === value}
-              className={`rounded-md px-3 py-1.5 text-sm font-medium transition ${
-                tab === value
-                  ? 'bg-surface-raised text-ink shadow-sm'
-                  : 'text-ink-muted'
-              }`}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-      </header>
+      <Tabs
+        label="Notifications"
+        value={tab}
+        onChange={setTab}
+        tabs={[
+          { id: 'inbox', label: 'Inbox', count: unread > 0 ? unread : undefined },
+          { id: 'preferences', label: 'What reaches me' },
+        ]}
+      />
 
       {tab === 'inbox' ? (
         <Card>

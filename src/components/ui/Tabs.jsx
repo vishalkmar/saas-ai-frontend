@@ -50,7 +50,9 @@ export function Tabs({ tabs, value, onChange, label, children, className = '' })
               role="tab"
               id={`${base}-tab-${tab.id}`}
               aria-selected={selected}
-              aria-controls={`${base}-panel`}
+              // Only when this component renders the panel; a strip whose
+              // content is laid out elsewhere must not point at nothing.
+              aria-controls={children !== undefined ? `${base}-panel` : undefined}
               tabIndex={selected ? 0 : -1}
               onClick={() => onChange(tab.id)}
               onKeyDown={(event) => onKeyDown(event, index)}

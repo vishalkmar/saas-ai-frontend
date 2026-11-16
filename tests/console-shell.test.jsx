@@ -72,7 +72,7 @@ describe('ConsoleLayout: navigation', () => {
     renderShell({ at: '/app/team' });
     const sidebar = screen.getByLabelText('Dashboard navigation');
 
-    expect(within(sidebar).getByRole('link', { name: navName('Team & Roles') })).toHaveClass('bg-brand-50');
+    expect(within(sidebar).getByRole('link', { name: navName('Team') })).toHaveClass('bg-brand-50');
     // `end` on the root entry keeps Dashboard from staying lit on every screen.
     expect(within(sidebar).getByRole('link', { name: 'Dashboard' })).not.toHaveClass('bg-brand-50');
   });

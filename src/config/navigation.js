@@ -8,6 +8,10 @@
  * `feature` marks an item gated by the tenant's plan feature flags (Phase 5).
  * The Phase 12 shell hides or locks those; until then they render but are
  * clearly labelled.
+ *
+ * Labels are the page's own title, word for word (Phase 35): the sidebar said
+ * "Chat & Call Playground" and the page said "Playground", and a reader who
+ * clicks one name and lands on another wonders if they are in the right place.
  */
 
 import {
@@ -90,16 +94,16 @@ export const tenantNav = [
   {
     section: 'Train',
     items: [
-      { to: '/app/training', label: 'AI Training Studio', icon: Bot, phase: 13 },
+      { to: '/app/training', label: 'Training Studio', icon: Bot, phase: 13 },
       { to: '/app/knowledge', label: 'Data Sources', icon: Database, phase: 13 },
-      { to: '/app/persona', label: 'System Prompt & Persona', icon: FileText, phase: 19 },
+      { to: '/app/persona', label: 'Persona', icon: FileText, phase: 19 },
     ],
   },
   {
     section: 'Deploy',
     items: [
-      { to: '/app/integrations', label: 'Integrations Hub', icon: Blocks, phase: 22 },
-      { to: '/app/playground', label: 'Chat & Call Playground', icon: MessageSquare, phase: 20 },
+      { to: '/app/integrations', label: 'Integrations', icon: Blocks, phase: 22 },
+      { to: '/app/playground', label: 'Playground', icon: MessageSquare, phase: 20 },
       { to: '/app/api-keys', label: 'API Keys & SDK', icon: KeyRound, phase: 26, feature: 'api_access' },
     ],
   },
@@ -121,7 +125,7 @@ export const tenantNav = [
   {
     section: 'Account',
     items: [
-      { to: '/app/team', label: 'Team & Roles', icon: Users, phase: 12 },
+      { to: '/app/team', label: 'Team', icon: Users, phase: 12 },
       { to: '/app/notifications', label: 'Notifications', icon: Bell, phase: 11 },
       { to: '/app/support', label: 'Support', icon: LifeBuoy, phase: 31 },
       { to: '/app/settings', label: 'Settings', icon: Settings, phase: 12 },
