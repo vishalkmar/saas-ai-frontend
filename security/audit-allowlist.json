@@ -1,0 +1,4 @@
+{
+  "//": "Accepted advisories in production dependencies. Each entry needs a reason and a review date; past that date the gate fails again. See the API repository's docs/security.md, 'Dependencies'.",
+  "entries": []
+}

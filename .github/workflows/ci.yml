@@ -38,3 +38,10 @@ jobs:
       # The build is the real check: a broken import or a bad env reference
       # passes lint and fails here.
       - run: npm run build
+
+      # Phase 30 security gates. Both fail the build.
+      - name: No credentials in the repository
+        run: npm run security:secrets
+
+      - name: No unaccepted high/critical advisories in production dependencies
+        run: npm run security:audit

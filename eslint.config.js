@@ -88,6 +88,12 @@ export default [
     languageOptions: { globals: { ...globals.node } },
   },
   {
+    // Phase 30 security gates: Node scripts whose output is for a terminal.
+    files: ['scripts/**/*.mjs'],
+    languageOptions: { ecmaVersion: 2023, sourceType: 'module', globals: { ...globals.node } },
+    rules: { 'no-console': 'off' },
+  },
+  {
     files: ['**/*.test.{js,jsx}', 'tests/**/*'],
     languageOptions: { globals: { ...globals.browser, ...globals.node } },
     rules: { 'no-console': 'off' },

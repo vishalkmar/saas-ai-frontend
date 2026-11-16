@@ -1,0 +1,35 @@
+# Security headers for the web app (Phase 30, modules 30.01–30.02).
+#
+# Cloudflare Pages (and Netlify) read this file from the build output and send
+# these headers with every response. A host that does not read it needs the
+# same headers configured at its edge — see the API repo's docs/security.md.
+#
+# Content-Security-Policy, line by line:
+#   default-src 'self'       nothing loads from anywhere else unless named below
+#   script-src 'self'        no inline scripts, no third-party scripts, no eval
+#   style-src 'self'         the built stylesheet only (React's style={} uses
+#                            the CSSOM, which CSP does not restrict)
+#   img-src … https:         workspace logos are customer-supplied URLs
+#   media-src 'self' blob:   voice replies are played from object URLs
+#   connect-src 'self' https:  the API. Narrow `https:` to the API's own origin
+#                            (e.g. https://api.example.com) once it is fixed.
+#   frame-ancestors 'none'   the dashboard is never framed (clickjacking)
+#   form-action 'self'       a form cannot post credentials elsewhere
+#   base-uri 'none'          an injected <base> cannot redirect relative URLs
+#
+# The embeddable widget is not served from here — the API serves it with its
+# own, deliberately permissive framing rules.
+
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob: https:; font-src 'self'; media-src 'self' blob:; connect-src 'self' https:; frame-ancestors 'none'; form-action 'self'; base-uri 'none'; object-src 'none'; upgrade-insecure-requests
+  Strict-Transport-Security: max-age=31536000; includeSubDomains; preload
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: microphone=(self), camera=(), geolocation=(), payment=(), usb=()
+  Cross-Origin-Opener-Policy: same-origin
+
+# Hashed build assets never change; everything else must be revalidated so a
+# deploy is picked up.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
