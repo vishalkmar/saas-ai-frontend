@@ -1,0 +1,89 @@
+# Deploy the web app (Phase 32, module 32.04).
+#
+#   staging     automatically, when CI passes on master
+#   production  by hand (Actions → Deploy → Run workflow), behind the
+#               `production` environment's required reviewers
+#
+# The static host is not chosen yet (Cloudflare Pages is the plan — the
+# security headers in public/_headers are written for it). The deploy is one
+# call to the host's deploy hook, which must build the commit given as `ref`;
+# the host's own commit variable becomes `version.json` (vite.config.js), and
+# the smoke test waits for that to show the new commit.
+#
+# Per environment, in Settings → Environments:
+#   secret  DEPLOY_HOOK_URL   the host's deploy hook
+#   var     APP_URL           https://app.<env>.example.com
+#
+# Rolling back: run this workflow with `ref` set to the last good commit. The
+# app has no state of its own, so redeploying an older build is a full
+# rollback (docs/operations.md §6 in the API repository).
+
+name: Deploy
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [master, main]
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Where to deploy
+        type: choice
+        options: [staging, production]
+        default: staging
+      ref:
+        description: Commit sha to deploy (default — the branch head). Also how to roll back.
+        required: false
+
+concurrency:
+  group: deploy-${{ github.event.inputs.environment || 'staging' }}
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    environment:
+      name: ${{ github.event.inputs.environment || 'staging' }}
+      url: ${{ vars.APP_URL }}
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.ref || github.event.workflow_run.head_sha || github.sha }}
+
+      - name: Resolve the commit
+        id: release
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20.x'
+          cache: npm
+
+      # The same build the host will make, so a commit that cannot build fails
+      # here, before anything is replaced.
+      - run: npm ci
+      - name: Build
+        env:
+          RELEASE: ${{ steps.release.outputs.sha }}
+        run: npm run build
+
+      - name: Trigger the deploy
+        env:
+          DEPLOY_HOOK_URL: ${{ secrets.DEPLOY_HOOK_URL }}
+          SHA: ${{ steps.release.outputs.sha }}
+        run: |
+          if [ -z "$DEPLOY_HOOK_URL" ]; then
+            echo "::error::DEPLOY_HOOK_URL is not set for this environment."
+            exit 1
+          fi
+          curl --fail --silent --show-error -X POST "${DEPLOY_HOOK_URL}$( [[ "$DEPLOY_HOOK_URL" == *\?* ]] && echo '&' || echo '?' )ref=${SHA}" > /dev/null
+
+      - name: Smoke test
+        env:
+          EXPECT_RELEASE: ${{ steps.release.outputs.sha }}
+          SMOKE_WARMUP_SECONDS: '600'
+          APP_URL: ${{ vars.APP_URL }}
+        run: node scripts/smoke.mjs "$APP_URL"

@@ -7,8 +7,37 @@ import { defineConfig } from 'vite';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 
+/**
+ * `dist/version.json` (Phase 32): which build this is, so a post-deploy smoke
+ * test can tell the new build from the old one still being served — a deploy
+ * that silently failed otherwise passes every check. `RELEASE` is set by the
+ * deploy workflow to the commit sha.
+ */
+const releaseId = () =>
+  process.env.RELEASE ||
+  // A static host that builds from git names the commit its own way.
+  process.env.CF_PAGES_COMMIT_SHA ||
+  process.env.COMMIT_REF || // Netlify
+  process.env.VERCEL_GIT_COMMIT_SHA ||
+  'dev';
+
+function versionFile() {
+  return {
+    name: 'version-file',
+    apply: 'build',
+    generateBundle() {
+      this.emitFile({
+        type: 'asset',
+        fileName: 'version.json',
+        source: `${JSON.stringify({ release: releaseId(), builtAt: new Date().toISOString() })}
+`,
+      });
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [react(), tailwindcss(), versionFile()],
 
   resolve: {
     alias: {
