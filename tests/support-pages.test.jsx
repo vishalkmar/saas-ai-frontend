@@ -2,6 +2,7 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { a11yViolations } from './a11y.js';
 
 /**
  * Phase 31 — the customer's support screens (31.05) and the staff queue and
@@ -240,5 +241,17 @@ describe('the staff queue and ticket', () => {
     await user.selectOptions(screen.getByLabelText('Owner'), 'staff-1');
     await user.selectOptions(screen.getByLabelText('Priority'), 'URGENT');
     expect(calls.updates).toEqual([{ assignedToId: 'staff-1' }, { priority: 'URGENT' }]);
+  });
+});
+
+describe('accessibility (Phase 34)', () => {
+  it.each([
+    ['the customer’s ticket list', () => at('/app/support', <SupportPage />)],
+    ['a customer’s ticket', () => at('/app/support/t-1', <TicketPage />, '/app/support/:id')],
+    ['the staff queue', () => at('/admin/tickets', <TicketQueue />)],
+    ['a staff ticket', () => at('/admin/tickets/t-1', <TicketDetail />, '/admin/tickets/:id')],
+  ])('%s has no axe violations as rendered with data', async (_, renderScreen) => {
+    const { container } = renderScreen();
+    expect(await a11yViolations(container)).toEqual([]);
   });
 });

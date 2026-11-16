@@ -1,3 +1,5 @@
+import { Menu, X } from 'lucide-react';
+import { useState } from 'react';
 import { Link, NavLink, Outlet } from 'react-router-dom';
 
 import { ThemeToggle } from '@/components/ui/ThemeToggle.jsx';
@@ -11,6 +13,8 @@ const links = [
 ];
 
 export function MarketingLayout() {
+  const [menuOpen, setMenuOpen] = useState(false);
+
   return (
     <div className="flex min-h-dvh flex-col bg-surface">
       <header className="sticky top-0 z-30 border-b border-line bg-surface/85 backdrop-blur">
@@ -48,8 +52,52 @@ export function MarketingLayout() {
             <Button to="/contact" size="sm">
               Book a demo
             </Button>
+            {/* Below `md` the links above are hidden; without this button a
+                phone had no way to reach Pricing at all (Phase 34). */}
+            <button
+              type="button"
+              className="rounded-lg p-2 text-ink-muted hover:bg-surface-sunken md:hidden"
+              aria-label={menuOpen ? 'Close menu' : 'Open menu'}
+              aria-expanded={menuOpen}
+              aria-controls="marketing-menu"
+              onClick={() => setMenuOpen((open) => !open)}
+            >
+              {menuOpen ? <X className="size-5" aria-hidden="true" /> : <Menu className="size-5" aria-hidden="true" />}
+            </button>
           </div>
         </div>
+
+        {menuOpen ? (
+          <nav
+            id="marketing-menu"
+            aria-label="Main menu"
+            className="border-t border-line px-6 pb-4 pt-2 md:hidden"
+            onKeyDown={(event) => {
+              if (event.key === 'Escape') setMenuOpen(false);
+            }}
+          >
+            <ul className="space-y-1">
+              {links.map((link) => (
+                <li key={link.to}>
+                  <NavLink
+                    to={link.to}
+                    onClick={() => setMenuOpen(false)}
+                    className={({ isActive }) =>
+                      `block rounded-lg px-3 py-2 text-sm ${
+                        isActive ? 'bg-surface-sunken font-medium text-ink' : 'text-ink-muted hover:text-ink'
+                      }`
+                    }
+                  >
+                    {link.label}
+                  </NavLink>
+                </li>
+              ))}
+            </ul>
+            <div className="mt-3 px-3 sm:hidden">
+              <ThemeToggle />
+            </div>
+          </nav>
+        ) : null}
       </header>
 
       <main className="flex-1">

@@ -2,6 +2,7 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { a11yViolations } from './a11y.js';
 
 /**
  * The Reports Generator screen (modules 28.05, 28.06).
@@ -237,5 +238,12 @@ describe('roles', () => {
 
     expect(screen.getByText('Reports are for Owners and Editors')).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'New report' })).not.toBeInTheDocument();
+  });
+});
+
+describe('accessibility (Phase 34)', () => {
+  it('has no axe violations as rendered with data', async () => {
+    const { container } = renderPage();
+    expect(await a11yViolations(container)).toEqual([]);
   });
 });

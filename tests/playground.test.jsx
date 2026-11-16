@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { a11yViolations } from './a11y.js';
 
 /**
  * The playground (modules 20.04, 20.05) and the SSE client that feeds it.
@@ -474,5 +475,12 @@ describe('reading the event stream', () => {
     await expect(real({ agentId: 'a', question: 'q', onEvent: () => {} })).rejects.toThrow(
       'No draft has been saved for this agent.',
     );
+  });
+});
+
+describe('accessibility (Phase 34)', () => {
+  it('has no axe violations as rendered with data', async () => {
+    const { container } = renderPlayground();
+    expect(await a11yViolations(container)).toEqual([]);
   });
 });

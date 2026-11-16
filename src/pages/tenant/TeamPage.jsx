@@ -4,6 +4,7 @@ import { Mail, UserPlus, Users } from 'lucide-react';
 import { Badge } from '@/components/ui/Badge.jsx';
 import { Button } from '@/components/ui/Button.jsx';
 import { Card, CardBody, CardHeader } from '@/components/ui/Card.jsx';
+import { useConfirm, useToast } from '@/components/ui/feedback.jsx';
 import { Field } from '@/components/ui/Field.jsx';
 import { EmptyState, ErrorState, SkeletonRows } from '@/components/ui/states.jsx';
 import { STATUS_TONES } from '@/components/ui/status-tones.js';
@@ -45,10 +46,14 @@ export function TeamPage() {
   const seats = data?.seats ?? {};
   const atLimit = seats.limit != null && seats.used >= seats.limit;
 
-  async function run(action) {
+  const confirm = useConfirm();
+  const toast = useToast();
+
+  async function run(action, done) {
     setFailure(null);
     try {
       await action();
+      if (done) toast.success(done);
     } catch (err) {
       setFailure(err.message ?? 'That did not work.');
     }
@@ -188,19 +193,21 @@ export function TeamPage() {
                               <Button
                                 size="sm"
                                 variant="ghost"
-                                onClick={() => {
+                                onClick={async () => {
                                   /*
                                    * A confirm, because removal revokes their
                                    * sessions immediately — the person is signed
                                    * out mid-sentence, and there is no undo.
                                    */
-                                  if (
-                                    window.confirm(
-                                      `Remove ${member.firstName} ${member.lastName}? They will be signed out immediately.`,
-                                    )
-                                  ) {
-                                    run(() => removeMember.mutateAsync(member.id));
-                                  }
+                                  const name = `${member.firstName} ${member.lastName}`;
+                                  const ok = await confirm({
+                                    title: `Remove ${name}?`,
+                                    description:
+                                      'They are signed out immediately and lose access to this workspace. You can invite them again later.',
+                                    confirmLabel: 'Remove',
+                                    destructive: true,
+                                  });
+                                  if (ok) run(() => removeMember.mutateAsync(member.id), `Removed ${name}`);
                                 }}
                                 disabled={removeMember.isPending}
                                 className="text-danger hover:bg-danger-soft"

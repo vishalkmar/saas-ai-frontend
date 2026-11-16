@@ -12,6 +12,7 @@
 
 import {
   Activity,
+  Palette,
   BadgeIndianRupee,
   Bell,
   Blocks,
@@ -76,6 +77,7 @@ export const adminNav = [
       { to: '/admin/staff', label: 'Staff & Roles', icon: UserCog, phase: 2 },
       { to: '/admin/audit', label: 'Security & Audit Log', icon: Shield, phase: 30 },
       { to: '/admin/settings', label: 'System Settings', icon: Settings, phase: 32 },
+      { to: '/admin/design-system', label: 'Design System', icon: Palette, phase: 34 },
     ],
   },
 ];

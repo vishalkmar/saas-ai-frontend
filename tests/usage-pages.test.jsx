@@ -2,6 +2,7 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { a11yViolations } from './a11y.js';
 
 /**
  * Phase 29 — the tenant's Usage & Billing screen (29.06) and the Admin
@@ -192,5 +193,15 @@ describe('the Admin cost monitor', () => {
     const detail = screen.getByRole('region', { name: 'Cost detail for Voice Heavy Ltd' });
     expect(within(detail).getByText('nvidia/x')).toBeInTheDocument();
     expect(within(detail).getByText('1,000')).toBeInTheDocument();
+  });
+});
+
+describe('accessibility (Phase 34)', () => {
+  it.each([
+    ['the usage screen', () => renderIn(<UsagePage />)],
+    ['the cost monitor', () => renderIn(<UsageCostMonitor />)],
+  ])('%s has no axe violations as rendered with data', async (_, renderScreen) => {
+    const { container } = renderScreen();
+    expect(await a11yViolations(container)).toEqual([]);
   });
 });

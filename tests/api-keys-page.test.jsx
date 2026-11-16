@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { a11yViolations } from './a11y.js';
 
 /**
  * The API Keys & SDK screen (module 26.07).
@@ -306,5 +307,12 @@ describe('the snippets', () => {
     renderPage();
 
     expect(screen.getByText(/keep the key on your server/i)).toBeInTheDocument();
+  });
+});
+
+describe('accessibility (Phase 34)', () => {
+  it('has no axe violations as rendered with data', async () => {
+    const { container } = renderPage();
+    expect(await a11yViolations(container)).toEqual([]);
   });
 });

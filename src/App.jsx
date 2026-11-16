@@ -118,6 +118,9 @@ const InvoicesPage = lazy(() =>
 const ContractDetail = lazy(() =>
   import('@/pages/admin/ContractDetail.jsx').then((m) => ({ default: m.ContractDetail })),
 );
+const DesignSystem = lazy(() =>
+  import('@/pages/admin/DesignSystem.jsx').then((m) => ({ default: m.DesignSystem })),
+);
 const SignContractPage = lazy(() =>
   import('@/pages/public/SignContractPage.jsx').then((m) => ({ default: m.SignContractPage })),
 );
@@ -199,6 +202,7 @@ export function App() {
                 default, `notifications` is this admin's own inbox. */}
             <Route path="notifications" element={<NotificationCenter />} />
             <Route path="my-notifications" element={<NotificationsPage />} />
+            <Route path="design-system" element={<DesignSystem />} />
             {placeholderRoutes(adminNav, {
               skip: [
                 '/admin',
@@ -212,6 +216,7 @@ export function App() {
                 '/admin/tickets',
                 '/admin/email-templates',
                 '/admin/notifications',
+                '/admin/design-system',
               ],
             })}
           </Route>

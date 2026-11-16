@@ -31,6 +31,11 @@ export function ConsoleLayout({ nav, brand, homeTo, realm, actions = null, showU
         </span>
       </Link>
 
+      {/* The header hides the theme toggle below `sm`; phones get it here. */}
+      <div className="px-2 sm:hidden">
+        <ThemeToggle />
+      </div>
+
       {nav.map((group) => (
         <div key={group.section}>
           <p className="px-2 pb-1.5 text-xs font-semibold uppercase tracking-wide text-ink-subtle">
@@ -73,9 +78,17 @@ export function ConsoleLayout({ nav, brand, homeTo, realm, actions = null, showU
         <div className="sticky top-0 h-dvh">{sidebar}</div>
       </aside>
 
-      {/* Mobile drawer */}
+      {/* Mobile drawer. Escape closes it, and focus goes into it on open —
+          otherwise a keyboard user opens the menu and keeps tabbing through
+          the page behind it (Phase 34). */}
       {mobileOpen ? (
-        <div className="fixed inset-0 z-40 lg:hidden">
+        <div
+          className="fixed inset-0 z-40 lg:hidden"
+          onKeyDown={(event) => {
+            if (event.key === 'Escape') setMobileOpen(false);
+          }}
+          ref={(node) => node?.querySelector('nav a')?.focus()}
+        >
           <button
             type="button"
             aria-label="Close navigation"

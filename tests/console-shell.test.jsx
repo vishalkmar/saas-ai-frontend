@@ -21,7 +21,7 @@ const { adminNav, tenantNav } = await import('@/config/navigation.js');
 
 /** Matches a nav item by its label from the start — a locked item's name has
  *  "Upgrade" appended, and the brand link's name ends with the realm. */
-const navName = (label) => new RegExp(`^${label.replace(/[.*+?^${}()|[]\]/g, '\function renderShell(')}`);
+const navName = (label) => new RegExp(`^${label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`);
 
 function renderShell({ nav = tenantNav, homeTo = '/app', at = '/app' } = {}) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -153,5 +153,22 @@ describe('ConsoleLayout: breadcrumb and search', () => {
     // An admin searching across tenants is scoped differently; it is not this.
     renderShell({ nav: adminNav, homeTo: '/admin', at: '/admin' });
     expect(screen.queryByRole('button', { name: /Search/ })).toBeNull();
+  });
+});
+
+describe('ConsoleLayout: on a phone (Phase 34)', () => {
+  it('opens the drawer with focus inside it, and closes it on Escape', async () => {
+    const user = userEvent.setup();
+    renderShell();
+
+    await user.click(screen.getByRole('button', { name: 'Open navigation' }));
+    const drawers = screen.getAllByRole('navigation', { name: 'Dashboard navigation' });
+    const drawer = drawers.at(-1);
+    expect(drawer).toContainElement(document.activeElement);
+    expect(within(drawer).getByRole('radiogroup', { name: 'Colour theme' })).toBeInTheDocument();
+
+    await user.keyboard('{Escape}');
+    expect(screen.getAllByRole('navigation', { name: 'Dashboard navigation' })).toHaveLength(1);
+    expect(screen.getByRole('button', { name: 'Open navigation' })).toHaveAttribute('aria-expanded', 'false');
   });
 });

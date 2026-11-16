@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 
 import { App } from './App.jsx';
+import { FeedbackProvider } from './components/ui/feedback.jsx';
 import { ApiError } from './lib/api-client.js';
 import { AuthProvider } from './lib/auth-context.jsx';
 import './styles/index.css';
@@ -30,7 +31,10 @@ createRoot(document.getElementById('root')).render(
           expiry need navigation to already exist. */}
       <BrowserRouter>
         <AuthProvider>
-          <App />
+          {/* Toasts and confirmations, available to every screen (Phase 34). */}
+          <FeedbackProvider>
+            <App />
+          </FeedbackProvider>
         </AuthProvider>
       </BrowserRouter>
     </QueryClientProvider>

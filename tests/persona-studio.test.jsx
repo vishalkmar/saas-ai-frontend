@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { a11yViolations } from './a11y.js';
 
 /**
  * The persona editor (module 19.02).
@@ -377,5 +378,12 @@ describe('hints', () => {
     renderStudio();
 
     expect(await screen.findByText('This prompt is very short.')).toBeInTheDocument();
+  });
+});
+
+describe('accessibility (Phase 34)', () => {
+  it('has no axe violations as rendered with data', async () => {
+    const { container } = renderStudio();
+    expect(await a11yViolations(container)).toEqual([]);
   });
 });

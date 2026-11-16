@@ -6,6 +6,7 @@ import { TranscriptReview } from '@/components/TranscriptReview.jsx';
 import { Badge } from '@/components/ui/Badge.jsx';
 import { Button } from '@/components/ui/Button.jsx';
 import { Card, CardBody, CardHeader } from '@/components/ui/Card.jsx';
+import { useConfirm, useToast } from '@/components/ui/feedback.jsx';
 import { EmptyState, ErrorState, SkeletonRows } from '@/components/ui/states.jsx';
 import { useDataSources, useDeleteSource, useIngestionJobs, useRetryJob } from '@/lib/api/training.js';
 import { formatBytes, formatDateTime, formatDuration, formatEnum } from '@/lib/format.js';
@@ -67,10 +68,14 @@ export function KnowledgePage() {
   const storage = sources.data?.storage;
   const summary = jobs.data?.summary;
 
-  async function run(action) {
+  const confirm = useConfirm();
+  const toast = useToast();
+
+  async function run(action, done) {
     setFailure(null);
     try {
       await action();
+      if (done) toast.success(done);
     } catch (error) {
       setFailure(error.message ?? 'That did not work.');
     }
@@ -202,14 +207,15 @@ export function KnowledgePage() {
                               size="sm"
                               variant="ghost"
                               disabled={remove.isPending}
-                              onClick={() => {
-                                if (
-                                  window.confirm(
-                                    `Remove ${source.name}? Your agent will stop answering from it, and the storage is freed.`,
-                                  )
-                                ) {
-                                  run(() => remove.mutateAsync(source.id));
-                                }
+                              onClick={async () => {
+                                const ok = await confirm({
+                                  title: `Remove ${source.name}?`,
+                                  description:
+                                    'Your agent stops answering from it straight away, and the storage is freed. This cannot be undone.',
+                                  confirmLabel: 'Remove',
+                                  destructive: true,
+                                });
+                                if (ok) run(() => remove.mutateAsync(source.id), `Removed ${source.name}`);
                               }}
                               className="text-danger hover:bg-danger-soft"
                             >
