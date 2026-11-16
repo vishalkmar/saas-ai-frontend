@@ -53,6 +53,7 @@ export function Limits() {
             ['202', 'Accepted, not finished. A document is queued, not yet searchable.', '—'],
             ['400', 'The body was not valid JSON.', 'No — fix the request.'],
             ['401', 'No credential, an invalid one, or a session where a key is required.', 'No.'],
+            ['402', 'QUOTA_EXCEEDED — the plan’s message allowance for this period is used up.', 'Not until the next period.'],
             ['403', 'A valid key without the scope, or reaching outside what it is bound to.', 'No.'],
             ['404', 'No such record — or one belonging to somebody else.', 'No.'],
             ['422', 'The body parsed but did not validate. details lists the fields.', 'No.'],

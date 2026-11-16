@@ -104,7 +104,14 @@ export const tenantNav = [
   {
     section: 'Operate',
     items: [
-      { to: '/app/reports', label: 'Reports Generator', icon: Braces, phase: 28, feature: 'reports_pdf' },
+      {
+        to: '/app/reports',
+        label: 'Reports Generator',
+        icon: FileText,
+        phase: 28,
+        // Any one format is enough: a plan with Excel reports but not PDF still has the screen.
+        feature: ['reports_pdf', 'reports_excel', 'reports_ppt'],
+      },
       { to: '/app/usage', label: 'Usage & Billing', icon: Gauge, phase: 29 },
       { to: '/app/invoices', label: 'Invoices', icon: CreditCard, phase: 9 },
     ],

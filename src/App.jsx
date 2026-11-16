@@ -84,6 +84,13 @@ const TeamPage = lazy(() => import('@/pages/tenant/TeamPage.jsx').then((m) => ({
 const IntegrationsHub = lazy(() =>
   import('@/pages/tenant/IntegrationsHub.jsx').then((m) => ({ default: m.IntegrationsHub })),
 );
+const UsagePage = lazy(() => import('@/pages/tenant/UsagePage.jsx').then((m) => ({ default: m.UsagePage })));
+const UsageCostMonitor = lazy(() =>
+  import('@/pages/admin/UsageCostMonitor.jsx').then((m) => ({ default: m.UsageCostMonitor })),
+);
+const ReportsPage = lazy(() =>
+  import('@/pages/tenant/ReportsPage.jsx').then((m) => ({ default: m.ReportsPage })),
+);
 const ApiKeysPage = lazy(() =>
   import('@/pages/tenant/ApiKeysPage.jsx').then((m) => ({ default: m.ApiKeysPage })),
 );
@@ -178,6 +185,7 @@ export function App() {
             <Route path="customers/:id" element={<CustomerDetail />} />
             <Route path="payments" element={<PaymentsInvoices />} />
             <Route path="revenue" element={<RevenueDashboard />} />
+            <Route path="usage" element={<UsageCostMonitor />} />
             <Route path="email-templates" element={<EmailTemplates />} />
             {/* Two different screens, deliberately: the Center sets the system
                 default, `notifications` is this admin's own inbox. */}
@@ -192,6 +200,7 @@ export function App() {
                 '/admin/customers',
                 '/admin/payments',
                 '/admin/revenue',
+                '/admin/usage',
                 '/admin/email-templates',
                 '/admin/notifications',
               ],
@@ -216,6 +225,8 @@ export function App() {
             <Route path="playground" element={<Playground />} />
             <Route path="integrations" element={<IntegrationsHub />} />
             <Route path="api-keys" element={<ApiKeysPage />} />
+            <Route path="reports" element={<ReportsPage />} />
+            <Route path="usage" element={<UsagePage />} />
             {placeholderRoutes(tenantNav, {
               skip: [
                 '/app',
@@ -228,6 +239,9 @@ export function App() {
                 '/app/persona',
                 '/app/playground',
                 '/app/integrations',
+                '/app/api-keys',
+                '/app/reports',
+                '/app/usage',
               ],
             })}
           </Route>

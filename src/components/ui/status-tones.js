@@ -60,6 +60,11 @@ export const STATUS_TONES = {
   ERROR: 'danger',
   PENDING_VERIFICATION: 'warning',
 
+  // Reports
+  QUEUED: 'info',
+  RUNNING: 'warning',
+  COMPLETED: 'success',
+
   // Support tickets
   IN_PROGRESS: 'info',
   WAITING_ON_CUSTOMER: 'warning',

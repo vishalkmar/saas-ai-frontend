@@ -114,7 +114,10 @@ export function FeatureGate({ feature, title, description, fallback, children })
 export function FeatureLock({ feature, className = '' }) {
   const { has, isLoading } = useEntitlements();
 
-  if (isLoading || has(feature)) return null;
+  // An array means "any of these": the Reports screen is open on a plan with
+  // any one report format, not only on one with all three.
+  const flags = Array.isArray(feature) ? feature : [feature];
+  if (isLoading || flags.some(has)) return null;
 
   return (
     <span
