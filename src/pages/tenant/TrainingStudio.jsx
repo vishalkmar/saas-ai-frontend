@@ -1,9 +1,14 @@
 import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Bot, HardDrive } from 'lucide-react';
 
 import { UploadZone } from '@/components/UploadZone.jsx';
 import { WebSourceForm } from '@/components/WebSourceForm.jsx';
 import { Card, CardBody, CardHeader } from '@/components/ui/Card.jsx';
+import { Tabs } from '@/components/ui/Tabs.jsx';
+import { AnswersPage } from './AnswersPage.jsx';
+import { LiveApisPage } from './LiveApisPage.jsx';
+import { PersonaStudio } from './PersonaStudio.jsx';
 import { EmptyState, ErrorState, SkeletonRows } from '@/components/ui/states.jsx';
 import { useUploadConfig } from '@/lib/api/training.js';
 import { useTenantOverview } from '@/lib/api/tenant.js';
@@ -16,7 +21,51 @@ import { formatBytes } from '@/lib/format.js';
  * does today is take files and show them entering the pipeline. It says so, so
  * a customer is not left looking for the rest of a studio that is not built.
  */
+/** The tabs, in the order an agent is usually trained (2026-11-18). */
+export const TRAINING_TABS = [
+  { id: 'documents', label: 'Documents' },
+  { id: 'answers', label: 'AI Questions Training' },
+  { id: 'live-apis', label: 'Live API Integration' },
+  { id: 'prompt', label: 'System Prompt' },
+];
+
+/**
+ * Training Studio: everything that shapes what the agent says, in one place —
+ * documents, trained questions, live APIs and the system prompt — as tabs.
+ * The tab is in the URL (`?tab=answers`) so a link can open it directly.
+ */
 export function TrainingStudio() {
+  const [params, setParams] = useSearchParams();
+  const asked = params.get('tab');
+  const tab = TRAINING_TABS.some((entry) => entry.id === asked) ? asked : 'documents';
+
+  return (
+    <div className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-6">
+      <header>
+        <h1 className="text-2xl font-semibold text-ink">Training Studio</h1>
+        <p className="mt-1 text-sm text-ink-muted">
+          Teach your agent: the documents it answers from, the questions it answers word for word, the live
+          data it may read, and how it should sound.
+        </p>
+      </header>
+      <Tabs
+        label="Training"
+        value={tab}
+        onChange={(id) => setParams(id === 'documents' ? {} : { tab: id }, { replace: true })}
+        tabs={TRAINING_TABS}
+      >
+        <div className="pt-6">
+          {tab === 'documents' ? <DocumentsTab /> : null}
+          {tab === 'answers' ? <AnswersPage embedded /> : null}
+          {tab === 'live-apis' ? <LiveApisPage embedded /> : null}
+          {tab === 'prompt' ? <PersonaStudio embedded /> : null}
+        </div>
+      </Tabs>
+    </div>
+  );
+}
+
+function DocumentsTab() {
   const config = useUploadConfig();
   const overview = useTenantOverview(30);
   const [agentId, setAgentId] = useState('');
@@ -39,13 +88,10 @@ export function TrainingStudio() {
   const full = !storage.unlimited && storage.remainingBytes <= 0;
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6 px-4 py-6 sm:px-6">
-      <header>
-        <h1 className="text-2xl font-semibold text-ink">Training Studio</h1>
-        <p className="mt-1 text-sm text-ink-muted">
-          Add the documents your agent should answer from. Each one is scanned, then queued for processing.
-        </p>
-      </header>
+    <div className="space-y-6">
+      <p className="text-sm text-ink-muted">
+        Add the documents your agent should answer from. Each one is scanned, then queued for processing.
+      </p>
 
       <StorageMeter storage={storage} />
 
@@ -193,7 +239,9 @@ function TypeList({ types }) {
 
         return (
           <div key={group.key}>
-            <p className="mb-1.5 text-xs font-medium uppercase tracking-wide text-ink-subtle">{group.label}</p>
+            <p className="mb-1.5 text-xs font-medium uppercase tracking-wide text-ink-subtle">
+              {group.label}
+            </p>
             <ul className="space-y-1 text-xs text-ink-muted">
               {rows.map((entry) => (
                 <li key={entry.type} className="flex justify-between gap-3">

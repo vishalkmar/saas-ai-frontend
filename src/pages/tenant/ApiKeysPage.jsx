@@ -55,9 +55,7 @@ export function ApiKeysPage() {
     <div className="space-y-6">
       <header>
         <h1 className="text-2xl font-semibold text-ink">API Keys &amp; SDK</h1>
-        <p className="mt-1 text-sm text-ink-muted">
-          Talk to your agent from your own code.
-        </p>
+        <p className="mt-1 text-sm text-ink-muted">Talk to your agent from your own code.</p>
       </header>
 
       {issued ? <IssuedKey issued={issued} onDismiss={() => setIssued(null)} /> : null}
@@ -169,7 +167,7 @@ function CreateKey({ agents, onIssued }) {
 
           <Select
             label="Environment"
-            hint="A test key works exactly like a live one, but keeps your staging traffic out of your real transcripts and reports."
+            hint="A test key proves your integration works: chat replies with a fixed “I am working” message — no AI call, no usage, nothing saved. A live key answers from your trained data."
             value={form.type}
             onChange={(event) => setForm({ ...form, type: event.target.value })}
             options={[
@@ -211,10 +209,7 @@ function CreateKey({ agents, onIssued }) {
           </div>
         </fieldset>
 
-        <Button
-          onClick={submit}
-          disabled={create.isPending || !form.name.trim() || form.scopes.length === 0}
-        >
+        <Button onClick={submit} disabled={create.isPending || !form.name.trim() || form.scopes.length === 0}>
           <Plus className="h-4 w-4" />
           Create key
         </Button>
@@ -253,19 +248,17 @@ function KeyList({ keys }) {
               </p>
               <p className="mt-1 text-xs text-ink-muted">
                 <code>{key.keyPrefix}…</code> · {key.scopes.join(', ')} ·{' '}
-                {key.lastUsedAt
-                  ? `last used ${new Date(key.lastUsedAt).toLocaleDateString()}`
-                  : 'never used'}
+                {key.lastUsedAt ? `last used ${new Date(key.lastUsedAt).toLocaleDateString()}` : 'never used'}
               </p>
             </div>
 
             {confirming === key.id ? (
               <div className="flex items-center gap-2">
                 {/*
-                  * Revoking is instant and cannot be undone — anything using
-                  * this key stops working the moment it is clicked. Worth one
-                  * extra click.
-                  */}
+                 * Revoking is instant and cannot be undone — anything using
+                 * this key stops working the moment it is clicked. Worth one
+                 * extra click.
+                 */}
                 <span className="text-sm text-ink-muted">Anything using it stops working.</span>
                 <Button
                   variant="danger"
@@ -416,8 +409,8 @@ if (!$result['answered']) {
 
         <p className="flex items-start gap-2 rounded-lg bg-warning-soft px-3 py-2 text-sm text-ink">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-          Keep the key on your server. Anything you put in a browser is public —
-          use the website widget for that instead.
+          Keep the key on your server. Anything you put in a browser is public — use the website widget for
+          that instead.
         </p>
       </CardBody>
     </Card>

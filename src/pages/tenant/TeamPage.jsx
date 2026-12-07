@@ -82,10 +82,7 @@ export function TeamPage() {
       />
 
       {failure ? (
-        <p
-          role="alert"
-          className="rounded-lg border border-danger/30 bg-danger-soft p-3 text-sm text-danger"
-        >
+        <p role="alert" className="rounded-lg border border-danger/30 bg-danger-soft p-3 text-sm text-danger">
           {failure}
         </p>
       ) : null}
@@ -166,9 +163,7 @@ export function TeamPage() {
                               </select>
                             </label>
                           ) : (
-                            <span className="text-ink-muted">
-                              {formatEnum(member.role)}
-                            </span>
+                            <span className="text-ink-muted">{formatEnum(member.role)}</span>
                           )}
                         </td>
                         <td className="px-4 py-3">
@@ -303,9 +298,7 @@ function InviteForm({ onDone, onFailure }) {
                     onChange={set('role')}
                     className="sr-only"
                   />
-                  <span className="block text-sm font-medium text-ink">
-                    {role.label}
-                  </span>
+                  <span className="block text-sm font-medium text-ink">{role.label}</span>
                   <span className="mt-0.5 block text-xs text-ink-muted">{role.description}</span>
                 </label>
               ))}

@@ -5,7 +5,8 @@ import { Callout, DocPage, DocSection } from '@/components/docs/DocPage.jsx';
 import { QUICKSTART } from '@/config/docs-samples.js';
 
 /**
- * Getting started (module 27.02).
+ * Getting started (module 27.02; rewritten 2026-12-07 as a step-by-step path
+ * from logging in to a live answer, at the owner's request).
  *
  * Written by hand, unlike the endpoint reference, because a first page has to
  * make choices a generator cannot: what to show first, what to leave out, and
@@ -13,27 +14,115 @@ import { QUICKSTART } from '@/config/docs-samples.js';
  *
  * The samples come from `docs-samples.js`, which is the single place every
  * snippet in this portal lives — a test asserts they use methods the SDKs
- * actually have, because the previous version of this page documented a
- * `client.chat()` that was never shipped.
+ * actually have.
  */
 export function DocsHome() {
   return (
     <DocPage
       title="Getting started"
-      intro="Your trained agent over a REST API. Official SDKs for Node, Python and PHP; samples in Java, Go, C#, Ruby and curl too."
+      intro="Put your trained AI agent inside your own product. Official SDKs for Node, Python and PHP; samples for Java, Go, C#, Ruby and curl."
     >
-      <Callout title="You need a key first">
-        Keys are issued from <strong>API Keys &amp; SDK</strong> in your dashboard. There is no
-        self-serve signup here — if your workspace is not active yet, your onboarding contact can
-        arrange it.
-      </Callout>
+      <DocSection id="steps" title="From zero to a live answer, in five steps">
+        <ol className="list-decimal space-y-2 pl-5">
+          <li>
+            <strong>Log in to your dashboard.</strong> Your workspace is where your agent, its
+            training and your keys live.
+          </li>
+          <li>
+            <strong>Create a test key</strong> under <strong>Deploy → API Keys &amp; SDK</strong>.
+            Choose <em>Test</em> as the environment and tick <em>Chat</em>. The key starts with{' '}
+            <code>sk_test_</code> and is shown <strong>once</strong> — copy it into your
+            project&apos;s environment (for example <code>AGENT_API_KEY</code> in a{' '}
+            <code>.env</code> file).
+          </li>
+          <li>
+            <strong>Install the SDK</strong> for your language (below) and make your first call. A
+            test key answers instantly with{' '}
+            <em>&ldquo;I am working! Your test key reached …&rdquo;</em> — that proves the key, the
+            package and your code are wired up, without using AI or your plan&apos;s messages.
+          </li>
+          <li>
+            <strong>Train your agent</strong> in <strong>Training Studio</strong>: upload documents,
+            add web pages or teach answers. This is the knowledge the agent answers from.
+          </li>
+          <li>
+            <strong>Create a live key</strong> (<code>sk_live_</code>) and put it in place of the
+            test key — in production only. Nothing else in your code changes: the same call now
+            returns real answers from your own trained data, with the sources it used.
+          </li>
+        </ol>
+      </DocSection>
 
-      <DocSection id="first-request" title="Your first request">
+      <DocSection id="first-request" title="Install and make your first call">
         <p>
-          One call. The agent answers from the documents you have trained it on, and tells you
-          which ones it used.
+          Pick your language. Each tab shows the install command and a complete first request. Keep
+          the key in an environment variable — never commit it.
         </p>
         <CodeTabs samples={QUICKSTART} />
+        <p>
+          The answer object is the same for both kinds of key: <code>answer</code>,{' '}
+          <code>answered</code>, <code>reason</code>, <code>conversationId</code>,{' '}
+          <code>citations</code>, <code>usage</code> — plus <code>testMode</code>, which is{' '}
+          <code>true</code> only when a test key replied.
+        </p>
+      </DocSection>
+
+      <DocSection id="test-keys" title="Test and live keys">
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-sm">
+            <caption className="sr-only">What each kind of key does</caption>
+            <thead className="border-b border-line text-xs uppercase tracking-wide text-ink-muted">
+              <tr>
+                <th scope="col" className="py-2 pr-4" />
+                <th scope="col" className="py-2 pr-4">
+                  Test — <code>sk_test_</code>
+                </th>
+                <th scope="col" className="py-2">
+                  Live — <code>sk_live_</code>
+                </th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-line">
+              <tr>
+                <th scope="row" className="py-2 pr-4 font-medium">
+                  Chat reply
+                </th>
+                <td className="py-2 pr-4">A fixed &ldquo;I am working&rdquo; message</td>
+                <td className="py-2">A real answer from your trained data, with sources</td>
+              </tr>
+              <tr>
+                <th scope="row" className="py-2 pr-4 font-medium">
+                  AI call and plan usage
+                </th>
+                <td className="py-2 pr-4">None</td>
+                <td className="py-2">Counted against your plan</td>
+              </tr>
+              <tr>
+                <th scope="row" className="py-2 pr-4 font-medium">
+                  Saved to your transcripts
+                </th>
+                <td className="py-2 pr-4">No</td>
+                <td className="py-2">Yes</td>
+              </tr>
+              <tr>
+                <th scope="row" className="py-2 pr-4 font-medium">
+                  Use it in
+                </th>
+                <td className="py-2 pr-4">Development, CI, staging</td>
+                <td className="py-2">Production</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p>
+          Every other endpoint — reading agents, training, usage — behaves the same for both. Both
+          keys belong on your <strong>server</strong>. Anything you put in a browser is public — for
+          a chat bubble on your own website, use the{' '}
+          <Link to="/docs/authentication" className="text-link underline">
+            widget key
+          </Link>{' '}
+          instead, which is domain-locked and safe to publish.
+        </p>
       </DocSection>
 
       <DocSection id="refusals" title="A refusal is not an error">
@@ -50,24 +139,19 @@ export function DocsHome() {
         </p>
       </DocSection>
 
-      <DocSection id="test-keys" title="Test and live keys">
-        <p>
-          A <code>sk_test_</code> key behaves exactly like a live one and hits the same endpoints.
-          Use it in your non-production environment so a staging deploy cannot fill your real
-          transcripts.
-        </p>
-        <p>
-          Both belong on your server. Anything you put in a browser is public — for a chat bubble
-          on your own website, use the{' '}
-          <Link to="/docs/authentication" className="text-link underline">
-            widget key
-          </Link>{' '}
-          instead, which is domain-locked and safe to publish.
-        </p>
-      </DocSection>
+      <Callout title="No account yet?">
+        Keys are issued from your dashboard. There is no self-serve signup here — if your workspace
+        is not active yet, your onboarding contact can arrange it.
+      </Callout>
 
       <DocSection id="next" title="Where to go next">
         <ul className="list-disc space-y-1 pl-5">
+          <li>
+            <Link to="/docs/sdks" className="text-link underline">
+              SDK install
+            </Link>{' '}
+            — every language, streaming, conversations and error handling.
+          </li>
           <li>
             <Link to="/docs/authentication" className="text-link underline">
               Authentication
@@ -84,7 +168,7 @@ export function DocsHome() {
             <Link to="/docs/training" className="text-link underline">
               Training API
             </Link>{' '}
-            — adding and removing what the agent knows.
+            — adding and removing what the agent knows, from code.
           </li>
           <li>
             <Link to="/docs/limits" className="text-link underline">

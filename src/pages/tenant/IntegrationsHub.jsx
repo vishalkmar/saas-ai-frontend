@@ -1,13 +1,20 @@
 import { useState } from 'react';
-import { AlertTriangle, CheckCircle2, Link2, Plug, RefreshCw, Send, Unplug } from 'lucide-react';
+import { AlertTriangle, ArrowRight, CheckCircle2, Link2, Plug, RefreshCw, Send, Unplug } from 'lucide-react';
+import { Link, useSearchParams } from 'react-router-dom';
 
 import { DatabaseCard } from '@/components/DatabaseCard.jsx';
 import { EmailChannelCard } from '@/components/EmailChannelCard.jsx';
+import { COMING_SOON, GROUPS, INTEGRATIONS } from '@/components/integrations/catalog.js';
+import { WebhooksPanel } from '@/components/integrations/WebhooksPanel.jsx';
 import { WidgetCard } from '@/components/WidgetCard.jsx';
 import { Badge } from '@/components/ui/Badge.jsx';
 import { Button } from '@/components/ui/Button.jsx';
 import { Card, CardBody, CardHeader } from '@/components/ui/Card.jsx';
+import { Dialog } from '@/components/ui/Dialog.jsx';
+import { useConfirm } from '@/components/ui/feedback.jsx';
 import { Field, FormError } from '@/components/ui/Field.jsx';
+import { PageHeader } from '@/components/ui/PageHeader.jsx';
+import { Select } from '@/components/ui/Select.jsx';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/states.jsx';
 import {
   useCheckIntegration,
@@ -17,8 +24,11 @@ import {
   useIntegrations,
   useWhatsappStatus,
   useWhatsappTest,
+  useWidgetSettings,
 } from '@/lib/api/integrations.js';
 import { useTenantOverview } from '@/lib/api/tenant.js';
+import { useWebhookEndpoints } from '@/lib/api/webhooks.js';
+import { FeatureGate, useEntitlements } from '@/lib/entitlements.jsx';
 
 /**
  * The Integrations Hub, and the WhatsApp setup inside it (modules 22.06, 22.07).
@@ -41,6 +51,10 @@ export function IntegrationsHub() {
   const overview = useTenantOverview();
   const integrations = useIntegrations();
   const catalog = useIntegrationCatalog();
+  const widget = useWidgetSettings();
+  const webhooks = useWebhookEndpoints();
+  const { has, isLoading: planLoading } = useEntitlements();
+  const [params, setParams] = useSearchParams();
 
   if (integrations.isLoading || catalog.isLoading) return <LoadingState label="Loading your connections…" />;
   if (integrations.isError) {
@@ -49,32 +63,211 @@ export function IntegrationsHub() {
 
   const agents = overview.data?.agents?.list ?? [];
   const connected = integrations.data ?? [];
-  const whatsapp = connected.find((entry) => entry.type === 'WHATSAPP') ?? null;
-  const emailChannel = connected.find((entry) => entry.type === 'EMAIL') ?? null;
-  const database = connected.find((entry) => entry.type === 'DATABASE') ?? null;
+  const byType = (type) => connected.find((entry) => entry.type === type) ?? null;
+  const whatsapp = byType('WHATSAPP');
+  const emailChannel = byType('EMAIL');
+  const database = byType('DATABASE');
+  const telegram = byType('TELEGRAM');
+
+  /** One status per tile, from what the API says is connected. */
+  const status = {
+    whatsapp: integrationStatus(whatsapp),
+    email: integrationStatus(emailChannel),
+    database: integrationStatus(database),
+    telegram: integrationStatus(telegram),
+    widget: widget.data?.publicKey
+      ? widget.data.installed
+        ? { tone: 'success', label: 'Live on your site' }
+        : { tone: 'warning', label: 'Set up, not installed' }
+      : null,
+    webhooks: (() => {
+      const active = (webhooks.data ?? []).filter((endpoint) => endpoint.isActive).length;
+      return active ? { tone: 'success', label: `${active} active` } : null;
+    })(),
+    api: null,
+  };
+
+  const open = INTEGRATIONS.find((item) => item.key === params.get('connect')) ?? null;
+  const show = (key) => setParams(key ? { connect: key } : {}, { replace: false });
+
+  const forms = {
+    whatsapp: <WhatsappCard integration={whatsapp} agents={agents} />,
+    email: <EmailChannelCard integration={emailChannel} agents={agents} />,
+    database: <DatabaseCard integration={database} agents={agents} />,
+    telegram: <TelegramCard integration={telegram} agents={agents} />,
+    widget: <WidgetCard agents={agents} />,
+    webhooks: <WebhooksPanel />,
+  };
+
+  const connectedCount = Object.values(status).filter((value) => value?.tone === 'success').length;
 
   return (
-    <div className="space-y-6">
-      <header>
-        <h1 className="text-2xl font-semibold text-ink">Integrations</h1>
-        <p className="mt-1 text-sm text-ink-muted">
-          Where your agent answers, besides this dashboard.
-        </p>
-      </header>
+    <div className="space-y-8">
+      <PageHeader
+        className="mb-0"
+        title="Integrations"
+        description="Connect the places your customers talk to you, the data your agent may read, and the systems that should hear about it. Open any card to set it up here."
+        meta={connectedCount ? <Badge tone="success">{connectedCount} connected</Badge> : null}
+      />
 
       {agents.length === 0 ? (
-        <EmptyState
-          title="No agents yet"
-          description="A channel needs an agent to answer on it."
-        />
-      ) : (
-        <>
-          <WhatsappCard integration={whatsapp} agents={agents} />
-          <EmailChannelCard integration={emailChannel} agents={agents} />
-          <DatabaseCard integration={database} agents={agents} />
-          <WidgetCard agents={agents} />
-        </>
-      )}
+        <Card>
+          <EmptyState
+            icon={Plug}
+            title="Create an agent first"
+            description="Every channel needs an agent to answer on it. Your first agent is created when your workspace is activated."
+          />
+        </Card>
+      ) : null}
+
+      {GROUPS.map((group) => (
+        <section key={group.key} aria-labelledby={`group-${group.key}`} className="space-y-3">
+          <div>
+            <h2 id={`group-${group.key}`} className="text-base font-semibold text-ink">
+              {group.title}
+            </h2>
+            <p className="text-sm text-ink-muted">{group.description}</p>
+          </div>
+          <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            {INTEGRATIONS.filter((item) => item.group === group.key).map((item) => (
+              <li key={item.key}>
+                <Tile
+                  item={item}
+                  status={status[item.key]}
+                  locked={!planLoading && item.feature ? !has(item.feature) : false}
+                  onOpen={() => show(item.key)}
+                />
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+
+      <section aria-labelledby="group-soon" className="space-y-3">
+        <div>
+          <h2 id="group-soon" className="text-base font-semibold text-ink">
+            Coming soon
+          </h2>
+          <p className="text-sm text-ink-muted">Planned, not built yet. Ask Support if one matters to you.</p>
+        </div>
+        <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          {COMING_SOON.map((item) => (
+            <li key={item.key}>
+              <div className="flex h-full flex-col gap-3 rounded-card border border-dashed border-line bg-surface p-5">
+                <div className="flex items-center gap-3">
+                  <span className="grid size-10 place-items-center rounded-lg bg-surface-sunken text-ink-muted">
+                    <item.icon className="size-5" aria-hidden="true" />
+                  </span>
+                  <span className="font-medium text-ink">{item.name}</span>
+                  <Badge tone="warning" className="ml-auto">
+                    Coming soon
+                  </Badge>
+                </div>
+                <p className="text-sm text-ink-muted">{item.description}</p>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <Dialog
+        open={Boolean(open)}
+        onClose={() => show(null)}
+        side="right"
+        size="lg"
+        title={open?.name ?? ''}
+        description={open?.description}
+      >
+        {open ? (
+          <div className="space-y-6">
+            <HowItWorks item={open} />
+            {open.feature && !planLoading && !has(open.feature) ? (
+              <FeatureGate
+                feature={open.feature}
+                title={`${open.name} is not in your plan`}
+                description="Upgrade to connect it. Everything you see above is what it would do."
+              />
+            ) : agents.length === 0 && open.key !== 'webhooks' ? (
+              <EmptyState title="Create an agent first" description="This needs an agent to answer on it." />
+            ) : (
+              (forms[open.key] ?? null)
+            )}
+          </div>
+        ) : null}
+      </Dialog>
+    </div>
+  );
+}
+
+function integrationStatus(integration) {
+  if (!integration) return null;
+  if (integration.status === 'CONNECTED') return { tone: 'success', label: 'Connected' };
+  if (integration.status === 'ERROR') return { tone: 'danger', label: 'Needs attention' };
+  return { tone: 'neutral', label: 'Not connected' };
+}
+
+/** One integration, as a card that opens its setup (or links to its page). */
+function Tile({ item, status, locked, onOpen }) {
+  const body = (
+    <>
+      <div className="flex items-start gap-3">
+        <span className={`grid size-11 shrink-0 place-items-center rounded-xl ${item.tone}`}>
+          <item.icon className="size-5" aria-hidden="true" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <span className="flex flex-wrap items-center gap-2">
+            <span className="font-semibold text-ink">{item.name}</span>
+            {locked ? <Badge tone="neutral">Upgrade</Badge> : null}
+            {!locked && status ? <Badge tone={status.tone}>{status.label}</Badge> : null}
+          </span>
+          <span className="mt-1 block text-sm text-ink-muted">{item.description}</span>
+        </div>
+      </div>
+      <span className="mt-auto inline-flex items-center gap-1 text-sm font-medium text-link">
+        {item.to ? 'Open' : status?.tone === 'success' ? 'Manage' : 'Connect'}
+        <ArrowRight className="size-4" aria-hidden="true" />
+      </span>
+    </>
+  );
+
+  const className =
+    'flex h-full w-full flex-col gap-4 rounded-card border border-line bg-surface-raised p-5 text-left shadow-sm transition hover:border-brand-300 hover:shadow-md focus-visible:border-brand-500';
+
+  return item.to ? (
+    <Link to={item.to} className={className}>
+      {body}
+    </Link>
+  ) : (
+    <button type="button" onClick={onOpen} className={className} aria-haspopup="dialog">
+      {body}
+    </button>
+  );
+}
+
+/** What connecting does, before the form that does it. */
+function HowItWorks({ item }) {
+  return (
+    <div className="space-y-4 rounded-card border border-line bg-surface-sunken p-4">
+      <div>
+        <h3 className="text-sm font-semibold text-ink">How it works once connected</h3>
+        <ol className="mt-2 space-y-2">
+          {item.how.map((step, index) => (
+            <li key={step} className="flex gap-3 text-sm text-ink">
+              <span
+                className="grid size-5 shrink-0 place-items-center rounded-full bg-brand-600 text-xs font-semibold text-white"
+                aria-hidden="true"
+              >
+                {index + 1}
+              </span>
+              <span>{step}</span>
+            </li>
+          ))}
+        </ol>
+      </div>
+      <p className="text-sm text-ink-muted">
+        <span className="font-medium text-ink">You will need: </span>
+        {item.needs}
+      </p>
     </div>
   );
 }
@@ -241,6 +434,164 @@ function WhatsappCard({ integration, agents }) {
 }
 
 /**
+ * Telegram (2026-11-18). One field: the token @BotFather gives. The server
+ * derives the bot's id, makes the webhook secret, asks Telegram who the bot
+ * is, and chooses webhook or polling — so the form is as short as the setup.
+ */
+function TelegramCard({ integration, agents }) {
+  const connect = useConnectIntegration();
+  const check = useCheckIntegration();
+  const disconnect = useDisconnectIntegration();
+  const confirm = useConfirm();
+
+  const [agentId, setAgentId] = useState(integration?.agent?.id ?? agents[0]?.id ?? '');
+  const [botToken, setBotToken] = useState('');
+  const errors = fieldErrors(connect.error);
+  const config = integration?.config ?? {};
+  const connected = integration?.status === 'CONNECTED';
+
+  const submit = () => {
+    /*
+     * Blank means "keep the stored token". The API needs at least one field,
+     * so a re-save with only a new agent sends the bot id — public, already
+     * stored, and changing nothing.
+     */
+    const credentials = botToken.trim()
+      ? { botToken: botToken.trim() }
+      : integration?.credentials?.botId
+        ? { botId: integration.credentials.botId }
+        : null;
+    if (!credentials) return;
+    connect.mutate({ type: 'TELEGRAM', agentId, credentials }, { onSuccess: () => setBotToken('') });
+  };
+
+  return (
+    <Card role="region" aria-label="Telegram">
+      <CardHeader
+        title="Telegram"
+        description="People message your Telegram bot; the agent answers from your documents."
+        action={<ConnectionBadge integration={integration} />}
+      />
+      <CardBody className="space-y-5">
+        {integration?.status === 'ERROR' && integration.lastError ? (
+          <FormError>Telegram said: {integration.lastError}</FormError>
+        ) : null}
+
+        {connected ? (
+          <dl className="grid gap-3 text-sm sm:grid-cols-3">
+            <Fact label="Bot">
+              {config.link ? (
+                <a
+                  href={config.link}
+                  target="_blank"
+                  rel="noreferrer noopener"
+                  className="text-link underline"
+                >
+                  @{config.botUsername}
+                </a>
+              ) : (
+                '—'
+              )}
+            </Fact>
+            <Fact label="Name">{config.botName ?? '—'}</Fact>
+            <Fact label="Messages arrive">
+              {config.mode === 'webhook' ? 'Instantly (webhook)' : 'Every few seconds (polling)'}
+            </Fact>
+          </dl>
+        ) : (
+          <ol className="space-y-1.5 rounded-lg border border-line p-4 text-sm text-ink">
+            <li>
+              1. In Telegram, open{' '}
+              <a
+                href="https://t.me/BotFather"
+                target="_blank"
+                rel="noreferrer noopener"
+                className="text-link underline"
+              >
+                @BotFather
+              </a>{' '}
+              and send <code>/newbot</code>.
+            </li>
+            <li>2. Choose a name, and a username ending in “bot” (for example acme_help_bot).</li>
+            <li>3. BotFather replies with a token. Paste it below — that is all.</li>
+          </ol>
+        )}
+
+        {connected && config.mode === 'polling' ? (
+          <p className="rounded-lg bg-info-soft px-3 py-2 text-sm text-ink">
+            This server has no public HTTPS address, so it fetches new messages every few seconds. That is
+            fine for trying it out; in production Telegram pushes them instantly.
+          </p>
+        ) : null}
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Select
+            label="Answered by"
+            value={agentId}
+            onChange={(event) => setAgentId(event.target.value)}
+            options={agents.map((agent) => ({ value: agent.id, label: agent.name }))}
+          />
+          <Field
+            label="Bot token"
+            type="password"
+            autoComplete="off"
+            value={botToken}
+            onChange={(event) => setBotToken(event.target.value)}
+            placeholder={integration ? 'Stored — leave blank to keep it' : '123456789:AAH…'}
+            hint="From @BotFather. Encrypted before it is stored, and never shown again."
+            error={errors.botToken}
+          />
+        </div>
+
+        {errors.form ? <FormError>{errors.form}</FormError> : null}
+
+        <div className="flex flex-wrap items-center gap-2">
+          <Button onClick={submit} disabled={connect.isPending || (!integration && !botToken.trim())}>
+            <Plug className="size-4" aria-hidden="true" />
+            {integration ? 'Save' : 'Connect'}
+          </Button>
+          {integration ? (
+            <>
+              <Button
+                variant="secondary"
+                onClick={() => check.mutate(integration.id)}
+                disabled={check.isPending}
+              >
+                <RefreshCw className="size-4" aria-hidden="true" />
+                Re-check
+              </Button>
+              {config.link ? (
+                <Button variant="secondary" href={config.link} target="_blank">
+                  <Send className="size-4" aria-hidden="true" />
+                  Open in Telegram
+                </Button>
+              ) : null}
+              <Button
+                variant="ghost"
+                className="text-danger"
+                onClick={async () => {
+                  const ok = await confirm({
+                    title: 'Disconnect Telegram?',
+                    description:
+                      'Your agent stops answering on this bot straight away, and the stored token is deleted. Past conversations stay in the Inbox.',
+                    confirmLabel: 'Disconnect',
+                    destructive: true,
+                  });
+                  if (ok) disconnect.mutate(integration.id);
+                }}
+              >
+                <Unplug className="size-4" aria-hidden="true" />
+                Disconnect
+              </Button>
+            </>
+          ) : null}
+        </div>
+      </CardBody>
+    </Card>
+  );
+}
+
+/**
  * The URL to paste into Meta.
  *
  * One endpoint serves every customer — which tenant a message belongs to is
@@ -278,8 +629,8 @@ function WebhookUrl({ url }) {
         </Button>
       </div>
       <p className="mt-1.5 text-xs text-ink-muted">
-        Paste this into your Meta app’s webhook settings, with the verify token above, and
-        subscribe to <strong>messages</strong>.
+        Paste this into your Meta app’s webhook settings, with the verify token above, and subscribe to{' '}
+        <strong>messages</strong>.
       </p>
     </div>
   );
@@ -300,8 +651,8 @@ function TestSend() {
     <div className="rounded-lg border border-line bg-surface px-3.5 py-3">
       <p className="text-sm font-medium text-ink">Send a test</p>
       <p className="mt-1 text-sm text-ink-muted">
-        WhatsApp does not let a business message somebody first. Message your WhatsApp number from
-        the phone you want to test with, then send to it here — the window stays open for 24 hours.
+        WhatsApp does not let a business message somebody first. Message your WhatsApp number from the phone
+        you want to test with, then send to it here — the window stays open for 24 hours.
       </p>
 
       <div className="mt-2.5 flex flex-wrap gap-2">
@@ -317,7 +668,11 @@ function TestSend() {
         </Button>
       </div>
 
-      {test.isError ? <div className="mt-2"><FormError>{test.error.message}</FormError></div> : null}
+      {test.isError ? (
+        <div className="mt-2">
+          <FormError>{test.error.message}</FormError>
+        </div>
+      ) : null}
       {test.isSuccess ? (
         <p className="mt-2 text-sm text-success">
           <CheckCircle2 className="mr-1 inline h-4 w-4" aria-hidden="true" />

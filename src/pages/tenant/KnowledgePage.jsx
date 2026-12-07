@@ -104,10 +104,7 @@ export function KnowledgePage() {
       />
 
       {failure ? (
-        <p
-          role="alert"
-          className="rounded-lg border border-danger/30 bg-danger-soft p-3 text-sm text-danger"
-        >
+        <p role="alert" className="rounded-lg border border-danger/30 bg-danger-soft p-3 text-sm text-danger">
           {failure}
         </p>
       ) : null}
@@ -303,9 +300,7 @@ export function KnowledgePage() {
                       </div>
                     ) : null}
 
-                    {job.error ? (
-                      <p className="mt-1 text-xs text-danger">{job.error}</p>
-                    ) : null}
+                    {job.error ? <p className="mt-1 text-xs text-danger">{job.error}</p> : null}
                   </div>
 
                   <Badge tone={JOB_TONE[job.status] ?? 'neutral'}>

@@ -1,5 +1,20 @@
 import { useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, BookOpen, History, Lightbulb, Play, RotateCcw, Send, X } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import {
+  AlertTriangle,
+  BookOpen,
+  Database,
+  FileText,
+  History,
+  Lightbulb,
+  MessageSquareQuote,
+  Play,
+  PlugZap,
+  RotateCcw,
+  Send,
+  ShieldCheck,
+  X,
+} from 'lucide-react';
 
 import { Badge } from '@/components/ui/Badge.jsx';
 import { Button } from '@/components/ui/Button.jsx';
@@ -67,7 +82,8 @@ const LANGUAGES = [
   { code: 'ar', label: 'Arabic' },
 ];
 
-export function PersonaStudio() {
+export function PersonaStudio({ embedded = false }) {
+  const Heading = embedded ? 'h2' : 'h1';
   const overview = useTenantOverview();
   const [agentId, setAgentId] = useState('');
 
@@ -86,9 +102,12 @@ export function PersonaStudio() {
     <div className="space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold text-ink">Persona</h1>
+          <Heading className={`${embedded ? 'text-xl' : 'text-2xl'} font-semibold text-ink`}>
+            System Prompt
+          </Heading>
           <p className="mt-1 text-sm text-ink-muted">
-            Who your agent is, what it will not discuss, and what it says when it does not know.
+            How your agent answers: the core rules it always follows, the business instructions you write, and
+            what it knows.
           </p>
         </div>
 
@@ -204,226 +223,368 @@ function PersonaEditor({ agentId }) {
   const publishError = fieldErrors(publishDraft.error);
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
-      <div className="space-y-6">
-        <Card>
-          <CardHeader
-            title="Who your agent is"
-            description="The grounding rules — answer only from your documents, cite sources, refuse when unsure — are always applied on top of this and cannot be switched off."
-            action={
-              <Badge tone={draft ? 'warning' : 'success'}>
-                {draft ? 'Unpublished draft' : live.isDefault ? 'Using the default' : `Live · v${live.version}`}
-              </Badge>
-            }
-          />
-
-          <CardBody className="space-y-4">
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Field
-                label="Name"
-                value={form.personaName}
-                onChange={set('personaName')}
-                placeholder="Nina"
-                maxLength={60}
-                hint="What the agent calls itself. Customers see it in every channel."
-                error={saveError.personaName}
-              />
-              <Field
-                label="Tone"
-                value={form.tone}
-                onChange={set('tone')}
-                placeholder="warm, brisk, formal"
-                maxLength={60}
-                hint="A word or two works best."
-                error={saveError.tone}
-              />
-            </div>
-
-            <TextArea
-              label="Prompt"
-              value={form.systemPrompt}
-              onChange={set('systemPrompt')}
-              rows={7}
-              maxLength={8000}
-              placeholder="You are the support assistant for Northwind Tools, a UK supplier of workshop machinery. Most people asking are trade customers who already own the equipment."
-              hint="Say who the agent works for and who is asking. That is what changes its answers."
-              error={saveError.systemPrompt}
+    <div className="space-y-6">
+      <Layers knowledge={persona.data.knowledge} live={live} draft={draft} />
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+        <div className="space-y-6">
+          <Card>
+            <CardHeader
+              title="Business instructions"
+              description="Layer 2 — who the agent works for, who is asking, and how it should sound. Saved as a draft; customers only see it after you publish. The core rules still apply on top and cannot be switched off."
+              action={
+                <Badge tone={draft ? 'warning' : 'success'}>
+                  {draft
+                    ? 'Unpublished draft'
+                    : live.isDefault
+                      ? 'Using the default'
+                      : `Live · v${live.version}`}
+                </Badge>
+              }
             />
 
-            <TextArea
-              label="When it cannot answer"
-              value={form.fallbackMessage}
-              onChange={set('fallbackMessage')}
-              rows={2}
-              maxLength={1000}
-              placeholder="I do not have that in my notes. Our team can help — support@example.com."
-              hint="This is what someone actually reads when your documents do not cover their question."
-              error={saveError.fallbackMessage}
-            />
-
-            <fieldset>
-              <legend className="text-sm font-medium text-ink">Answers in</legend>
-              <p className="mt-1 text-sm text-ink-muted">
-                Your documents can be in one language and the answer in another. At least one is
-                required.
-              </p>
-
-              <div className="mt-2 flex flex-wrap gap-2">
-                {LANGUAGES.map((language) => {
-                  const on = form.languages.includes(language.code);
-                  return (
-                    <label
-                      key={language.code}
-                      className={`cursor-pointer rounded-full border px-3 py-1 text-sm ${
-                        on
-                          ? 'border-brand-500 bg-brand-50 text-link'
-                          : 'border-line-strong bg-surface text-ink-muted hover:text-ink'
-                      }`}
-                    >
-                      <input
-                        type="checkbox"
-                        checked={on}
-                        className="sr-only"
-                        onChange={() =>
-                          setForm({
-                            ...form,
-                            // Never empty: an agent told it may answer in no
-                            // language is one with nothing to say.
-                            languages: on
-                              ? form.languages.filter((code) => code !== language.code).length > 0
-                                ? form.languages.filter((code) => code !== language.code)
-                                : form.languages
-                              : [...form.languages, language.code],
-                          })
-                        }
-                      />
-                      {language.label}
-                    </label>
-                  );
-                })}
+            <CardBody className="space-y-4">
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field
+                  label="Name"
+                  value={form.personaName}
+                  onChange={set('personaName')}
+                  placeholder="Nina"
+                  maxLength={60}
+                  hint="What the agent calls itself. Customers see it in every channel."
+                  error={saveError.personaName}
+                />
+                <Field
+                  label="Tone"
+                  value={form.tone}
+                  onChange={set('tone')}
+                  placeholder="warm, brisk, formal"
+                  maxLength={60}
+                  hint="A word or two works best."
+                  error={saveError.tone}
+                />
               </div>
 
-              {saveError.languages ? <FormError>{saveError.languages}</FormError> : null}
-            </fieldset>
-          </CardBody>
-        </Card>
-
-        <Card>
-          <CardHeader
-            title="Never discuss"
-            description="Blocked in both directions: the agent will not raise these, and a question mentioning one is answered with your fallback message. Use whole phrases — a single common word blocks far more than you expect."
-          />
-
-          <CardBody className="space-y-3">
-            <div className="flex gap-2">
-              <input
-                value={topicInput}
-                onChange={(event) => setTopicInput(event.target.value)}
-                onKeyDown={(event) => {
-                  if (event.key === 'Enter') {
-                    event.preventDefault();
-                    addTopic();
-                  }
-                }}
-                placeholder="competitor pricing"
-                maxLength={80}
-                className="flex-1 rounded-lg border border-line-strong bg-surface-raised px-3 py-2 text-sm text-ink placeholder:text-ink-subtle focus:outline-none focus:ring-2 focus:ring-brand-500/40"
+              <TextArea
+                label="Prompt"
+                value={form.systemPrompt}
+                onChange={set('systemPrompt')}
+                rows={7}
+                maxLength={8000}
+                placeholder="You are the support assistant for Northwind Tools, a UK supplier of workshop machinery. Most people asking are trade customers who already own the equipment."
+                hint="Say who the agent works for and who is asking. That is what changes its answers."
+                error={saveError.systemPrompt}
               />
-              <Button variant="secondary" type="button" onClick={addTopic}>
-                Add
-              </Button>
-            </div>
 
-            {saveError.restrictedTopics ? <FormError>{saveError.restrictedTopics}</FormError> : null}
+              <TextArea
+                label="When it cannot answer"
+                value={form.fallbackMessage}
+                onChange={set('fallbackMessage')}
+                rows={2}
+                maxLength={1000}
+                placeholder="I do not have that in my notes. Our team can help — support@example.com."
+                hint="This is what someone actually reads when your documents do not cover their question."
+                error={saveError.fallbackMessage}
+              />
 
-            {form.restrictedTopics.length === 0 ? (
-              <p className="text-sm text-ink-muted">Nothing is restricted.</p>
-            ) : (
-              <ul className="flex flex-wrap gap-2">
-                {form.restrictedTopics.map((topic) => (
-                  <li key={topic}>
-                    <button
-                      type="button"
-                      onClick={() => removeTopic(topic)}
-                      className="inline-flex items-center gap-1.5 rounded-full border border-line-strong bg-surface px-3 py-1 text-sm text-ink hover:border-danger hover:text-danger"
-                    >
-                      {topic}
-                      <X className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span className="sr-only">Remove {topic}</span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </CardBody>
-        </Card>
+              <fieldset>
+                <legend className="text-sm font-medium text-ink">Answers in</legend>
+                <p className="mt-1 text-sm text-ink-muted">
+                  Your documents can be in one language and the answer in another. At least one is required.
+                </p>
 
-        <PreviewPanel agentId={agentId} config={payload} />
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {LANGUAGES.map((language) => {
+                    const on = form.languages.includes(language.code);
+                    return (
+                      <label
+                        key={language.code}
+                        className={`cursor-pointer rounded-full border px-3 py-1 text-sm ${
+                          on
+                            ? 'border-brand-500 bg-brand-50 text-link'
+                            : 'border-line-strong bg-surface text-ink-muted hover:text-ink'
+                        }`}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={on}
+                          className="sr-only"
+                          onChange={() =>
+                            setForm({
+                              ...form,
+                              // Never empty: an agent told it may answer in no
+                              // language is one with nothing to say.
+                              languages: on
+                                ? form.languages.filter((code) => code !== language.code).length > 0
+                                  ? form.languages.filter((code) => code !== language.code)
+                                  : form.languages
+                                : [...form.languages, language.code],
+                            })
+                          }
+                        />
+                        {language.label}
+                      </label>
+                    );
+                  })}
+                </div>
 
-        {/* --- what happens to the draft ------------------------------------ */}
+                {saveError.languages ? <FormError>{saveError.languages}</FormError> : null}
+              </fieldset>
+            </CardBody>
+          </Card>
 
-        <Card>
-          <CardBody className="flex flex-wrap items-center justify-between gap-3">
-            <div className="text-sm text-ink-muted">
-              {dirty
-                ? 'Unsaved changes.'
-                : draft
-                  ? 'Draft saved. Not live until you publish.'
-                  : 'Nothing to publish.'}
-            </div>
+          <Card>
+            <CardHeader
+              title="Never discuss"
+              description="Blocked in both directions: the agent will not raise these, and a question mentioning one is answered with your fallback message. Use whole phrases — a single common word blocks far more than you expect."
+            />
 
-            <div className="flex flex-wrap gap-2">
-              {draft ? (
-                <Button
-                  variant="ghost"
-                  onClick={() => {
-                    discardDraft.mutate(undefined, { onSuccess: () => setForm(null) });
+            <CardBody className="space-y-3">
+              <div className="flex gap-2">
+                <input
+                  value={topicInput}
+                  onChange={(event) => setTopicInput(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter') {
+                      event.preventDefault();
+                      addTopic();
+                    }
                   }}
-                  disabled={discardDraft.isPending}
-                >
-                  Discard draft
+                  placeholder="competitor pricing"
+                  maxLength={80}
+                  className="flex-1 rounded-lg border border-line-strong bg-surface-raised px-3 py-2 text-sm text-ink placeholder:text-ink-subtle focus:outline-none focus:ring-2 focus:ring-brand-500/40"
+                />
+                <Button variant="secondary" type="button" onClick={addTopic}>
+                  Add
                 </Button>
-              ) : null}
+              </div>
 
-              <Button
-                variant="secondary"
-                onClick={() => saveDraft.mutate(payload)}
-                disabled={!dirty || saveDraft.isPending}
-              >
-                {saveDraft.isPending ? 'Saving…' : 'Save draft'}
-              </Button>
+              {saveError.restrictedTopics ? <FormError>{saveError.restrictedTopics}</FormError> : null}
 
-              <Button
-                onClick={() =>
-                  /*
-                   * Save first when there are unsaved changes, so Publish
-                   * always publishes what is on screen. Publishing a draft that
-                   * is one edit behind the form is the kind of surprise nobody
-                   * forgives.
-                   */
-                  dirty
-                    ? saveDraft.mutate(payload, { onSuccess: () => publishDraft.mutate() })
-                    : publishDraft.mutate()
-                }
-                disabled={(!dirty && !draft) || saveDraft.isPending || publishDraft.isPending}
-              >
-                <Send className="mr-1.5 h-4 w-4" aria-hidden="true" />
-                {publishDraft.isPending ? 'Publishing…' : 'Publish'}
-              </Button>
-            </div>
-          </CardBody>
-        </Card>
+              {form.restrictedTopics.length === 0 ? (
+                <p className="text-sm text-ink-muted">Nothing is restricted.</p>
+              ) : (
+                <ul className="flex flex-wrap gap-2">
+                  {form.restrictedTopics.map((topic) => (
+                    <li key={topic}>
+                      <button
+                        type="button"
+                        onClick={() => removeTopic(topic)}
+                        className="inline-flex items-center gap-1.5 rounded-full border border-line-strong bg-surface px-3 py-1 text-sm text-ink hover:border-danger hover:text-danger"
+                      >
+                        {topic}
+                        <X className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span className="sr-only">Remove {topic}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </CardBody>
+          </Card>
 
-        {saveError.form ? <FormError>{saveError.form}</FormError> : null}
-        {publishError.form ? <FormError>{publishError.form}</FormError> : null}
+          <PreviewPanel agentId={agentId} config={payload} />
+
+          {/* --- what happens to the draft ------------------------------------ */}
+
+          <Card>
+            <CardBody className="flex flex-wrap items-center justify-between gap-3">
+              <div className="text-sm text-ink-muted">
+                {dirty
+                  ? 'Unsaved changes.'
+                  : draft
+                    ? 'Draft saved. Not live until you publish.'
+                    : 'Nothing to publish.'}
+              </div>
+
+              <div className="flex flex-wrap gap-2">
+                {draft ? (
+                  <Button
+                    variant="ghost"
+                    onClick={() => {
+                      discardDraft.mutate(undefined, { onSuccess: () => setForm(null) });
+                    }}
+                    disabled={discardDraft.isPending}
+                  >
+                    Discard draft
+                  </Button>
+                ) : null}
+
+                <Button
+                  variant="secondary"
+                  onClick={() => saveDraft.mutate(payload)}
+                  disabled={!dirty || saveDraft.isPending}
+                >
+                  {saveDraft.isPending ? 'Saving…' : 'Save draft'}
+                </Button>
+
+                <Button
+                  onClick={() =>
+                    /*
+                     * Save first when there are unsaved changes, so Publish
+                     * always publishes what is on screen. Publishing a draft that
+                     * is one edit behind the form is the kind of surprise nobody
+                     * forgives.
+                     */
+                    dirty
+                      ? saveDraft.mutate(payload, { onSuccess: () => publishDraft.mutate() })
+                      : publishDraft.mutate()
+                  }
+                  disabled={(!dirty && !draft) || saveDraft.isPending || publishDraft.isPending}
+                >
+                  <Send className="mr-1.5 h-4 w-4" aria-hidden="true" />
+                  {publishDraft.isPending ? 'Publishing…' : 'Publish'}
+                </Button>
+              </div>
+            </CardBody>
+          </Card>
+
+          {saveError.form ? <FormError>{saveError.form}</FormError> : null}
+          {publishError.form ? <FormError>{publishError.form}</FormError> : null}
+        </div>
+
+        <aside className="space-y-6">
+          <Hints hints={draft?.hints ?? []} />
+          <WhatItKnows knowledge={persona.data.knowledge} />
+          <CoreRules rules={persona.data.coreRules} />
+          <Versions versions={versions} rollback={rollback} />
+          <Guidance sections={guidance.data ?? []} />
+        </aside>
       </div>
-
-      <aside className="space-y-6">
-        <Hints hints={draft?.hints ?? []} />
-        <Versions versions={versions} rollback={rollback} />
-        <Guidance sections={guidance.data ?? []} />
-      </aside>
     </div>
+  );
+}
+
+// =============================================================================
+
+const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`;
+
+/**
+ * The three layers an answer is built from (2026-11-18): the platform's core
+ * rules, the business instructions written here, and the knowledge it answers
+ * from. Shown together because "why did it say that?" is answered by all three.
+ */
+function Layers({ knowledge, live, draft }) {
+  const known = knowledge
+    ? [
+        plural(knowledge.documents.ready, 'document'),
+        plural(knowledge.trainedAnswers.published, 'trained answer'),
+        plural(knowledge.liveApis.enabled, 'live API'),
+      ].join(' · ')
+    : 'Your documents and training';
+  let instructions = `Live version ${live.version}`;
+  if (draft) instructions = 'Draft not published yet';
+  else if (live.isDefault) instructions = 'The default instructions';
+  const layers = [
+    { key: 'L1', icon: ShieldCheck, title: 'Core rules', text: 'Always on. Set by the platform.' },
+    { key: 'L2', icon: FileText, title: 'Business instructions', text: instructions },
+    { key: 'L3', icon: BookOpen, title: 'What it knows', text: known },
+  ];
+  return (
+    <ol className="grid gap-3 sm:grid-cols-3" aria-label="How an answer is built">
+      {layers.map(({ key, icon: Icon, title, text }) => (
+        <li key={key} className="flex gap-3 rounded-xl border border-line bg-surface-raised p-3">
+          <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-brand-50 text-link">
+            <Icon className="size-4" aria-hidden="true" />
+          </span>
+          <span className="min-w-0">
+            <span className="block text-xs font-semibold text-ink-subtle">{key}</span>
+            <span className="block text-sm font-medium text-ink">{title}</span>
+            <span className="block truncate text-xs text-ink-muted">{text}</span>
+          </span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+function WhatItKnows({ knowledge }) {
+  if (!knowledge) return null;
+  const { documents, trainedAnswers, liveApis, databaseConnected } = knowledge;
+  const documentNote =
+    [
+      documents.processing ? `${documents.processing} processing` : null,
+      documents.failed ? `${documents.failed} failed` : null,
+    ]
+      .filter(Boolean)
+      .join(', ') || `${documents.chunks} passages indexed`;
+  const rows = [
+    {
+      icon: BookOpen,
+      label: 'Documents',
+      value: `${documents.ready} ready`,
+      note: documentNote,
+      to: '/app/knowledge',
+    },
+    {
+      icon: MessageSquareQuote,
+      label: 'Trained answers',
+      value: `${trainedAnswers.published} published`,
+      note: trainedAnswers.drafts ? `${trainedAnswers.drafts} drafts to review` : 'Sent word for word',
+      to: '/app/training?tab=answers',
+    },
+    {
+      icon: PlugZap,
+      label: 'Live APIs',
+      value: `${liveApis.enabled} on`,
+      note: `${liveApis.total} configured`,
+      to: '/app/training?tab=live-apis',
+    },
+    {
+      icon: Database,
+      label: 'Database',
+      value: databaseConnected ? 'Connected' : 'Not connected',
+      note: 'Read-only questions about your data',
+      to: '/app/integrations',
+    },
+  ];
+  return (
+    <Card>
+      <CardHeader
+        title="What it knows"
+        description="The instructions shape how it answers; this is what it answers from."
+      />
+      <CardBody>
+        <ul className="space-y-3">
+          {rows.map(({ icon: Icon, label, value, note, to }) => (
+            <li key={label} className="flex items-start gap-3">
+              <Icon className="mt-0.5 size-4 shrink-0 text-ink-subtle" aria-hidden="true" />
+              <span className="min-w-0 flex-1">
+                <Link to={to} className="text-sm font-medium text-link hover:underline">
+                  {label}
+                </Link>
+                <span className="block text-xs text-ink-muted">{note}</span>
+              </span>
+              <span className="text-sm text-ink">{value}</span>
+            </li>
+          ))}
+        </ul>
+      </CardBody>
+    </Card>
+  );
+}
+
+function CoreRules({ rules }) {
+  if (!rules?.length) return null;
+  return (
+    <Card>
+      <CardHeader
+        title="Core rules"
+        description="Layer 1 — applied to every answer, after your instructions. They cannot be edited or switched off."
+      />
+      <CardBody>
+        <ol className="space-y-2.5">
+          {rules.map((rule) => (
+            <li key={rule.title} className="flex gap-2 text-sm">
+              <ShieldCheck className="mt-0.5 size-4 shrink-0 text-success" aria-hidden="true" />
+              <span>
+                <span className="font-medium text-ink">{rule.title}.</span>{' '}
+                <span className="text-ink-muted">{rule.text}</span>
+              </span>
+            </li>
+          ))}
+        </ol>
+      </CardBody>
+    </Card>
   );
 }
 
@@ -494,14 +655,11 @@ function PreviewPanel({ agentId, config }) {
 
             {result.answer.citations?.length > 0 ? (
               <div>
-                <h4 className="text-xs font-semibold uppercase tracking-wide text-ink-muted">
-                  Sources
-                </h4>
+                <h4 className="text-xs font-semibold uppercase tracking-wide text-ink-muted">Sources</h4>
                 <ul className="mt-1.5 space-y-1.5">
                   {result.answer.citations.map((citation) => (
                     <li key={citation.chunkId} className="text-sm text-ink-muted">
-                      <span className="font-medium text-ink">[{citation.marker}]</span>{' '}
-                      {citation.label}
+                      <span className="font-medium text-ink">[{citation.marker}]</span> {citation.label}
                       {citation.inferred ? (
                         <span className="ml-1.5 text-xs text-ink-subtle">(not cited directly)</span>
                       ) : null}
@@ -570,7 +728,11 @@ function Versions({ versions, rollback }) {
                 <div className="min-w-0">
                   <p className="text-sm text-ink">
                     v{version.version}
-                    {version.isLive ? <Badge tone="success" className="ml-2">Live</Badge> : null}
+                    {version.isLive ? (
+                      <Badge tone="success" className="ml-2">
+                        Live
+                      </Badge>
+                    ) : null}
                   </p>
                   <p className="truncate text-xs text-ink-muted">
                     {version.personaName} ·{' '}

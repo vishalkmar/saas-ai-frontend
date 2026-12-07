@@ -76,9 +76,7 @@ export function TenantOverview() {
     <div className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-6">
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold text-ink">
-            {workspace?.name ?? 'Your workspace'}
-          </h1>
+          <h1 className="text-2xl font-semibold text-ink">{workspace?.name ?? 'Your workspace'}</h1>
           <p className="mt-1 flex items-center gap-2 text-sm text-ink-muted">
             {data.plan ? (
               <>
@@ -170,9 +168,7 @@ export function TenantOverview() {
                 {data.quotaUsage.map((q) => (
                   <li key={q.key}>
                     <div className="mb-1 flex items-baseline justify-between gap-3 text-sm">
-                      <span className="text-ink">
-                        {QUOTA_LABEL[q.key] ?? q.key}
-                      </span>
+                      <span className="text-ink">{QUOTA_LABEL[q.key] ?? q.key}</span>
                       <span className="tabular-nums text-ink-muted">
                         {q.unlimited ? (
                           <>

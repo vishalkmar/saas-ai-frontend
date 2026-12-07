@@ -16,7 +16,9 @@ import { Link } from 'react-router-dom';
  * @param {{to: string, label: string}} [props.back]       for detail pages
  * @param {import('react').ReactNode} [props.meta]          badges or status beside the title
  */
-export function PageHeader({ title, description, actions, back, meta, className = '' }) {
+export function PageHeader({ title, description, actions, back, meta, className = '', level = 1 }) {
+  // `level={2}` when the page is a tab inside another page that owns the h1.
+  const Heading = level === 2 ? 'h2' : 'h1';
   return (
     <header className={`mb-6 ${className}`}>
       {back ? (
@@ -32,7 +34,9 @@ export function PageHeader({ title, description, actions, back, meta, className 
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-2xl font-semibold text-ink">{title}</h1>
+            <Heading className={`${level === 2 ? 'text-xl' : 'text-2xl'} font-semibold text-ink`}>
+              {title}
+            </Heading>
             {meta}
           </div>
           {description ? <p className="mt-1 max-w-2xl text-sm text-ink-muted">{description}</p> : null}

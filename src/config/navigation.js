@@ -29,6 +29,7 @@ import {
   FileSignature,
   FileText,
   Gauge,
+  Inbox,
   KeyRound,
   LayoutDashboard,
   LifeBuoy,
@@ -41,6 +42,7 @@ import {
   Tags,
   UserCog,
   Users,
+  Workflow,
 } from 'lucide-react';
 
 export const adminNav = [
@@ -92,11 +94,18 @@ export const tenantNav = [
     items: [{ to: '/app', label: 'Dashboard', icon: LayoutDashboard, phase: 12, end: true }],
   },
   {
+    // Phase 38 — talking to customers on the connected channels.
+    section: 'Engage',
+    items: [
+      { to: '/app/inbox', label: 'Inbox', icon: Inbox, phase: 39 },
+      { to: '/app/bots', label: 'Bots', icon: Workflow, phase: 38 },
+    ],
+  },
+  {
     section: 'Train',
     items: [
       { to: '/app/training', label: 'Training Studio', icon: Bot, phase: 13 },
       { to: '/app/knowledge', label: 'Data Sources', icon: Database, phase: 13 },
-      { to: '/app/persona', label: 'Persona', icon: FileText, phase: 19 },
     ],
   },
   {

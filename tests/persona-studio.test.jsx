@@ -387,3 +387,37 @@ describe('accessibility (Phase 34)', () => {
     expect(await a11yViolations(container)).toEqual([]);
   });
 });
+
+describe('the System Prompt layers (2026-11-18)', () => {
+  it('shows what the agent knows and the core rules it always follows', async () => {
+    const { MemoryRouter } = await import('react-router-dom');
+    state.workspace = {
+      ...state.workspace,
+      knowledge: {
+        documents: { ready: 4, processing: 1, failed: 0, chunks: 120 },
+        trainedAnswers: { published: 12, drafts: 3 },
+        liveApis: { enabled: 1, total: 2 },
+        databaseConnected: false,
+      },
+      coreRules: [{ title: 'Only from what you gave it', text: 'Never from general knowledge.' }],
+    };
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={client}>
+        <MemoryRouter>
+          <PersonaStudio />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    expect(await screen.findByRole('heading', { name: 'System Prompt' })).toBeInTheDocument();
+    const layers = screen.getByRole('list', { name: 'How an answer is built' });
+    expect(within(layers).getByText('Live version 1')).toBeInTheDocument();
+    expect(within(layers).getByText('4 documents · 12 trained answers · 1 live API')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Trained answers' })).toHaveAttribute('href', '/app/training?tab=answers');
+    expect(screen.getByText('3 drafts to review')).toBeInTheDocument();
+    expect(screen.getByText('1 processing')).toBeInTheDocument();
+    expect(screen.getByText('Only from what you gave it.')).toBeInTheDocument();
+    expect(await a11yViolations(document.body)).toEqual([]);
+  });
+});

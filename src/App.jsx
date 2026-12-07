@@ -103,15 +103,16 @@ const ApiKeysPage = lazy(() =>
 const Playground = lazy(() =>
   import('@/pages/tenant/Playground.jsx').then((m) => ({ default: m.Playground })),
 );
-const PersonaStudio = lazy(() =>
-  import('@/pages/tenant/PersonaStudio.jsx').then((m) => ({ default: m.PersonaStudio })),
-);
 const TrainingStudio = lazy(() =>
   import('@/pages/tenant/TrainingStudio.jsx').then((m) => ({ default: m.TrainingStudio })),
 );
 const KnowledgePage = lazy(() =>
   import('@/pages/tenant/KnowledgePage.jsx').then((m) => ({ default: m.KnowledgePage })),
 );
+const InboxPage = lazy(() => import('@/pages/tenant/InboxPage.jsx').then((m) => ({ default: m.InboxPage })));
+const BotsPage = lazy(() => import('@/pages/tenant/BotsPage.jsx').then((m) => ({ default: m.BotsPage })));
+// The editor carries the canvas library; split from the list so the list stays light.
+const BotEditor = lazy(() => import('@/pages/tenant/BotEditor.jsx').then((m) => ({ default: m.BotEditor })));
 const InvoicesPage = lazy(() =>
   import('@/pages/tenant/InvoicesPage.jsx').then((m) => ({ default: m.InvoicesPage })),
 );
@@ -248,7 +249,10 @@ export function App() {
             <Route path="notifications" element={<NotificationsPage />} />
             <Route path="training" element={<TrainingStudio />} />
             <Route path="knowledge" element={<KnowledgePage />} />
-            <Route path="persona" element={<PersonaStudio />} />
+            {/* Tabs of Training Studio since 2026-11-18; old links still land there. */}
+            <Route path="answers" element={<Navigate to="/app/training?tab=answers" replace />} />
+            <Route path="live-apis" element={<Navigate to="/app/training?tab=live-apis" replace />} />
+            <Route path="persona" element={<Navigate to="/app/training?tab=prompt" replace />} />
             <Route path="playground" element={<Playground />} />
             <Route path="integrations" element={<IntegrationsHub />} />
             <Route path="api-keys" element={<ApiKeysPage />} />
@@ -256,15 +260,22 @@ export function App() {
             <Route path="usage" element={<UsagePage />} />
             <Route path="support" element={<SupportPage />} />
             <Route path="support/:id" element={<TicketPage />} />
+            <Route path="inbox" element={<InboxPage />} />
+            <Route path="bots" element={<BotsPage />} />
+            <Route path="bots/:id" element={<BotEditor />} />
             {placeholderRoutes(tenantNav, {
               skip: [
                 '/app',
+                '/app/inbox',
+                '/app/bots',
                 '/app/invoices',
                 '/app/notifications',
                 '/app/settings',
                 '/app/team',
                 '/app/training',
                 '/app/knowledge',
+                '/app/answers',
+                '/app/live-apis',
                 '/app/persona',
                 '/app/playground',
                 '/app/integrations',

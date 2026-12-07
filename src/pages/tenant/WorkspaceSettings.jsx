@@ -223,7 +223,10 @@ function BrandingForm({ workspace, mayEdit }) {
       <CardBody>
         <form onSubmit={handleSubmit} className="space-y-4">
           {failure ? (
-            <p role="alert" className="rounded-lg border border-danger/30 bg-danger-soft p-3 text-sm text-danger">
+            <p
+              role="alert"
+              className="rounded-lg border border-danger/30 bg-danger-soft p-3 text-sm text-danger"
+            >
               {failure}
             </p>
           ) : null}
@@ -241,9 +244,7 @@ function BrandingForm({ workspace, mayEdit }) {
               hint="A square PNG or SVG works best"
             />
             <label className="block">
-              <span className="mb-1 block text-sm font-medium text-ink">
-                Brand colour
-              </span>
+              <span className="mb-1 block text-sm font-medium text-ink">Brand colour</span>
               <div className="flex items-center gap-2">
                 <input
                   type="color"

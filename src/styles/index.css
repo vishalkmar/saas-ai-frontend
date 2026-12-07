@@ -125,6 +125,21 @@
     -webkit-text-size-adjust: 100%;
   }
 
+  /*
+   * Desktop density (2026-11-18). Every size in the app is in rem, so the
+   * root size scales the whole interface at once. The layout is designed for
+   * a 1920px-wide desktop; a laptop at 125–150% Windows scaling reports
+   * ~1280px, where 16px made the dashboard feel zoomed in. The root size now
+   * follows the viewport (16px at 1920px, never below 11px), so every desktop
+   * shows the same composition, only smaller. Phones and tablets keep 16px —
+   * their layouts are built for it.
+   */
+  @media (min-width: 1024px) {
+    html {
+      font-size: clamp(11px, 0.8333vw, 16px);
+    }
+  }
+
   body {
     font-family: var(--font-sans);
     min-height: 100dvh;
@@ -146,4 +161,50 @@
       transition-duration: 0.01ms !important;
     }
   }
+}
+
+/*
+ * Phase 38 — the bot editor canvas (@xyflow/react), dressed in the tokens so
+ * it follows the light/dark toggle like every other screen.
+ */
+.bot-canvas .react-flow {
+  --xy-background-color: var(--color-surface-sunken);
+  --xy-edge-stroke-default: var(--color-brand-500);
+  --xy-edge-stroke-selected-default: var(--color-brand-700);
+  --xy-connectionline-stroke-default: var(--color-brand-500);
+  --xy-controls-button-background-color-default: var(--color-surface-raised);
+  --xy-controls-button-background-color-hover-default: var(--color-surface-sunken);
+  --xy-controls-button-color-default: var(--color-ink);
+  --xy-controls-button-border-color-default: var(--color-line);
+  --xy-minimap-background-color-default: var(--color-surface-raised);
+  --xy-node-boxshadow-selected-default: none;
+}
+
+.bot-canvas .react-flow__node {
+  /* The node draws its own card; the library's default frame would double it. */
+  border: 0;
+  padding: 0;
+  background: transparent;
+}
+
+/* The generous edge hit area reveals a midpoint disconnect control. */
+.bot-canvas .bot-edge-remove {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 120ms ease;
+  overflow: visible;
+}
+
+.bot-canvas .react-flow__edge:hover .bot-edge-remove,
+.bot-canvas .react-flow__edge:focus-within .bot-edge-remove,
+.bot-canvas .react-flow__edge.selected .bot-edge-remove {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* Phase 39 — the inbox thread's background: a faint dot grid, from the tokens. */
+.chat-wallpaper {
+  background-color: var(--color-surface-sunken);
+  background-image: radial-gradient(var(--color-line) 1px, transparent 1px);
+  background-size: 16px 16px;
 }

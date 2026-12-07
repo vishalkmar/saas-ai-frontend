@@ -24,7 +24,7 @@ const STEPS = {
     title: 'Give it a name and a voice',
     description:
       'Publish a persona: how it introduces itself, its tone, and what it says when it does not know.',
-    to: '/app/persona',
+    to: '/app/training?tab=prompt',
     cta: 'Write the persona',
   },
   test: {

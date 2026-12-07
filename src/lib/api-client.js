@@ -138,7 +138,10 @@ export async function apiRequest(path, options = {}) {
   }
 }
 
-async function performRequest(path, { method = 'GET', body, query, signal, headers = {}, raw = false } = {}) {
+async function performRequest(
+  path,
+  { method = 'GET', body, query, signal, headers = {}, raw = false, binary = false } = {},
+) {
   const url = new URL(`${BASE_URL}${path}`, window.location.origin);
 
   for (const [key, value] of Object.entries(query ?? {})) {
@@ -159,7 +162,7 @@ async function performRequest(path, { method = 'GET', body, query, signal, heade
         ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
         ...headers,
       },
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: body === undefined ? undefined : binary ? body : JSON.stringify(body),
     });
   } catch (cause) {
     // fetch only rejects on a transport failure — DNS, offline, CORS, abort.

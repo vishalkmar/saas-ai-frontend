@@ -24,6 +24,9 @@ const SIZES = { sm: 'max-w-md', md: 'max-w-lg', lg: 'max-w-2xl' };
  * @param {import('react').ReactNode} [props.footer]   the buttons, right-aligned
  * @param {'sm'|'md'|'lg'} [props.size]
  * @param {boolean} [props.dismissible]  false while something is saving
+ * @param {'dimmed'|'transparent'} [props.backdrop]  visual treatment behind the panel
+ * @param {'center'|'right'} [props.side]  'right' is a full-height side panel (Phase 38), for
+ *   a form that sits beside the list it adds to
  */
 export function Dialog({
   open,
@@ -33,6 +36,9 @@ export function Dialog({
   footer,
   size = 'md',
   dismissible = true,
+  side = 'center',
+  scrollBody = false,
+  backdrop = 'dimmed',
   children,
 }) {
   const id = useId();
@@ -82,9 +88,13 @@ export function Dialog({
   };
 
   return createPortal(
-    <div className="fixed inset-0 z-50 flex items-end justify-center p-4 sm:items-center">
+    <div
+      className={`fixed inset-0 z-50 flex ${
+        side === 'right' ? 'items-stretch justify-end sm:p-3' : 'items-end justify-center p-4 sm:items-center'
+      }`}
+    >
       <div
-        className="absolute inset-0 bg-surface-inverse/40 backdrop-blur-sm"
+        className={`absolute inset-0 ${backdrop === 'transparent' ? 'bg-transparent' : 'bg-surface-inverse/40 backdrop-blur-sm'}`}
         aria-hidden="true"
         onClick={dismissible ? onClose : undefined}
       />
@@ -96,9 +106,15 @@ export function Dialog({
         aria-describedby={description ? `${id}-description` : undefined}
         tabIndex={-1}
         onKeyDown={onKeyDown}
-        className={`relative w-full ${SIZES[size] ?? SIZES.md} max-h-[90dvh] overflow-y-auto rounded-card border border-line bg-surface-raised shadow-xl focus:outline-none`}
+        className={`relative w-full ${SIZES[size] ?? SIZES.md} overflow-y-auto border border-line bg-surface-raised shadow-xl focus:outline-none ${
+          side === 'right'
+            ? 'flex max-h-dvh flex-col sm:rounded-card'
+            : scrollBody
+              ? 'flex max-h-[90dvh] flex-col rounded-card'
+              : 'max-h-[90dvh] rounded-card'
+        }`}
       >
-        <div className="flex items-start justify-between gap-4 px-5 pt-5">
+        <div className="flex shrink-0 items-start justify-between gap-4 px-5 pt-5">
           <div>
             <h2 id={`${id}-title`} className="text-base font-semibold text-ink">
               {title}
@@ -121,10 +137,20 @@ export function Dialog({
           ) : null}
         </div>
 
-        {children ? <div className="px-5 pt-4 text-sm text-ink">{children}</div> : null}
+        {children ? (
+          <div
+            className={`px-5 pt-4 text-sm text-ink ${side === 'right' || scrollBody ? 'min-h-0 flex-1 overflow-y-auto pb-4' : ''}`}
+          >
+            {children}
+          </div>
+        ) : null}
 
         {footer ? (
-          <div className="mt-5 flex flex-col-reverse gap-2 border-t border-line px-5 py-4 sm:flex-row sm:justify-end">
+          <div
+            className={`flex shrink-0 flex-col-reverse gap-2 border-t border-line px-5 py-4 sm:flex-row sm:justify-end ${
+              side === 'right' ? 'bg-surface-sunken' : 'mt-5'
+            }`}
+          >
             {footer}
           </div>
         ) : (

@@ -49,7 +49,7 @@ describe('the setup checklist', () => {
     expect(steps[1]).toHaveAttribute('aria-current', 'step');
     expect(within(steps[1]).getByRole('link', { name: 'Write the persona' })).toHaveAttribute(
       'href',
-      '/app/persona',
+      '/app/training?tab=prompt',
     );
 
     expect(within(steps[3]).getByRole('link', { name: 'Choose a channel' })).toHaveAttribute(

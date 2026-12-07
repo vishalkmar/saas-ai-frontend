@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { a11yViolations } from './a11y.js';
 
@@ -18,13 +19,52 @@ import { a11yViolations } from './a11y.js';
  */
 
 const calls = vi.hoisted(() => ({ connected: [], checked: [], disconnected: [], tested: [] }));
-const state = vi.hoisted(() => ({ integrations: [], whatsapp: {}, connectError: null, testError: null }));
+const state = vi.hoisted(() => ({
+  integrations: [],
+  whatsapp: {},
+  connectError: null,
+  testError: null,
+  features: { whatsapp: true, email_channel: true, custom_database: true, api_access: true },
+  webhooks: [],
+  created: [],
+}));
 
 vi.mock('@/lib/api/tenant.js', () => ({
   useTenantOverview: () => ({
     isLoading: false,
     isError: false,
     data: { agents: { list: [{ id: 'agent-1', name: 'Support', isDefault: true }] } },
+  }),
+  // The plan, for which tiles are locked (Phase 37 hub).
+  useWorkspace: () => ({
+    isPending: false,
+    data: { plan: { features: state.features, quotas: {} }, usage: {} },
+  }),
+}));
+
+vi.mock('@/lib/api/webhooks.js', () => ({
+  useWebhookEndpoints: () => ({ isLoading: false, error: null, data: state.webhooks, refetch: () => {} }),
+  useWebhookEvents: () => ({
+    isLoading: false,
+    data: ['agent.training_completed', 'billing.payment_succeeded', 'conversation.started'],
+  }),
+  useCreateWebhook: () => ({
+    mutateAsync: async (body) => {
+      state.created.push(body);
+      return { data: { id: 'wh-1', ...body, secret: 'whsec_shown_once_123' } };
+    },
+    isPending: false,
+    isError: false,
+  }),
+  useUpdateWebhook: () => ({ mutateAsync: async () => ({}), isPending: false }),
+  useDeleteWebhook: () => ({ mutateAsync: async () => null, isPending: false }),
+  useRotateWebhookSecret: () => ({
+    mutateAsync: async () => ({ data: { secret: 'whsec_rotated' } }),
+    isPending: false,
+  }),
+  useTestWebhook: () => ({
+    mutateAsync: async () => ({ data: { ok: true, responseStatus: 200 } }),
+    isPending: false,
   }),
 }));
 
@@ -85,6 +125,7 @@ vi.mock('@/lib/api/integrations.js', () => ({
 }));
 
 const { IntegrationsHub } = await import('@/pages/tenant/IntegrationsHub.jsx');
+const { FeedbackProvider } = await import('@/components/ui/feedback.jsx');
 
 const CONNECTED = {
   id: 'int-1',
@@ -96,12 +137,20 @@ const CONNECTED = {
   lastError: null,
 };
 
-function renderHub() {
+/**
+ * The hub is a grid; each integration's form opens in a side panel, chosen by
+ * `?connect=`. The WhatsApp tests below open its panel directly.
+ */
+function renderHub(at = '/app/integrations?connect=whatsapp') {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 
   return render(
     <QueryClientProvider client={client}>
-      <IntegrationsHub />
+      <MemoryRouter initialEntries={[at]}>
+        <FeedbackProvider>
+          <IntegrationsHub />
+        </FeedbackProvider>
+      </MemoryRouter>
     </QueryClientProvider>,
   );
 }
@@ -121,9 +170,16 @@ beforeEach(() => {
   calls.tested.length = 0;
 
   state.integrations = [];
-  state.whatsapp = { connected: false, reason: 'WhatsApp is not connected.', webhookUrl: 'https://api.example.com/v1/webhooks/whatsapp' };
+  state.whatsapp = {
+    connected: false,
+    reason: 'WhatsApp is not connected.',
+    webhookUrl: 'https://api.example.com/v1/webhooks/whatsapp',
+  };
   state.connectError = null;
   state.testError = null;
+  state.features = { whatsapp: true, email_channel: true, custom_database: true, api_access: true };
+  state.webhooks = [];
+  state.created = [];
 });
 
 // =============================================================================
@@ -205,7 +261,7 @@ describe('once it is connected', () => {
   it('shows what Meta says about the number', async () => {
     renderHub();
 
-    expect(await screen.findByText('Connected')).toBeInTheDocument();
+    expect(within(await whatsappCard()).getByText('Connected')).toBeInTheDocument();
     expect(screen.getByText('+44 161 496 0000')).toBeInTheDocument();
     expect(screen.getByText('Northwind Tools')).toBeInTheDocument();
     expect(screen.getByText('Good')).toBeInTheDocument();
@@ -223,7 +279,7 @@ describe('once it is connected', () => {
   it('never shows a stored secret back', async () => {
     renderHub();
 
-    await screen.findByText('Connected');
+    within(await whatsappCard()).getByText('Connected');
 
     // Empty inputs, with a placeholder that explains why.
     expect(screen.getByLabelText(/access token/i)).toHaveValue('');
@@ -274,7 +330,7 @@ describe('once it is connected', () => {
 
     renderHub();
 
-    expect(await screen.findByText('Needs attention')).toBeInTheDocument();
+    expect(within(await whatsappCard()).getByText('Needs attention')).toBeInTheDocument();
     // Meta's own words tell a customer exactly what to do.
     expect(screen.getByText(/Session has expired/)).toBeInTheDocument();
   });
@@ -283,7 +339,11 @@ describe('once it is connected', () => {
 describe('the test send', () => {
   beforeEach(() => {
     state.integrations = [CONNECTED];
-    state.whatsapp = { connected: true, status: 'CONNECTED', webhookUrl: 'https://api.example.com/v1/webhooks/whatsapp' };
+    state.whatsapp = {
+      connected: true,
+      status: 'CONNECTED',
+      webhookUrl: 'https://api.example.com/v1/webhooks/whatsapp',
+    };
   });
 
   it('explains the 24-hour rule before anybody hits it', async () => {
@@ -293,9 +353,7 @@ describe('the test send', () => {
      * Somebody testing a fresh connection meets this on their first attempt.
      * Explaining it afterwards, however clearly, arrives after the confusion.
      */
-    expect(
-      await screen.findByText(/does not let a business message somebody first/i),
-    ).toBeInTheDocument();
+    expect(await screen.findByText(/does not let a business message somebody first/i)).toBeInTheDocument();
   });
 
   it('sends to the number that was typed', async () => {
@@ -325,25 +383,160 @@ describe('the test send', () => {
 });
 
 describe('every channel', () => {
-  it('is on the page, with nothing left promised for later', async () => {
+  it('has a card that opens its own setup form, with nothing left promised for later', async () => {
     /*
-     * There used to be a "not yet available" list here naming the phase each
-     * channel would arrive in. Phase 25 shipped the last of them, so the list
-     * is gone — a permanently empty "coming soon" card reads as breakage.
+     * Each channel the platform supports is a card in the hub, and each card
+     * opens the real form in a side panel (Phase 37 hub). Integrations not
+     * built yet are listed separately as "Coming soon", never as a form.
      */
-    renderHub();
-
-    for (const name of [/whatsapp business/i, /email channel/i, /database connection/i, /website widget/i]) {
+    const forms = {
+      whatsapp: /whatsapp business/i,
+      email: /email channel/i,
+      database: /database connection/i,
+      widget: /website widget/i,
+    };
+    for (const [key, name] of Object.entries(forms)) {
+      const { unmount } = renderHub(`/app/integrations?connect=${key}`);
       expect(await screen.findByRole('region', { name })).toBeInTheDocument();
+      unmount();
     }
 
+    renderHub('/app/integrations');
     expect(screen.queryByText(/not yet available/i)).not.toBeInTheDocument();
   });
 });
 
-describe('accessibility (Phase 34)', () => {
-  it('has no axe violations as rendered with data', async () => {
-    const { container } = renderHub();
+describe('the hub as a grid of integrations', () => {
+  it('shows every integration as a card with its status, and what is coming as not clickable', async () => {
+    state.integrations = [CONNECTED];
+    const { container } = renderHub('/app/integrations');
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Integrations' })).toBeInTheDocument();
+    const channels = screen.getByRole('region', { name: 'Channels' });
+    const whatsapp = within(channels).getByRole('button', { name: /WhatsApp Business/ });
+    expect(whatsapp).toHaveTextContent('Connected');
+    expect(within(channels).getByRole('button', { name: /Email inbox/ })).toHaveTextContent('Connect');
+    expect(within(channels).getByRole('link', { name: /API & SDKs/ })).toHaveAttribute(
+      'href',
+      '/app/api-keys',
+    );
+
+    const data = screen.getByRole('region', { name: 'Data & automation' });
+    expect(within(data).getByRole('button', { name: /Your database/ })).toBeInTheDocument();
+    expect(within(data).getByRole('button', { name: /Webhooks/ })).toBeInTheDocument();
+
+    const soon = screen.getByRole('region', { name: 'Coming soon' });
+    expect(within(soon).getByText('Shopify')).toBeInTheDocument();
+    expect(within(soon).queryByRole('button')).toBeNull();
+    expect(within(soon).queryByRole('link')).toBeNull();
+
+    expect(await a11yViolations(container)).toEqual([]);
+  });
+
+  it('opens a card into a side panel that says how it works, then the form', async () => {
+    const user = userEvent.setup();
+    renderHub('/app/integrations');
+
+    await user.click(screen.getByRole('button', { name: /Email inbox/ }));
+    const panel = screen.getByRole('dialog', { name: 'Email inbox' });
+    expect(within(panel).getByText('How it works once connected')).toBeInTheDocument();
+    expect(within(panel).getByText(/a person approves each draft/)).toBeInTheDocument();
+    expect(within(panel).getByText(/You will need:/)).toBeInTheDocument();
+
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('marks what the plan does not include, and explains instead of offering a form', async () => {
+    const user = userEvent.setup();
+    state.features = { ...state.features, custom_database: false };
+    renderHub('/app/integrations');
+
+    const tile = screen.getByRole('button', { name: /Your database/ });
+    expect(tile).toHaveTextContent('Upgrade');
+    await user.click(tile);
+    const panel = screen.getByRole('dialog', { name: 'Your database' });
+    expect(within(panel).getByText('How it works once connected')).toBeInTheDocument();
+    expect(within(panel).getByText(/not in your plan/)).toBeInTheDocument();
+  });
+
+  it('adds a webhook endpoint and shows its signing secret once', async () => {
+    const user = userEvent.setup();
+    renderHub('/app/integrations?connect=webhooks');
+    const panel = screen.getByRole('dialog', { name: 'Webhooks' });
+
+    await user.click(within(panel).getByRole('button', { name: 'Add endpoint' }));
+    const url = within(panel).getByLabelText('Endpoint URL');
+    await user.clear(url);
+    await user.type(url, 'https://hooks.example.com/agent');
+    await user.click(within(panel).getByRole('checkbox', { name: 'payment succeeded' }));
+    await user.click(within(panel).getByRole('button', { name: 'Add endpoint' }));
+
+    expect(state.created).toEqual([
+      { url: 'https://hooks.example.com/agent', events: ['billing.payment_succeeded'] },
+    ]);
+    expect(within(panel).getByText('whsec_shown_once_123')).toBeInTheDocument();
+    expect(within(panel).getByText(/not shown again/)).toBeInTheDocument();
+  });
+});
+
+describe('Telegram', () => {
+  it('connects with just the bot token, after saying where to get one', async () => {
+    const user = userEvent.setup();
+    renderHub('/app/integrations?connect=telegram');
+    const card = await screen.findByRole('region', { name: 'Telegram' });
+
+    expect(within(card).getByRole('link', { name: '@BotFather' })).toHaveAttribute(
+      'href',
+      'https://t.me/BotFather',
+    );
+    expect(within(card).getByRole('button', { name: 'Connect' })).toBeDisabled();
+
+    await user.type(
+      within(card).getByLabelText('Bot token'),
+      '7012345678:AAHk3jQ9xZ_vLpR2mN8sT4uW6yB1cD5eF7g',
+    );
+    await user.click(within(card).getByRole('button', { name: 'Connect' }));
+
+    expect(calls.connected).toEqual([
+      {
+        type: 'TELEGRAM',
+        agentId: 'agent-1',
+        credentials: { botToken: '7012345678:AAHk3jQ9xZ_vLpR2mN8sT4uW6yB1cD5eF7g' },
+      },
+    ]);
+  });
+
+  it('once connected, links to the bot and says how messages arrive', async () => {
+    state.integrations = [
+      {
+        id: 'int-tg',
+        type: 'TELEGRAM',
+        status: 'CONNECTED',
+        agent: { id: 'agent-1', name: 'Support' },
+        credentials: { botId: '7012345678', botToken: '••••••••' },
+        config: {
+          botUsername: 'acme_help_bot',
+          botName: 'Acme Help',
+          mode: 'polling',
+          link: 'https://t.me/acme_help_bot',
+        },
+        lastError: null,
+      },
+    ];
+    const { container } = renderHub('/app/integrations?connect=telegram');
+    const card = await screen.findByRole('region', { name: 'Telegram' });
+
+    expect(within(card).getByRole('link', { name: '@acme_help_bot' })).toHaveAttribute(
+      'href',
+      'https://t.me/acme_help_bot',
+    );
+    expect(within(card).getByText(/fetches new messages every few seconds/)).toBeInTheDocument();
+    expect(within(card).getByRole('link', { name: /Open in Telegram/ })).toHaveAttribute(
+      'href',
+      'https://t.me/acme_help_bot',
+    );
+    expect(within(card).queryByDisplayValue(/AAHk/)).toBeNull();
     expect(await a11yViolations(container)).toEqual([]);
   });
 });

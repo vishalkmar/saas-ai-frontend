@@ -70,6 +70,18 @@ describe('api-client: successful requests', () => {
 });
 
 describe('api-client: error decoding', () => {
+  it('sends binary uploads unchanged while retaining authentication', async () => {
+    const fetchSpy = mockFetch(jsonResponse({ data: { mediaKey: 'asset' } }));
+    setAccessToken('upload-token');
+    const file = new Blob(['file bytes'], { type: 'image/png' });
+    await api.post('/bots/media', file, {
+      binary: true,
+      headers: { 'Content-Type': 'application/octet-stream' },
+    });
+    expect(fetchSpy.mock.calls[0][1].body).toBe(file);
+    expect(fetchSpy.mock.calls[0][1].headers.Authorization).toBe('Bearer upload-token');
+    expect(fetchSpy.mock.calls[0][1].headers['Content-Type']).toBe('application/octet-stream');
+  });
   it('turns the API error envelope into an ApiError with its code intact', async () => {
     mockFetch(
       jsonResponse(

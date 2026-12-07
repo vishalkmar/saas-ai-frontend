@@ -83,7 +83,11 @@ export function Playground() {
             </label>
           ) : null}
 
-          <div role="tablist" aria-label="Playground mode" className="flex rounded-lg border border-line-strong p-0.5">
+          <div
+            role="tablist"
+            aria-label="Playground mode"
+            className="flex rounded-lg border border-line-strong p-0.5"
+          >
             <ModeTab current={mode} value="chat" onSelect={setMode} icon={MessageSquare}>
               Chat
             </ModeTab>
@@ -190,9 +194,7 @@ function Conversation({ agentId, mode }) {
       /** Change the assistant turn currently being streamed. */
       const patchLast = (patch) =>
         setTurns((current) =>
-          current.map((turn, index) =>
-            index === current.length - 1 ? { ...turn, ...patch(turn) } : turn,
-          ),
+          current.map((turn, index) => (index === current.length - 1 ? { ...turn, ...patch(turn) } : turn)),
         );
 
       try {
@@ -319,8 +321,8 @@ function Conversation({ agentId, mode }) {
           {mode === 'call' && callState === 'idle' ? (
             <div className="flex flex-1 flex-col items-center justify-center gap-4">
               <p className="max-w-sm text-center text-sm text-ink-muted">
-                A simulated call. The agent answers out loud and you reply by speaking or typing —
-                the same engine, with a call’s rhythm.
+                A simulated call. The agent answers out loud and you reply by speaking or typing — the same
+                engine, with a call’s rhythm.
               </p>
               <Button onClick={() => setCallState('connected')}>
                 <PhoneCall className="mr-1.5 h-4 w-4" aria-hidden="true" />
@@ -340,8 +342,7 @@ function Conversation({ agentId, mode }) {
                       key={index}
                       turn={turn}
                       onRate={(verdict) =>
-                        turn.messageId &&
-                        feedback.mutate({ messageId: turn.messageId, feedback: verdict })
+                        turn.messageId && feedback.mutate({ messageId: turn.messageId, feedback: verdict })
                       }
                     />
                   ))
@@ -498,9 +499,7 @@ function Composer({ mode, draft, setDraft, busy, speech, onSend, onStop, onHangU
             onSend(draft);
           }
         }}
-        placeholder={
-          mode === 'call' && speech.supported ? 'Speak, or type your reply' : 'Ask a question'
-        }
+        placeholder={mode === 'call' && speech.supported ? 'Speak, or type your reply' : 'Ask a question'}
         maxLength={4000}
         disabled={busy}
         className="flex-1 rounded-lg border border-line-strong bg-surface-raised px-3 py-2 text-sm text-ink placeholder:text-ink-subtle focus:outline-none focus:ring-2 focus:ring-brand-500/40 disabled:opacity-60"
@@ -536,9 +535,7 @@ function Inspector({ turn }) {
     <Card>
       <CardHeader
         title="What it did"
-        action={
-          turn.latencyMs ? <Badge tone="neutral">{turn.latencyMs} ms</Badge> : null
-        }
+        action={turn.latencyMs ? <Badge tone="neutral">{turn.latencyMs} ms</Badge> : null}
       />
       <CardBody>
         <ol className="space-y-1.5 border-l border-line pl-3">
@@ -606,9 +603,7 @@ function useSpeech() {
   const recognitionRef = useRef(null);
 
   const Recognition =
-    typeof window !== 'undefined'
-      ? window.SpeechRecognition ?? window.webkitSpeechRecognition
-      : undefined;
+    typeof window !== 'undefined' ? (window.SpeechRecognition ?? window.webkitSpeechRecognition) : undefined;
 
   const canSpeak = typeof window !== 'undefined' && 'speechSynthesis' in window;
   const supported = Boolean(Recognition) && canSpeak;
