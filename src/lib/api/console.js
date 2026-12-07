@@ -14,6 +14,11 @@ const keys = {
   audit: (filters) => ['console', 'audit', filters],
   system: ['console', 'system'],
   jobs: ['console', 'jobs'],
+  roles: ['console', 'roles'],
+  role: (id) => ['console', 'roles', id],
+  catalogue: ['console', 'roles', 'catalogue'],
+  staffSessions: (id) => ['console', 'staff', id, 'sessions'],
+  staffMember: (id) => ['console', 'staff', id],
 };
 
 export const ROLE_OPTIONS = [
@@ -44,7 +49,8 @@ export function useStaff() {
 export function useInviteStaff() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (body) => api.post('/admin/console/staff', body),
+    // With `setup: 'password'` the answer carries `temporaryPassword`, once.
+    mutationFn: (body) => api.post('/admin/console/staff', body).then((payload) => payload.data),
     onSuccess: () => client.invalidateQueries({ queryKey: keys.staff }),
   });
 }
@@ -59,6 +65,64 @@ export function useUpdateStaff() {
 
 export function useResendStaffInvite() {
   return useMutation({ mutationFn: (id) => api.post(`/admin/console/staff/${id}/resend-invite`, {}) });
+}
+
+/** One person with `roles` and `access` (every permission and the roles granting it). Phase 40.4. */
+export function useStaffMember(id) {
+  return useQuery({
+    queryKey: keys.staffMember(id),
+    queryFn: ({ signal }) => api.get(`/admin/console/staff/${id}`, { signal }),
+    select: (payload) => payload.data,
+    enabled: Boolean(id),
+  });
+}
+
+/** Turn off somebody's two-step sign-in (lost phone). Phase 40.4. */
+export function useResetStaffTwoFactor() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (id) => api.post(`/admin/console/staff/${id}/2fa/reset`, {}),
+    onSuccess: () => client.invalidateQueries({ queryKey: keys.staff }),
+  });
+}
+
+// --- credentials and sessions (Phase 40.3) ------------------------------------
+
+/** `{ temporaryPassword }`, shown once. */
+export function useResetStaffPassword() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (id) =>
+      api.post(`/admin/console/staff/${id}/reset-password`, {}).then((payload) => payload.data),
+    onSuccess: () => client.invalidateQueries({ queryKey: keys.staff }),
+  });
+}
+
+export function useUnlockStaff() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (id) => api.post(`/admin/console/staff/${id}/unlock`, {}),
+    onSuccess: () => client.invalidateQueries({ queryKey: keys.staff }),
+  });
+}
+
+export function useStaffSessions(id) {
+  return useQuery({
+    queryKey: keys.staffSessions(id),
+    queryFn: ({ signal }) => api.get(`/admin/console/staff/${id}/sessions`, { signal }),
+    select: (payload) => payload.data,
+    enabled: Boolean(id),
+  });
+}
+
+/** `{ id, sessionId? }` — without a session id, every session ends. */
+export function useRevokeStaffSessions() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, sessionId }) =>
+      api.delete(`/admin/console/staff/${id}/sessions${sessionId ? `/${sessionId}` : ''}`),
+    onSuccess: (_, { id }) => client.invalidateQueries({ queryKey: keys.staffSessions(id) }),
+  });
 }
 
 /** Paged by cursor: each page's `nextBefore` fetches the next. */
@@ -115,4 +179,60 @@ export function useAdminToday() {
     select: (payload) => payload.data,
     refetchInterval: 60_000,
   });
+}
+
+// --- roles (Phase 40.2) ------------------------------------------------------
+
+export function useAdminRoles({ enabled = true } = {}) {
+  return useQuery({
+    queryKey: keys.roles,
+    queryFn: ({ signal }) => api.get('/admin/console/roles', { signal }),
+    select: (payload) => payload.data,
+    enabled,
+  });
+}
+
+export function useAdminRole(id) {
+  return useQuery({
+    queryKey: keys.role(id),
+    queryFn: ({ signal }) => api.get(`/admin/console/roles/${id}`, { signal }),
+    select: (payload) => payload.data,
+    enabled: Boolean(id),
+  });
+}
+
+/** Every permission there is, grouped by screen. Never changes while the console is open. */
+export function useRoleCatalogue() {
+  return useQuery({
+    queryKey: keys.catalogue,
+    queryFn: ({ signal }) => api.get('/admin/console/roles/catalogue', { signal }),
+    select: (payload) => payload.data,
+    staleTime: Infinity,
+  });
+}
+
+function useRoleMutation(mutationFn) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn,
+    onSuccess: () =>
+      Promise.all([
+        client.invalidateQueries({ queryKey: keys.roles }),
+        client.invalidateQueries({ queryKey: keys.staff }),
+      ]),
+  });
+}
+
+export function useCreateRole() {
+  return useRoleMutation((body) => api.post('/admin/console/roles', body).then((payload) => payload.data));
+}
+
+export function useUpdateRole() {
+  return useRoleMutation(({ id, ...patch }) =>
+    api.patch(`/admin/console/roles/${id}`, patch).then((payload) => payload.data),
+  );
+}
+
+export function useDeleteRole() {
+  return useRoleMutation((id) => api.delete(`/admin/console/roles/${id}`));
 }

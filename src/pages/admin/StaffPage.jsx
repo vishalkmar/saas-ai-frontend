@@ -1,5 +1,6 @@
-import { Lock, UserPlus } from 'lucide-react';
+import { Check, Copy, KeyRound, Lock, UserPlus } from 'lucide-react';
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 
 import { Badge } from '@/components/ui/Badge.jsx';
 import { Button } from '@/components/ui/Button.jsx';
@@ -10,21 +11,38 @@ import { useConfirm, useToast } from '@/components/ui/feedback.jsx';
 import { Field, FormError } from '@/components/ui/Field.jsx';
 import { PageHeader } from '@/components/ui/PageHeader.jsx';
 import { Select } from '@/components/ui/Select.jsx';
-import { EmptyState } from '@/components/ui/states.jsx';
+import { EmptyState, ErrorState, LoadingState } from '@/components/ui/states.jsx';
 import {
   isForbidden,
-  ROLE_OPTIONS,
   roleLabel,
   useInviteStaff,
   useResendStaffInvite,
+  useResetStaffPassword,
+  useResetStaffTwoFactor,
+  useRevokeStaffSessions,
   useStaff,
+  useStaffSessions,
+  useUnlockStaff,
   useUpdateStaff,
 } from '@/lib/api/console.js';
 import { useAuth } from '@/lib/auth-context.jsx';
 import { formatDateTime } from '@/lib/format.js';
+import { useCan } from '@/lib/permissions.js';
+import { rolesLabel, useRoleChoices } from '@/lib/role-choices.js';
 
 /**
- * Staff & Roles (Phase 36). Super Admin only.
+ * Staff (Phase 36; custom roles since Phase 40.2).
+ *
+ * A member holds one built-in role, or one custom role built on the Roles &
+ * Permissions page. In the role menus a built-in role's value is its enum
+ * (`SALES`); a custom role's is `custom:<id>`.
+ *
+ * Phase 40.3: an account can be made ready at once, with a Login ID and a
+ * temporary password shown once to the person creating it, or by email
+ * invitation as before. "Manage access" on a row resets a password, lifts a
+ * lockout, changes the Login ID, and lists or ends their sessions — each part
+ * shown only with its permission, and only for somebody within your access
+ * (the API checks both).
  *
  * Who works in the console and what each of them may do. Changing a role or
  * disabling somebody signs them out on the spot, so both ask first and say
@@ -33,8 +51,27 @@ import { formatDateTime } from '@/lib/format.js';
  */
 
 const STATUS_TONE = { ACTIVE: 'success', INVITED: 'info', DISABLED: 'neutral', SUSPENDED: 'warning' };
-const EMPTY_FORM = { email: '', firstName: '', lastName: '', role: 'SUPPORT_AGENT' };
+const EMPTY_FORM = {
+  setup: 'password',
+  email: '',
+  firstName: '',
+  lastName: '',
+  loginId: '',
+  role: 'support_agent',
+};
 
+/** `Ravi Shah` → `ravi.shah`: a suggestion until they type their own. */
+const suggestLoginId = (first, last) =>
+  [first, last]
+    .map((part) =>
+      part
+        .toLowerCase()
+        .normalize('NFKD')
+        .replace(/[^a-z0-9]+/g, ''),
+    )
+    .filter(Boolean)
+    .join('.')
+    .slice(0, 40);
 export function SuperAdminOnly({ what }) {
   return (
     <Card>
@@ -47,14 +84,85 @@ export function SuperAdminOnly({ what }) {
   );
 }
 
-function InviteDialog({ open, onClose }) {
+/**
+ * The Login ID and temporary password, once. Nothing stores the password:
+ * close this and the only way to give them one is another reset.
+ */
+export function CredentialsDialog({ credentials, onClose }) {
+  const [copied, setCopied] = useState(false);
+  if (!credentials) return null;
+  const signInUrl = `${window.location.origin}/admin/login`;
+  const text = `Sign in at ${signInUrl}\nLogin ID: ${credentials.login}\nTemporary password: ${credentials.password}\nYou will be asked to choose your own password.`;
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+    } catch {
+      setCopied(false);
+    }
+  };
+
+  return (
+    <Dialog
+      open
+      onClose={onClose}
+      title={credentials.title}
+      description="This password is shown only now. Hand it over privately; they must change it when they first sign in."
+      footer={
+        <>
+          <Button variant="secondary" onClick={copy}>
+            {copied ? (
+              <Check className="size-4" aria-hidden="true" />
+            ) : (
+              <Copy className="size-4" aria-hidden="true" />
+            )}
+            {copied ? 'Copied' : 'Copy sign-in details'}
+          </Button>
+          <Button onClick={onClose}>Done</Button>
+        </>
+      }
+    >
+      <dl className="space-y-3 text-sm">
+        <div>
+          <dt className="text-ink-muted">Sign in at</dt>
+          <dd className="font-mono text-ink">{signInUrl}</dd>
+        </div>
+        <div>
+          <dt className="text-ink-muted">Login ID</dt>
+          <dd className="font-mono text-ink">{credentials.login}</dd>
+        </div>
+        <div>
+          <dt className="text-ink-muted">Temporary password</dt>
+          <dd className="select-all rounded-md bg-surface-sunken px-3 py-2 font-mono text-base tracking-wide text-ink">
+            {credentials.password}
+          </dd>
+        </div>
+      </dl>
+    </Dialog>
+  );
+}
+
+function InviteDialog({ open, onClose, onCreated }) {
   const invite = useInviteStaff();
   const toast = useToast();
+  const choices = useRoleChoices();
   const [form, setForm] = useState(EMPTY_FORM);
-  const set = (key) => (event) => setForm({ ...form, [key]: event.target.value });
+  const [loginIdTouched, setLoginIdTouched] = useState(false);
+  const withPassword = form.setup === 'password';
+
+  const set = (key) => (event) => {
+    const next = { ...form, [key]: event.target.value };
+    if ((key === 'firstName' || key === 'lastName') && !loginIdTouched) {
+      next.loginId = suggestLoginId(next.firstName, next.lastName);
+    }
+    if (key === 'loginId') setLoginIdTouched(true);
+    setForm(next);
+  };
 
   const close = () => {
     setForm(EMPTY_FORM);
+    setLoginIdTouched(false);
     invite.reset?.();
     onClose();
   };
@@ -62,51 +170,342 @@ function InviteDialog({ open, onClose }) {
   const submit = async (event) => {
     event.preventDefault();
     try {
-      await invite.mutateAsync(form);
-      toast.success(`Invited ${form.firstName} ${form.lastName}`, {
-        description: 'They get an email to choose a password. The link lasts seven days.',
+      const { role, loginId, setup, ...person } = form;
+      const created = await invite.mutateAsync({
+        ...person,
+        setup,
+        ...(withPassword || loginId ? { loginId } : {}),
+        // One role to start with; more on their page.
+        roles: [role],
       });
+      if (withPassword) {
+        onCreated({
+          title: `${form.firstName} ${form.lastName} can sign in now`,
+          login: created?.loginId ?? loginId,
+          password: created?.temporaryPassword,
+        });
+      } else {
+        toast.success(`Invited ${form.firstName} ${form.lastName}`, {
+          description: 'They get an email to choose a password. The link lasts seven days.',
+        });
+      }
       close();
     } catch {
       // Shown in the form below.
     }
   };
 
-  const role = ROLE_OPTIONS.find((option) => option.value === form.role);
+  const role = choices.find(form.role);
+  const fieldError = (path) =>
+    Array.isArray(invite.error?.details)
+      ? invite.error.details.find((detail) => detail.path === path)?.message
+      : undefined;
 
   return (
     <Dialog
       open={open}
       onClose={close}
       dismissible={!invite.isPending}
-      title="Invite a member of staff"
-      description="They get an email with a link to choose a password, and can sign in once they have."
+      title="Add a member of staff"
+      description={
+        withPassword
+          ? 'The account is ready at once. You get a temporary password to hand over; they choose their own when they first sign in.'
+          : 'They get an email with a link to choose a password, and can sign in once they have.'
+      }
       footer={
         <>
           <Button variant="secondary" onClick={close} disabled={invite.isPending}>
             Cancel
           </Button>
           <Button type="submit" form="invite-staff" disabled={invite.isPending}>
-            Send invitation
+            {withPassword ? 'Create account' : 'Send invitation'}
           </Button>
         </>
       }
     >
       <form id="invite-staff" onSubmit={submit} className="space-y-4">
         {invite.isError ? <FormError>{invite.error?.message}</FormError> : null}
+        <fieldset>
+          <legend className="text-sm font-medium text-ink">How will they sign in?</legend>
+          <div className="mt-2 grid gap-2 sm:grid-cols-2">
+            {[
+              ['password', 'Login ID + temporary password', 'Ready now; you hand over the password.'],
+              ['invite', 'Email invitation', 'They set a password from a link.'],
+            ].map(([value, label, hint]) => (
+              <label
+                key={value}
+                className={`flex cursor-pointer gap-2 rounded-lg border p-3 text-sm ${
+                  form.setup === value ? 'border-brand-500 bg-brand-50' : 'border-line'
+                }`}
+              >
+                <input
+                  type="radio"
+                  name="setup"
+                  value={value}
+                  checked={form.setup === value}
+                  onChange={set('setup')}
+                  className="mt-0.5"
+                />
+                <span>
+                  <span className="block font-medium text-ink">{label}</span>
+                  <span className="block text-xs text-ink-muted">{hint}</span>
+                </span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="First name" value={form.firstName} onChange={set('firstName')} required />
           <Field label="Last name" value={form.lastName} onChange={set('lastName')} required />
         </div>
-        <Field label="Work email" type="email" value={form.email} onChange={set('email')} required />
+        <Field
+          label="Work email"
+          type="email"
+          value={form.email}
+          onChange={set('email')}
+          required
+          error={fieldError('email')}
+        />
+        <Field
+          label={withPassword ? 'Login ID' : 'Login ID (optional)'}
+          value={form.loginId}
+          onChange={set('loginId')}
+          required={withPassword}
+          autoCapitalize="none"
+          spellCheck={false}
+          hint="What they type to sign in, e.g. ravi.shah. They can also use their email."
+          error={fieldError('loginId')}
+        />
         <Select
           label="Role"
-          hint={role?.description}
+          hint={role ? `${role.description} More roles can be added on their page.` : undefined}
           value={form.role}
           onChange={set('role')}
-          options={ROLE_OPTIONS.map(({ value, label }) => ({ value, label }))}
+          options={choices.options.map(({ value, label }) => ({ value, label }))}
         />
       </form>
+    </Dialog>
+  );
+}
+
+function passwordState(member) {
+  if (member.locked) {
+    return `Locked after too many wrong passwords, until ${formatDateTime(member.lockedUntil)}.`;
+  }
+  if (member.mustChangePassword) {
+    return 'Using a temporary password; they must change it at their next sign-in.';
+  }
+  if (member.passwordChangedAt) return `Last changed ${formatDateTime(member.passwordChangedAt)}.`;
+  return 'Set when the account was created.';
+}
+
+/** Sign-in and sessions for one member of staff (Phase 40.3). */
+export function AccessDialog({ member, onClose, onCredentials }) {
+  const can = useCan();
+  const toast = useToast();
+  const confirm = useConfirm();
+  const update = useUpdateStaff();
+  const reset = useResetStaffPassword();
+  const unlock = useUnlockStaff();
+  const resetTwoFactor = useResetStaffTwoFactor();
+  const revoke = useRevokeStaffSessions();
+  const mayCredentials = can('staff:reset_password');
+  const maySessions = can('staff:sessions');
+  const sessions = useStaffSessions(maySessions ? member?.id : null);
+  const [loginId, setLoginId] = useState(member?.loginId ?? '');
+
+  if (!member) return null;
+  const name = `${member.firstName} ${member.lastName}`;
+  const fail = (error) => toast.error(error.message ?? 'That did not work.');
+
+  const saveLoginId = async (event) => {
+    event.preventDefault();
+    try {
+      await update.mutateAsync({ id: member.id, loginId: loginId.trim() || null });
+      toast.success(
+        loginId.trim()
+          ? `${member.firstName} now signs in as ${loginId.trim().toLowerCase()}`
+          : 'Login ID removed',
+      );
+    } catch (error) {
+      fail(error);
+    }
+  };
+
+  const resetPassword = async () => {
+    const ok = await confirm({
+      title: `Reset ${name}'s password?`,
+      description:
+        'Their current password stops working and they are signed out everywhere. You get a temporary password to hand over; they choose their own when they next sign in.',
+      confirmLabel: 'Reset password',
+      destructive: true,
+    });
+    if (!ok) return;
+    try {
+      const result = await reset.mutateAsync(member.id);
+      onClose();
+      onCredentials({
+        title: `New temporary password for ${name}`,
+        login: member.loginId ?? member.email,
+        password: result.temporaryPassword,
+      });
+    } catch (error) {
+      fail(error);
+    }
+  };
+
+  const turnOffTwoFactor = async () => {
+    const ok = await confirm({
+      title: `Turn off two-step sign-in for ${name}?`,
+      description:
+        'For a lost or replaced phone. They are signed out everywhere and sign in with their password alone, then can set it up again.',
+      confirmLabel: 'Turn it off',
+      destructive: true,
+    });
+    if (!ok) return;
+    try {
+      await resetTwoFactor.mutateAsync(member.id);
+      toast.success(`Two-step sign-in is off for ${member.firstName}`);
+      onClose();
+    } catch (error) {
+      fail(error);
+    }
+  };
+
+  const unlockAccount = async () => {
+    try {
+      await unlock.mutateAsync(member.id);
+      toast.success(`${member.firstName} can sign in again`);
+      onClose();
+    } catch (error) {
+      fail(error);
+    }
+  };
+
+  const endSessions = async (sessionId) => {
+    if (!sessionId) {
+      const ok = await confirm({
+        title: `Sign ${name} out everywhere?`,
+        description: 'Every device they are signed in on is signed out. Their password still works.',
+        confirmLabel: 'Sign out everywhere',
+        destructive: true,
+      });
+      if (!ok) return;
+    }
+    try {
+      await revoke.mutateAsync({ id: member.id, sessionId });
+      toast.success(sessionId ? 'Session ended' : `${member.firstName} is signed out everywhere`);
+    } catch (error) {
+      fail(error);
+    }
+  };
+
+  return (
+    <Dialog
+      open
+      onClose={onClose}
+      size="lg"
+      title={`Sign-in and sessions: ${name}`}
+      description={member.email}
+      footer={<Button onClick={onClose}>Done</Button>}
+    >
+      <div className="space-y-6">
+        {can('staff:update') ? (
+          <form onSubmit={saveLoginId} className="flex items-end gap-2">
+            <Field
+              label="Login ID"
+              value={loginId}
+              onChange={(event) => setLoginId(event.target.value)}
+              autoCapitalize="none"
+              spellCheck={false}
+              hint="Leave empty to sign in with the email only."
+              className="flex-1"
+            />
+            <Button
+              type="submit"
+              variant="secondary"
+              disabled={update.isPending || loginId.trim().toLowerCase() === (member.loginId ?? '')}
+            >
+              Save
+            </Button>
+          </form>
+        ) : null}
+
+        {mayCredentials ? (
+          <section aria-labelledby="password-heading">
+            <h3 id="password-heading" className="text-sm font-semibold text-ink">
+              Password
+            </h3>
+            <p className="mt-1 text-sm text-ink-muted">{passwordState(member)}</p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {member.locked ? (
+                <Button size="sm" variant="secondary" onClick={unlockAccount} disabled={unlock.isPending}>
+                  Unlock sign-in
+                </Button>
+              ) : null}
+              {member.twoFactorEnabled ? (
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  onClick={turnOffTwoFactor}
+                  disabled={resetTwoFactor.isPending}
+                >
+                  Turn off two-step sign-in
+                </Button>
+              ) : null}
+              {member.status === 'ACTIVE' ? (
+                <Button size="sm" variant="secondary" onClick={resetPassword} disabled={reset.isPending}>
+                  <KeyRound className="size-4" aria-hidden="true" />
+                  Reset password
+                </Button>
+              ) : null}
+            </div>
+          </section>
+        ) : null}
+
+        {maySessions ? (
+          <section aria-labelledby="sessions-heading">
+            <div className="flex items-center justify-between gap-2">
+              <h3 id="sessions-heading" className="text-sm font-semibold text-ink">
+                Signed in on
+              </h3>
+              {sessions.data?.length ? (
+                <Button size="sm" variant="ghost" className="text-danger" onClick={() => endSessions()}>
+                  Sign out everywhere
+                </Button>
+              ) : null}
+            </div>
+            {sessions.isLoading ? <LoadingState label="Loading sessions…" /> : null}
+            {sessions.error ? <ErrorState error={sessions.error} onRetry={sessions.refetch} /> : null}
+            {sessions.data?.length === 0 ? (
+              <p className="mt-1 text-sm text-ink-muted">Not signed in anywhere.</p>
+            ) : null}
+            {sessions.data?.length ? (
+              <ul className="mt-2 divide-y divide-line rounded-lg border border-line text-sm">
+                {sessions.data.map((session) => (
+                  <li key={session.id} className="flex items-center justify-between gap-3 px-3 py-2">
+                    <span>
+                      <span className="block text-ink">{session.device}</span>
+                      <span className="block text-xs text-ink-muted">
+                        {session.ipAddress ?? 'Unknown address'} · last active{' '}
+                        {formatDateTime(session.lastUsedAt ?? session.createdAt)}
+                      </span>
+                    </span>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => endSessions(session.id)}
+                      aria-label={`End session on ${session.device}`}
+                    >
+                      End
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </section>
+        ) : null}
+      </div>
     </Dialog>
   );
 }
@@ -118,7 +517,11 @@ export function StaffPage() {
   const resend = useResendStaffInvite();
   const confirm = useConfirm();
   const toast = useToast();
+  const can = useCan();
   const [inviting, setInviting] = useState(false);
+  const [managing, setManaging] = useState(null);
+  const [credentials, setCredentials] = useState(null);
+  const mayManageAccess = can('staff:update') || can('staff:reset_password') || can('staff:sessions');
 
   const act = async (action, done) => {
     try {
@@ -129,20 +532,6 @@ export function StaffPage() {
         description: error.requestId ? `Reference: ${error.requestId}` : undefined,
       });
     }
-  };
-
-  const changeRole = async (member, role) => {
-    if (role === member.role) return;
-    const ok = await confirm({
-      title: `Make ${member.firstName} ${roleLabel(role).toLowerCase()}?`,
-      description: `${ROLE_OPTIONS.find((o) => o.value === role)?.description} They are signed out now and sign in again with the new role.`,
-      confirmLabel: 'Change role',
-    });
-    if (ok)
-      act(
-        () => update.mutateAsync({ id: member.id, role }),
-        `${member.firstName} is now ${roleLabel(role).toLowerCase()}`,
-      );
   };
 
   const setStatus = async (member, status) => {
@@ -157,11 +546,12 @@ export function StaffPage() {
       confirmLabel: disabling ? 'Disable' : 'Re-enable',
       destructive: disabling,
     });
-    if (ok)
+    if (ok) {
       act(
         () => update.mutateAsync({ id: member.id, status }),
         disabling ? `Disabled ${member.firstName}` : `Re-enabled ${member.firstName}`,
       );
+    }
   };
 
   const forbidden = isForbidden(staff.error);
@@ -169,13 +559,26 @@ export function StaffPage() {
   return (
     <div className="mx-auto max-w-6xl p-6">
       <PageHeader
-        title="Staff & Roles"
-        description="Who works in this console and what each of them may do. Changes take effect immediately."
+        title="Staff"
+        description={
+          <>
+            Who works in this console and which role each of them holds. Changes take effect immediately.
+            {can('roles:read') ? (
+              <>
+                {' '}
+                <Link to="/admin/roles" className="text-link hover:underline">
+                  See what each role can do
+                </Link>
+                .
+              </>
+            ) : null}
+          </>
+        }
         actions={
-          forbidden ? null : (
+          forbidden || !can('staff:create') ? null : (
             <Button size="sm" onClick={() => setInviting(true)}>
               <UserPlus className="size-4" aria-hidden="true" />
-              Invite staff
+              Add staff
             </Button>
           )
         }
@@ -202,39 +605,51 @@ export function StaffPage() {
                 render: (member) => (
                   <div>
                     <p className="font-medium text-ink">
-                      {member.firstName} {member.lastName}
+                      <Link to={`/admin/staff/${member.id}`} className="text-link hover:underline">
+                        {member.firstName} {member.lastName}
+                      </Link>
                       {member.id === user?.id ? (
                         <span className="ml-1.5 text-xs text-ink-subtle">(you)</span>
                       ) : null}
                     </p>
-                    <p className="text-xs text-ink-muted">{member.email}</p>
+                    <p className="text-xs text-ink-muted">
+                      {member.email}
+                      {member.loginId ? <span className="ml-1.5 font-mono">· {member.loginId}</span> : null}
+                    </p>
                   </div>
                 ),
               },
               {
                 key: 'role',
-                header: 'Role',
-                sortValue: (member) => member.role,
-                render: (member) =>
-                  member.id === user?.id || member.status === 'DISABLED' ? (
-                    roleLabel(member.role)
-                  ) : (
-                    <Select
-                      label={`Role for ${member.firstName} ${member.lastName}`}
-                      hideLabel
-                      value={member.role}
-                      onChange={(event) => changeRole(member, event.target.value)}
-                      options={ROLE_OPTIONS.map(({ value, label }) => ({ value, label }))}
-                      className="w-44"
-                    />
-                  ),
+                header: 'Roles',
+                sortValue: (member) => rolesLabel(member),
+                render: (member) => (
+                  <span className="flex flex-wrap gap-1">
+                    {(member.roles ?? [{ id: member.role, name: roleLabel(member.role), system: true }]).map(
+                      (role) => (
+                        <Badge key={role.id} tone={role.system ? 'neutral' : 'brand'}>
+                          {role.name}
+                        </Badge>
+                      ),
+                    )}
+                  </span>
+                ),
               },
               {
                 key: 'status',
                 header: 'Status',
                 sortValue: (member) => member.status,
                 render: (member) => (
-                  <Badge tone={STATUS_TONE[member.status] ?? 'neutral'}>{member.status.toLowerCase()}</Badge>
+                  <span className="flex flex-wrap gap-1">
+                    <Badge tone={STATUS_TONE[member.status] ?? 'neutral'}>
+                      {member.status.toLowerCase()}
+                    </Badge>
+                    {member.locked ? <Badge tone="danger">locked</Badge> : null}
+                    {member.mustChangePassword && member.status === 'ACTIVE' ? (
+                      <Badge tone="warning">temporary password</Badge>
+                    ) : null}
+                    {member.twoFactorEnabled ? <Badge tone="success">2-step</Badge> : null}
+                  </span>
                 ),
               },
               {
@@ -250,6 +665,7 @@ export function StaffPage() {
                 render: (member) => {
                   if (member.id === user?.id) return null;
                   if (member.status === 'INVITED') {
+                    if (!can('staff:create')) return null;
                     return (
                       <Button
                         size="sm"
@@ -265,19 +681,35 @@ export function StaffPage() {
                       </Button>
                     );
                   }
-                  return member.status === 'DISABLED' ? (
-                    <Button size="sm" variant="ghost" onClick={() => setStatus(member, 'ACTIVE')}>
-                      Re-enable
-                    </Button>
-                  ) : (
+                  const manage = mayManageAccess ? (
                     <Button
                       size="sm"
                       variant="ghost"
-                      className="text-danger"
-                      onClick={() => setStatus(member, 'DISABLED')}
+                      onClick={() => setManaging(member)}
+                      aria-label={`Manage sign-in for ${member.firstName} ${member.lastName}`}
                     >
-                      Disable
+                      Sign-in
                     </Button>
+                  ) : null;
+                  if (!can('staff:update')) return manage;
+                  return (
+                    <span className="inline-flex gap-1">
+                      {manage}
+                      {member.status === 'DISABLED' ? (
+                        <Button size="sm" variant="ghost" onClick={() => setStatus(member, 'ACTIVE')}>
+                          Re-enable
+                        </Button>
+                      ) : (
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          className="text-danger"
+                          onClick={() => setStatus(member, 'DISABLED')}
+                        >
+                          Disable
+                        </Button>
+                      )}
+                    </span>
                   );
                 },
               },
@@ -286,7 +718,17 @@ export function StaffPage() {
         </Card>
       )}
 
-      <InviteDialog open={inviting} onClose={() => setInviting(false)} />
+      <InviteDialog open={inviting} onClose={() => setInviting(false)} onCreated={setCredentials} />
+      {managing ? (
+        <AccessDialog
+          key={managing.id}
+          // The row as it is now, so a reset or unlock shows at once.
+          member={staff.data?.find((row) => row.id === managing.id) ?? managing}
+          onClose={() => setManaging(null)}
+          onCredentials={setCredentials}
+        />
+      ) : null}
+      <CredentialsDialog credentials={credentials} onClose={() => setCredentials(null)} />
     </div>
   );
 }

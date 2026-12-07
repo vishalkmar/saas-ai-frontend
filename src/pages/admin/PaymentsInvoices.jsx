@@ -8,6 +8,7 @@ import { EmptyState, ErrorState, SkeletonRows } from '@/components/ui/states.jsx
 import { STATUS_TONES } from '@/components/ui/status-tones.js';
 import { downloadInvoicePdf, exportInvoicesCsv, useAdminInvoices } from '@/lib/api/billing.js';
 import { formatDate, formatEnum, money } from '@/lib/format.js';
+import { useCan } from '@/lib/permissions.js';
 
 const STATUSES = ['OPEN', 'PARTIALLY_PAID', 'OVERDUE', 'PAID', 'VOID', 'REFUNDED'];
 const TYPES = ['SUBSCRIPTION', 'SETUP_FEE', 'OVERAGE', 'ONE_OFF', 'CREDIT_NOTE'];
@@ -24,6 +25,7 @@ const TYPES = ['SUBSCRIPTION', 'SETUP_FEE', 'OVERAGE', 'ONE_OFF', 'CREDIT_NOTE']
  * reconciles the wrong period and finds out at year end.
  */
 export function PaymentsInvoices() {
+  const can = useCan();
   const [filters, setFilters] = useState({
     q: '',
     status: '',
@@ -82,10 +84,12 @@ export function PaymentsInvoices() {
             Every invoice across every customer.
           </p>
         </div>
-        <Button variant="secondary" onClick={handleExport} disabled={exporting}>
-          <FileSpreadsheet className="size-4" aria-hidden />
-          {exporting ? 'Building…' : 'Export CSV'}
-        </Button>
+        {can('invoices:export') ? (
+          <Button variant="secondary" onClick={handleExport} disabled={exporting}>
+            <FileSpreadsheet className="size-4" aria-hidden />
+            {exporting ? 'Building…' : 'Export CSV'}
+          </Button>
+        ) : null}
       </header>
 
       <div className="grid gap-4 sm:grid-cols-3">

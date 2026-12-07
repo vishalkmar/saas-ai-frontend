@@ -38,6 +38,7 @@ import {
   Receipt,
   Settings,
   Shield,
+  GraduationCap,
   Sparkles,
   Tags,
   UserCog,
@@ -49,71 +50,182 @@ export const adminNav = [
   {
     section: 'Business',
     items: [
-      { to: '/admin', label: 'Overview', icon: LayoutDashboard, phase: 3, end: true },
-      { to: '/admin/leads', label: 'Leads & Onboarding', icon: Sparkles, phase: 3 },
-      { to: '/admin/contracts', label: 'Contracts', icon: FileSignature, phase: 4 },
-      { to: '/admin/plans', label: 'Plans & Pricing', icon: Tags, phase: 5 },
+      {
+        to: '/admin',
+        label: 'Overview',
+        icon: LayoutDashboard,
+        phase: 3,
+        end: true,
+        permission: 'dashboard:read',
+      },
+      { to: '/admin/leads', label: 'Leads & Onboarding', icon: Sparkles, phase: 3, permission: 'leads:read' },
+      {
+        to: '/admin/contracts',
+        label: 'Contracts',
+        icon: FileSignature,
+        phase: 4,
+        permission: 'contracts:read',
+      },
+      { to: '/admin/plans', label: 'Plans & Pricing', icon: Tags, phase: 5, permission: 'plans:read' },
     ],
   },
   {
     section: 'Customers',
     items: [
-      { to: '/admin/customers', label: 'Customer Directory', icon: Building2, phase: 6 },
-      { to: '/admin/tickets', label: 'Support Tickets', icon: LifeBuoy, phase: 31 },
+      {
+        to: '/admin/customers',
+        label: 'Customer Directory',
+        icon: Building2,
+        phase: 6,
+        permission: 'customers:read',
+      },
+      {
+        to: '/admin/tickets',
+        label: 'Support Tickets',
+        icon: LifeBuoy,
+        phase: 31,
+        permission: 'tickets:read',
+      },
     ],
   },
   {
     section: 'Money',
     items: [
-      { to: '/admin/payments', label: 'Payments & Invoices', icon: Receipt, phase: 9 },
-      { to: '/admin/revenue', label: 'Revenue Dashboard', icon: BadgeIndianRupee, phase: 9 },
-      { to: '/admin/usage', label: 'Usage & AI Cost', icon: Activity, phase: 29 },
+      {
+        to: '/admin/payments',
+        label: 'Payments & Invoices',
+        icon: Receipt,
+        phase: 9,
+        permission: 'invoices:read',
+      },
+      {
+        to: '/admin/revenue',
+        label: 'Revenue Dashboard',
+        icon: BadgeIndianRupee,
+        phase: 9,
+        permission: 'revenue:read',
+      },
+      { to: '/admin/usage', label: 'Usage & AI Cost', icon: Activity, phase: 29, permission: 'usage:read' },
     ],
   },
   {
     section: 'Communications',
     items: [
-      { to: '/admin/notifications', label: 'Notification Center', icon: Bell, phase: 11 },
-      { to: '/admin/email-templates', label: 'Email Templates', icon: Mail, phase: 10 },
+      {
+        to: '/admin/notifications',
+        label: 'Notification Center',
+        icon: Bell,
+        phase: 11,
+        permission: 'notifications:read',
+      },
+      {
+        to: '/admin/email-templates',
+        label: 'Email Templates',
+        icon: Mail,
+        phase: 10,
+        permission: 'emails:read',
+      },
     ],
   },
   {
     section: 'Platform',
     items: [
-      { to: '/admin/staff', label: 'Staff & Roles', icon: UserCog, phase: 36 },
-      { to: '/admin/audit', label: 'Security & Audit Log', icon: Shield, phase: 36 },
-      { to: '/admin/settings', label: 'System Settings', icon: Settings, phase: 36 },
+      { to: '/admin/staff', label: 'Staff', icon: UserCog, phase: 36, permission: 'staff:read' },
+      {
+        to: '/admin/roles',
+        label: 'Roles & Permissions',
+        icon: KeyRound,
+        phase: 40,
+        permission: 'roles:read',
+      },
+      {
+        to: '/admin/audit',
+        label: 'Security & Audit Log',
+        icon: Shield,
+        phase: 36,
+        permission: 'audit:read',
+      },
+      {
+        to: '/admin/settings',
+        label: 'System Settings',
+        icon: Settings,
+        phase: 36,
+        permission: 'system:read',
+      },
       { to: '/admin/design-system', label: 'Design System', icon: Palette, phase: 34 },
     ],
   },
 ];
 
+// Phase 40.5: each screen names the workspace permission it needs
+// (backend src/config/tenant-access.js); Notifications and Settings are open.
 export const tenantNav = [
   {
     section: 'Overview',
-    items: [{ to: '/app', label: 'Dashboard', icon: LayoutDashboard, phase: 12, end: true }],
+    items: [
+      {
+        to: '/app',
+        label: 'Dashboard',
+        icon: LayoutDashboard,
+        phase: 12,
+        end: true,
+        permission: 'workspace:read',
+      },
+    ],
   },
   {
     // Phase 38 — talking to customers on the connected channels.
     section: 'Engage',
     items: [
-      { to: '/app/inbox', label: 'Inbox', icon: Inbox, phase: 39 },
-      { to: '/app/bots', label: 'Bots', icon: Workflow, phase: 38 },
+      { to: '/app/inbox', label: 'Inbox', icon: Inbox, phase: 39, permission: 'inbox:read' },
+      { to: '/app/bots', label: 'Bots', icon: Workflow, phase: 38, permission: 'bots:read' },
     ],
   },
   {
     section: 'Train',
     items: [
-      { to: '/app/training', label: 'Training Studio', icon: Bot, phase: 13 },
-      { to: '/app/knowledge', label: 'Data Sources', icon: Database, phase: 13 },
+      { to: '/app/agents', label: 'My AI Agents', icon: Bot, phase: 40, permission: 'agents:read' },
+      {
+        to: '/app/training',
+        label: 'Training Studio',
+        icon: GraduationCap,
+        phase: 13,
+        permission: 'answers:read',
+      },
+      {
+        to: '/app/knowledge',
+        label: 'Data Sources',
+        icon: Database,
+        phase: 13,
+        permission: 'knowledge:read',
+      },
     ],
   },
   {
     section: 'Deploy',
     items: [
-      { to: '/app/integrations', label: 'Integrations', icon: Blocks, phase: 22 },
-      { to: '/app/playground', label: 'Playground', icon: MessageSquare, phase: 20 },
-      { to: '/app/api-keys', label: 'API Keys & SDK', icon: KeyRound, phase: 26, feature: 'api_access' },
+      {
+        to: '/app/integrations',
+        label: 'Integrations',
+        icon: Blocks,
+        phase: 22,
+        permission: 'integrations:read',
+      },
+      {
+        to: '/app/playground',
+        label: 'Playground',
+        icon: MessageSquare,
+        phase: 20,
+        permission: 'playground:use',
+      },
+      {
+        to: '/app/api-keys',
+        label: 'API Keys & SDK',
+        icon: KeyRound,
+        phase: 26,
+        feature: 'api_access',
+        permission: 'api_keys:read',
+      },
     ],
   },
   {
@@ -126,17 +238,18 @@ export const tenantNav = [
         phase: 28,
         // Any one format is enough: a plan with Excel reports but not PDF still has the screen.
         feature: ['reports_pdf', 'reports_excel', 'reports_ppt'],
+        permission: 'reports:read',
       },
-      { to: '/app/usage', label: 'Usage & Billing', icon: Gauge, phase: 29 },
-      { to: '/app/invoices', label: 'Invoices', icon: CreditCard, phase: 9 },
+      { to: '/app/usage', label: 'Usage & Billing', icon: Gauge, phase: 29, permission: 'workspace:read' },
+      { to: '/app/invoices', label: 'Invoices', icon: CreditCard, phase: 9, permission: 'billing:read' },
     ],
   },
   {
     section: 'Account',
     items: [
-      { to: '/app/team', label: 'Team', icon: Users, phase: 12 },
+      { to: '/app/team', label: 'Team', icon: Users, phase: 12, permission: 'team:read' },
       { to: '/app/notifications', label: 'Notifications', icon: Bell, phase: 11 },
-      { to: '/app/support', label: 'Support', icon: LifeBuoy, phase: 31 },
+      { to: '/app/support', label: 'Support', icon: LifeBuoy, phase: 31, permission: 'support:read' },
       { to: '/app/settings', label: 'Settings', icon: Settings, phase: 12 },
     ],
   },

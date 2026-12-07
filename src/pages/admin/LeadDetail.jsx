@@ -8,6 +8,7 @@ import { Card, CardBody, CardHeader } from '@/components/ui/Card.jsx';
 import { FormError } from '@/components/ui/Field.jsx';
 import { EmptyState, ErrorState, LoadingState, Spinner } from '@/components/ui/states.jsx';
 import { useAddNote, useConvertLead, useLead } from '@/lib/api/leads.js';
+import { useCan } from '@/lib/permissions.js';
 
 /**
  * Lead detail: the working view for one prospect (module 3.03).
@@ -25,6 +26,7 @@ export function LeadDetail() {
   const [note, setNote] = useState('');
   const addNote = useAddNote(id);
   const convert = useConvertLead(id);
+  const can = useCan();
 
   if (isPending) return <LoadingState label="Loading lead…" />;
   if (isError) return <ErrorState error={error} onRetry={refetch} />;
@@ -68,7 +70,7 @@ export function LeadDetail() {
         {/* Conversion is only offered once a contract is signed; the API
             enforces the same rule, so this hides an action rather than
             gating one. */}
-        {lead.stage === 'SIGNED' && !lead.convertedTenant ? (
+        {lead.stage === 'SIGNED' && !lead.convertedTenant && can('leads:convert') ? (
           <Button onClick={handleConvert} disabled={convert.isPending}>
             {convert.isPending ? <Spinner className="size-4" /> : <UserCheck className="size-4" />}
             Convert to customer
@@ -87,7 +89,7 @@ export function LeadDetail() {
           <Card>
             <CardHeader title="Notes" description="What the team knows about this account." />
             <CardBody>
-              <form onSubmit={handleAddNote} className="mb-5">
+              <form onSubmit={handleAddNote} className="mb-5" hidden={!can('leads:update')}>
                 <label htmlFor="note" className="sr-only">
                   Add a note
                 </label>

@@ -14,6 +14,7 @@ import {
   useUpdatePlanPricing,
 } from '@/lib/api/plans.js';
 import { money } from '@/lib/format.js';
+import { useCan } from '@/lib/permissions.js';
 
 /**
  * Plans & pricing configuration (module 5.08).
@@ -31,6 +32,7 @@ export function PlansConfig() {
   const registry = useFeatureRegistry();
   const cashfree = useCashfreeStatus();
   const [creating, setCreating] = useState(false);
+  const can = useCan();
 
   if (plans.isPending || registry.isPending) return <SkeletonRows rows={6} />;
   if (plans.isError) return <ErrorState error={plans.error} onRetry={() => plans.refetch()} />;
@@ -55,10 +57,12 @@ export function PlansConfig() {
               Cashfree {cashfree.data.reachable ? cashfree.data.environment : 'unreachable'}
             </Badge>
           ) : null}
-          <Button size="sm" onClick={() => setCreating((open) => !open)}>
-            <Plus className="size-4" aria-hidden="true" />
-            New plan
-          </Button>
+          {can('plans:create') ? (
+            <Button size="sm" onClick={() => setCreating((open) => !open)}>
+              <Plus className="size-4" aria-hidden="true" />
+              New plan
+            </Button>
+          ) : null}
         </div>
       </header>
 
@@ -172,13 +176,15 @@ function FeatureGroup({ group, features, plans }) {
 function FeatureToggle({ plan, featureKey, label }) {
   const enabled = plan.currentVersion?.features?.[featureKey] === true;
   const update = useUpdatePlanPricing(plan.id);
+  // Features are part of a plan's priced version (Phase 40.4: hidden power, not a 403).
+  const mayEdit = useCan()('plans:update_pricing');
 
   return (
     <button
       type="button"
       aria-pressed={enabled}
       aria-label={`${label} on ${plan.name}`}
-      disabled={update.isPending}
+      disabled={update.isPending || !mayEdit}
       onClick={() => update.mutate({ features: { [featureKey]: !enabled } })}
       className={`grid size-7 place-items-center rounded-md border transition-colors ${
         enabled
@@ -210,6 +216,7 @@ function PricingRow({ plans }) {
 
 function PlanPricingCard({ plan }) {
   const update = useUpdatePlanPricing(plan.id);
+  const mayEdit = useCan()('plans:update_pricing');
   const current = plan.currentVersion;
 
   const initial = useMemo(
@@ -258,6 +265,7 @@ function PlanPricingCard({ plan }) {
                 // here and nowhere else, because getting it wrong is a
                 // hundred-fold pricing error.
                 value={Math.round((draft[key] ?? 0) / 100)}
+                readOnly={!mayEdit}
                 onChange={(e) =>
                   setDraft((d) => ({ ...d, [key]: Math.round(Number(e.target.value || 0) * 100) }))
                 }
@@ -268,7 +276,7 @@ function PlanPricingCard({ plan }) {
         ))}
       </div>
 
-      {dirty ? (
+      {dirty && mayEdit ? (
         <div className="mt-4 flex items-center gap-2">
           <Button size="sm" disabled={update.isPending} onClick={() => update.mutate({ pricing: draft })}>
             {update.isPending ? <Spinner className="size-4" /> : <Save className="size-4" />}

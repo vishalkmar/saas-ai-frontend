@@ -16,6 +16,12 @@ import { a11yViolations } from './a11y.js';
 const calls = vi.hoisted(() => ({ raised: [], replied: [], closed: 0, staffReplies: [], updates: [] }));
 const state = vi.hoisted(() => ({ mine: [], ticket: null, queue: null, staffTicket: null }));
 
+// Phase 40.4: the staff screens hide what the person may not do; these tests act as somebody who may.
+vi.mock('@/lib/permissions.js', async (importOriginal) => ({
+  ...(await importOriginal()),
+  useCan: () => () => true,
+}));
+
 vi.mock('@/lib/api/support.js', async (importOriginal) => {
   const actual = await importOriginal();
   const mutation = (fn) => ({

@@ -9,6 +9,7 @@ import { FormError } from '@/components/ui/Field.jsx';
 import { ErrorState, LoadingState, Spinner } from '@/components/ui/states.jsx';
 import { openContractPdf, useCancelContract, useContract, useSendContract } from '@/lib/api/contracts.js';
 import { formatDate, money } from '@/lib/format.js';
+import { useCan } from '@/lib/permissions.js';
 
 /**
  * One contract (module 4.08).
@@ -25,12 +26,14 @@ export function ContractDetail() {
   const cancel = useCancelContract(id);
   const [cancelReason, setCancelReason] = useState('');
   const [showCancel, setShowCancel] = useState(false);
+  const can = useCan();
 
   if (isPending) return <LoadingState label="Loading contract…" />;
   if (isError) return <ErrorState error={error} onRetry={refetch} />;
 
-  const canSend = contract.status === 'DRAFT';
-  const canCancel = ['DRAFT', 'SENT', 'VIEWED', 'EXPIRED'].includes(contract.status);
+  const canSend = contract.status === 'DRAFT' && can('contracts:send');
+  const canCancel =
+    ['DRAFT', 'SENT', 'VIEWED', 'EXPIRED'].includes(contract.status) && can('contracts:cancel');
   const customer = contract.lead?.companyName ?? contract.tenant?.name ?? '—';
 
   return (
@@ -201,10 +204,7 @@ export function ContractDetail() {
             <Card>
               <CardHeader title="Lead" />
               <CardBody>
-                <Link
-                  to={`/admin/leads/${contract.lead.id}`}
-                  className="text-sm text-link hover:underline"
-                >
+                <Link to={`/admin/leads/${contract.lead.id}`} className="text-sm text-link hover:underline">
                   {contract.lead.companyName}
                 </Link>
                 <p className="mt-1 text-xs text-ink-subtle">Stage: {contract.lead.stage}</p>

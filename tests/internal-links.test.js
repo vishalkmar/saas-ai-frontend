@@ -32,6 +32,8 @@ function routePatterns() {
       patterns.add(`${base}/${child}`);
     }
   }
+  // Full paths outside the layouts (`admin/login`, `admin/change-password`).
+  for (const [, full] of app.matchAll(/<Route path="((?:admin|app|docs)\/[^"]+)"/g)) patterns.add(`/${full}`);
   // Nav items become routes too (built screens or the phase placeholder).
   for (const [, to] of nav.matchAll(/to: '(\/(?:app|admin|docs)[^']*)'/g)) patterns.add(to);
   return [...patterns];
@@ -103,7 +105,7 @@ describe('sidebar labels (Phase 35–36)', () => {
     return block.match(pattern)?.[1] ?? null;
   };
 
-  const items = [...nav.matchAll(/\{ to: '(\/(?:app|admin)[^']*)', label: '([^']+)'/g)].map(
+  const items = [...nav.matchAll(/\{\s*to: '(\/(?:app|admin)[^']*)',\s*label: '([^']+)'/g)].map(
     ([, to, label]) => ({
       to,
       label,

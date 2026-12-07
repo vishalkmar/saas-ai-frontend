@@ -18,7 +18,6 @@ import { Card, CardBody, CardHeader } from '@/components/ui/Card.jsx';
 import { FormError } from '@/components/ui/Field.jsx';
 import { EmptyState, ErrorState, LoadingState, Spinner } from '@/components/ui/states.jsx';
 import { STATUS_TONES } from '@/components/ui/status-tones.js';
-import { useAuth } from '@/lib/auth-context.jsx';
 import {
   downloadReport,
   isPending,
@@ -28,6 +27,7 @@ import {
   useRerunReport,
 } from '@/lib/api/reports.js';
 import { formatBytes, formatDateTime, formatDuration } from '@/lib/format.js';
+import { useCan } from '@/lib/permissions.js';
 
 /**
  * Reports Generator (modules 28.05, 28.06).
@@ -66,17 +66,17 @@ const EXAMPLES = {
 const STATUS_LABELS = { QUEUED: 'Queued', RUNNING: 'Generating', COMPLETED: 'Ready', FAILED: 'Failed' };
 
 export function ReportsPage() {
-  const { user } = useAuth();
+  const can = useCan();
   const reports = useReports();
 
-  if (user?.role === 'DEVELOPER') {
+  if (!can('reports:read')) {
     return (
       <div className="space-y-6">
         <PageHeader />
         <EmptyState
           icon={Lock}
-          title="Reports are for Owners and Editors"
-          description="A report reads your whole workspace’s conversations. Ask an Owner to change your role if you need one."
+          title="Your role does not include reports"
+          description="A report reads your whole workspace’s conversations. Ask an Owner if you need one."
         />
       </div>
     );

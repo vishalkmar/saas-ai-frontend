@@ -1,13 +1,16 @@
-import { Menu, X } from 'lucide-react';
+import { Lock, Menu, X } from 'lucide-react';
 import { useState } from 'react';
-import { Link, NavLink, Outlet } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 
 import { Breadcrumb } from '@/components/Breadcrumb.jsx';
 import { GlobalSearch } from '@/components/GlobalSearch.jsx';
 import { NotificationBell } from '@/components/NotificationBell.jsx';
+import { Button } from '@/components/ui/Button.jsx';
+import { EmptyState } from '@/components/ui/states.jsx';
 import { ThemeToggle } from '@/components/ui/ThemeToggle.jsx';
 import { ImpersonationBanner, UserMenu } from '@/components/UserMenu.jsx';
 import { FeatureLock } from '@/lib/entitlements.jsx';
+import { pagePermission, useCan, visibleNav } from '@/lib/permissions.js';
 
 /**
  * The shared chrome behind the Admin Console and the Tenant Dashboard.
@@ -18,6 +21,12 @@ import { FeatureLock } from '@/lib/entitlements.jsx';
  */
 export function ConsoleLayout({ nav, brand, homeTo, realm, actions = null, showUserMenu = true }) {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const can = useCan();
+  const { pathname } = useLocation();
+  // Phase 40.4: a page the person may not use says so, instead of rendering
+  // a screen of refused requests. The API refuses them regardless.
+  const needed = pagePermission(nav, pathname, homeTo);
+  const allowed = !needed || can(needed);
 
   const sidebar = (
     <nav className="flex h-full flex-col gap-6 overflow-y-auto px-3 py-5" aria-label={`${realm} navigation`}>
@@ -36,7 +45,7 @@ export function ConsoleLayout({ nav, brand, homeTo, realm, actions = null, showU
         <ThemeToggle />
       </div>
 
-      {nav.map((group) => (
+      {visibleNav(nav, can).map((group) => (
         <div key={group.section}>
           <p className="px-2 pb-1.5 text-xs font-semibold uppercase tracking-wide text-ink-subtle">
             {group.section}
@@ -137,7 +146,22 @@ export function ConsoleLayout({ nav, brand, homeTo, realm, actions = null, showU
         </header>
 
         <main className="min-w-0 flex-1">
-          <Outlet />
+          {allowed ? (
+            <Outlet />
+          ) : (
+            <div className="mx-auto max-w-3xl p-6">
+              <EmptyState
+                icon={Lock}
+                title="You do not have access to this page"
+                description="Your role does not include it. Ask a Super Admin if you need it."
+                action={
+                  <Button variant="secondary" to={homeTo}>
+                    Go to the start page
+                  </Button>
+                }
+              />
+            </div>
+          )}
         </main>
       </div>
     </div>

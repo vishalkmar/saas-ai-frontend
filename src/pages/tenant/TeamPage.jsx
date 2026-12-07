@@ -18,6 +18,7 @@ import {
   useTeam,
 } from '@/lib/api/tenant.js';
 import { formatDate, formatEnum } from '@/lib/format.js';
+import { useCan } from '@/lib/permissions.js';
 
 const ROLES = [
   { value: 'OWNER', label: 'Owner', description: 'Everything, including billing and the team' },
@@ -34,6 +35,7 @@ const ROLES = [
  */
 export function TeamPage() {
   const { user } = useAuth();
+  const can = useCan();
   const { data, isPending, error, refetch } = useTeam();
   const [inviting, setInviting] = useState(false);
   const [failure, setFailure] = useState(null);
@@ -42,7 +44,7 @@ export function TeamPage() {
   const removeMember = useRemoveMember();
   const resendInvite = useResendInvite();
 
-  const mayManage = user?.role === 'OWNER';
+  const mayManage = can('team:manage');
   const members = data?.data ?? [];
   const seats = data?.seats ?? {};
   const atLimit = seats.limit != null && seats.used >= seats.limit;

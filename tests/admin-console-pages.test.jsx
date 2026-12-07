@@ -51,6 +51,9 @@ vi.mock('@/lib/api/console.js', async (original) => ({
       role: 'SUPPORT_AGENT',
       status: 'ACTIVE',
       lastLoginAt: null,
+      loginId: 'neha.k',
+      locked: true,
+      lockedUntil: '2026-12-07T10:00:00Z',
     },
     {
       id: 's-3',
@@ -62,7 +65,47 @@ vi.mock('@/lib/api/console.js', async (original) => ({
       lastLoginAt: null,
     },
   ]),
-  useInviteStaff: () => mutation(calls.invites)(),
+  useAdminRoles: query([
+    { id: 'sales', name: 'Sales', system: true, permissions: ['leads:read'] },
+    {
+      id: '11111111-1111-4111-8111-111111111111',
+      name: 'Billing viewer',
+      description: 'Reads invoices and plans.',
+      system: false,
+      permissions: ['invoices:read', 'plans:read'],
+    },
+  ]),
+  useInviteStaff: () => ({
+    ...mutation(calls.invites)(),
+    mutateAsync: async (arg) => {
+      calls.invites.push(arg);
+      return arg.setup === 'password' ? { ...arg, temporaryPassword: 'Abcd-Efgh-Jkmn-Pqrs' } : arg;
+    },
+  }),
+  useResetStaffPassword: () => ({
+    ...mutation(calls.updates)(),
+    mutateAsync: async (id) => {
+      calls.updates.push({ reset: id });
+      return { temporaryPassword: 'Wxyz-2345-Abcd-Efgh' };
+    },
+  }),
+  useUnlockStaff: () => mutation(calls.updates)(),
+  useResetStaffTwoFactor: () => mutation(calls.updates)(),
+  useRevokeStaffSessions: () => mutation(calls.updates)(),
+  useStaffSessions: () => ({
+    data: [
+      {
+        id: 'sess-1',
+        device: 'Chrome on Windows',
+        ipAddress: '10.0.0.1',
+        lastUsedAt: '2026-12-07T09:00:00Z',
+        createdAt: '2026-12-07T08:00:00Z',
+      },
+    ],
+    isLoading: false,
+    error: null,
+    refetch: () => {},
+  }),
   useUpdateStaff: () => mutation(calls.updates)(),
   useResendStaffInvite: () => mutation([])(),
   useAuditLog: (filters) => {
@@ -141,7 +184,21 @@ vi.mock('@/lib/api/console.js', async (original) => ({
 
 vi.mock('@/lib/auth-context.jsx', async (original) => ({
   ...(await original()),
-  useAuth: () => ({ user: { id: 'me', role: 'SUPER_ADMIN' } }),
+  useAuth: () => ({
+    user: {
+      id: 'me',
+      role: 'SUPER_ADMIN',
+      permissions: state.permissions ?? [
+        'staff:read',
+        'staff:create',
+        'staff:update',
+        'staff:reset_password',
+        'staff:sessions',
+        'roles:read',
+        'system:run_jobs',
+      ],
+    },
+  }),
 }));
 
 const { FeedbackProvider } = await import('@/components/ui/feedback.jsx');
@@ -160,11 +217,12 @@ const show = (ui) =>
 beforeEach(() => {
   Object.assign(calls, { updates: [], invites: [], runs: [], audit: [] });
   state.forbidden = false;
+  state.permissions = undefined;
 });
 
 const rowOf = (name) => screen.getByRole('cell', { name: new RegExp(`^${name}`) }).closest('tr');
 
-describe('Staff & Roles', () => {
+describe('Staff', () => {
   it('offers nothing on your own row, and the right action on each other one', async () => {
     const { container } = show(<StaffPage />);
     expect(within(rowOf('Asha Root')).queryByRole('button')).toBeNull();
@@ -184,32 +242,82 @@ describe('Staff & Roles', () => {
     expect(calls.updates).toEqual([{ id: 's-2', status: 'DISABLED' }]);
   });
 
-  it('changes a role after confirming, and says what the role can do', async () => {
-    const user = userEvent.setup();
+  it('shows roles without menus or buttons to someone who may only look', () => {
+    state.permissions = ['staff:read'];
     show(<StaffPage />);
-    await user.selectOptions(
-      screen.getByRole('combobox', { name: 'Role for Neha Kulkarni' }),
-      'FINANCE_ADMIN',
-    );
-    const dialog = screen.getByRole('dialog');
-    expect(dialog).toHaveAccessibleDescription(/invoices, payments and revenue/i);
-    await user.click(within(dialog).getByRole('button', { name: 'Change role' }));
-    expect(calls.updates).toEqual([{ id: 's-2', role: 'FINANCE_ADMIN' }]);
+    expect(screen.queryByRole('combobox')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Add staff' })).toBeNull();
+    expect(within(rowOf('Neha Kulkarni')).queryByRole('button')).toBeNull();
+    expect(within(rowOf('Neha Kulkarni')).getByText('Support agent')).toBeInTheDocument();
   });
 
-  it('invites with what was typed', async () => {
+  it('invites by email with what was typed', async () => {
     const user = userEvent.setup();
     show(<StaffPage />);
-    await user.click(screen.getByRole('button', { name: 'Invite staff' }));
-    const dialog = screen.getByRole('dialog', { name: 'Invite a member of staff' });
+    await user.click(screen.getByRole('button', { name: 'Add staff' }));
+    const dialog = screen.getByRole('dialog', { name: 'Add a member of staff' });
+    await user.click(within(dialog).getByRole('radio', { name: /Email invitation/ }));
     await user.type(within(dialog).getByLabelText('First name'), 'Dev');
     await user.type(within(dialog).getByLabelText('Last name'), 'Rao');
     await user.type(within(dialog).getByLabelText('Work email'), 'dev@co.test');
-    await user.selectOptions(within(dialog).getByLabelText('Role'), 'SALES');
+    await user.selectOptions(within(dialog).getByLabelText('Role'), 'sales');
     await user.click(within(dialog).getByRole('button', { name: 'Send invitation' }));
     expect(calls.invites).toEqual([
-      { email: 'dev@co.test', firstName: 'Dev', lastName: 'Rao', role: 'SALES' },
+      {
+        setup: 'invite',
+        email: 'dev@co.test',
+        firstName: 'Dev',
+        lastName: 'Rao',
+        loginId: 'dev.rao',
+        roles: ['sales'],
+      },
     ]);
+  });
+
+  it('creates an account with a Login ID and shows the temporary password once', async () => {
+    const user = userEvent.setup();
+    show(<StaffPage />);
+    await user.click(screen.getByRole('button', { name: 'Add staff' }));
+    const dialog = screen.getByRole('dialog', { name: 'Add a member of staff' });
+    await user.type(within(dialog).getByLabelText('First name'), 'Dev');
+    await user.type(within(dialog).getByLabelText('Last name'), 'Rao');
+    // Suggested from the name until edited.
+    expect(within(dialog).getByLabelText('Login ID')).toHaveValue('dev.rao');
+    await user.type(within(dialog).getByLabelText('Work email'), 'dev@co.test');
+    await user.click(within(dialog).getByRole('button', { name: 'Create account' }));
+    expect(calls.invites).toEqual([
+      {
+        setup: 'password',
+        email: 'dev@co.test',
+        firstName: 'Dev',
+        lastName: 'Rao',
+        loginId: 'dev.rao',
+        roles: ['support_agent'],
+      },
+    ]);
+    const shown = await screen.findByRole('dialog', { name: 'Dev Rao can sign in now' });
+    expect(within(shown).getByText('Abcd-Efgh-Jkmn-Pqrs')).toBeInTheDocument();
+    expect(shown).toHaveAccessibleDescription(/shown only now/);
+  });
+
+  it('shows a lockout, unlocks, resets a password and lists sessions', async () => {
+    const user = userEvent.setup();
+    show(<StaffPage />);
+    expect(within(rowOf('Neha Kulkarni')).getByText('locked')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Manage sign-in for Neha Kulkarni' }));
+    const dialog = screen.getByRole('dialog', { name: /Sign-in and sessions: Neha Kulkarni/ });
+    expect(within(dialog).getByLabelText('Login ID')).toHaveValue('neha.k');
+    expect(within(dialog).getByText('Chrome on Windows')).toBeInTheDocument();
+    expect(within(dialog).getByRole('button', { name: 'Unlock sign-in' })).toBeInTheDocument();
+
+    await user.click(within(dialog).getByRole('button', { name: 'Reset password' }));
+    await user.click(
+      within(screen.getByRole('dialog', { name: /Reset Neha Kulkarni/ })).getByRole('button', {
+        name: 'Reset password',
+      }),
+    );
+    expect(calls.updates).toContainEqual({ reset: 's-2' });
+    expect(await screen.findByText('Wxyz-2345-Abcd-Efgh')).toBeInTheDocument();
   });
 
   it('tells a role without access that this is for Super Admins, with nothing to retry', () => {
@@ -217,7 +325,7 @@ describe('Staff & Roles', () => {
     show(<StaffPage />);
     expect(screen.getByText('This is for Super Admins')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Invite staff' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Add staff' })).toBeNull();
   });
 });
 

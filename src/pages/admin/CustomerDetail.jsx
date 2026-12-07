@@ -17,6 +17,7 @@ import {
   useTenantAudit,
 } from '@/lib/api/tenants.js';
 import { formatDate, formatDateTime, formatEnum, money } from '@/lib/format.js';
+import { useCan } from '@/lib/permissions.js';
 
 /**
  * The 360° customer view (spec §2, "Customer Detail 360°").
@@ -31,6 +32,7 @@ export function CustomerDetail() {
   const { data: tenant, isPending, isError, error, refetch } = useTenant(id);
   const audit = useTenantAudit(id);
   const [panel, setPanel] = useState(null);
+  const can = useCan();
 
   if (isPending) return <LoadingState label="Loading customer…" />;
   if (isError) return <ErrorState error={error} onRetry={refetch} />;
@@ -59,33 +61,35 @@ export function CustomerDetail() {
         </div>
 
         <div className="flex flex-wrap gap-2">
-          {tenant.status === 'PENDING' ? (
+          {tenant.status === 'PENDING' && can('customers:activate') ? (
             <Button onClick={() => setPanel(panel === 'activate' ? null : 'activate')}>
               <Play className="size-4" aria-hidden="true" />
               Activate workspace
             </Button>
           ) : null}
 
-          {tenant.status === 'ACTIVE' ? (
+          {tenant.status === 'ACTIVE' && can('customers:suspend') ? (
             <Button variant="secondary" onClick={() => setPanel(panel === 'suspend' ? null : 'suspend')}>
               <Power className="size-4" aria-hidden="true" />
               Suspend
             </Button>
           ) : null}
 
-          {tenant.status === 'SUSPENDED' || tenant.status === 'CHURNED' ? (
+          {(tenant.status === 'SUSPENDED' || tenant.status === 'CHURNED') && can('customers:suspend') ? (
             <Button onClick={() => setPanel(panel === 'reactivate' ? null : 'reactivate')}>
               <RefreshCw className="size-4" aria-hidden="true" />
               Reactivate
             </Button>
           ) : null}
 
-          <Button variant="ghost" onClick={() => downloadTenantExport(tenant.id, tenant.slug)}>
-            <Download className="size-4" aria-hidden="true" />
-            Export
-          </Button>
+          {can('customers:export_data') ? (
+            <Button variant="ghost" onClick={() => downloadTenantExport(tenant.id, tenant.slug)}>
+              <Download className="size-4" aria-hidden="true" />
+              Export
+            </Button>
+          ) : null}
 
-          {tenant.status === 'ACTIVE' || tenant.status === 'SUSPENDED' ? (
+          {(tenant.status === 'ACTIVE' || tenant.status === 'SUSPENDED') && can('customers:offboard') ? (
             <Button variant="ghost" onClick={() => setPanel(panel === 'offboard' ? null : 'offboard')}>
               <XCircle className="size-4" aria-hidden="true" />
               Close account

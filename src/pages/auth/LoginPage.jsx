@@ -18,7 +18,7 @@ import { REALM } from '@/lib/realms.js';
  */
 export function LoginPage({ realm }) {
   const isAdmin = realm === REALM.ADMIN;
-  const { status, realm: currentRealm, loginAdmin, loginTenant } = useAuth();
+  const { status, realm: currentRealm, loginAdmin, loginTenant, verifyAdminTwoFactor } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -26,10 +26,14 @@ export function LoginPage({ realm }) {
   const [password, setPassword] = useState('');
   const [tenantSlug, setTenantSlug] = useState('');
   const [workspaces, setWorkspaces] = useState(null);
+  // Phase 40.4: the password was right and the account wants a code.
+  const [challenge, setChallenge] = useState(null);
+  const [code, setCode] = useState('');
   const [error, setError] = useState(null);
   const [submitting, setSubmitting] = useState(false);
 
   const home = isAdmin ? '/admin' : '/app';
+  const submitLabel = challenge ? 'Verify' : 'Sign in';
 
   // Already signed in to this realm — go where they were headed.
   if (status === 'authenticated' && currentRealm === realm) {
@@ -42,8 +46,17 @@ export function LoginPage({ realm }) {
     setSubmitting(true);
 
     try {
-      if (isAdmin) {
-        await loginAdmin({ email, password });
+      if (isAdmin && challenge) {
+        await verifyAdminTwoFactor({ challenge, code: code.trim() });
+      } else if (isAdmin) {
+        // A Login ID or the work email (Phase 40.3).
+        const second = await loginAdmin({ login: email, password });
+        if (second?.requiresTwoFactor) {
+          setChallenge(second.challenge);
+          setPassword('');
+          setSubmitting(false);
+          return;
+        }
       } else {
         const challenge = await loginTenant({
           email,
@@ -58,6 +71,8 @@ export function LoginPage({ realm }) {
       }
       navigate(location.state?.from ?? home, { replace: true });
     } catch (err) {
+      // An expired challenge means starting again from the password.
+      if (challenge && err.status === 401 && /expired/i.test(err.message ?? '')) setChallenge(null);
       setError(err.message ?? 'Something went wrong. Please try again.');
       setSubmitting(false);
     }
@@ -86,26 +101,60 @@ export function LoginPage({ realm }) {
           <form onSubmit={handleSubmit} className="mt-6 space-y-4" noValidate>
             <FormError>{error}</FormError>
 
-            <Field
-              label="Email"
-              type="email"
-              name="email"
-              autoComplete="username"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="you@company.com"
-            />
+            {challenge ? (
+              <>
+                <p className="text-sm text-ink-muted">
+                  Enter the 6-digit code from your authenticator app, or one of your recovery codes.
+                </p>
+                <Field
+                  label="Code"
+                  name="one-time-code"
+                  inputMode="text"
+                  autoComplete="one-time-code"
+                  autoFocus
+                  required
+                  value={code}
+                  onChange={(e) => setCode(e.target.value)}
+                  placeholder="123456"
+                />
+                <button
+                  type="button"
+                  className="text-sm text-link hover:underline"
+                  onClick={() => {
+                    setChallenge(null);
+                    setCode('');
+                    setError(null);
+                  }}
+                >
+                  Use a different account
+                </button>
+              </>
+            ) : null}
 
-            <Field
-              label="Password"
-              type="password"
-              name="password"
-              autoComplete="current-password"
-              required
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
+            <div hidden={Boolean(challenge)} className="space-y-4">
+              <Field
+                label={isAdmin ? 'Login ID or email' : 'Email'}
+                type={isAdmin ? 'text' : 'email'}
+                name={isAdmin ? 'login' : 'email'}
+                autoComplete="username"
+                autoCapitalize="none"
+                spellCheck={false}
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder={isAdmin ? 'ravi.shah or you@company.com' : 'you@company.com'}
+              />
+
+              <Field
+                label="Password"
+                type="password"
+                name="password"
+                autoComplete="current-password"
+                required
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+              />
+            </div>
 
             {workspaces ? (
               <div>
@@ -133,7 +182,7 @@ export function LoginPage({ realm }) {
             ) : null}
 
             <Button type="submit" className="w-full" disabled={submitting}>
-              {submitting ? <Spinner className="size-4" /> : 'Sign in'}
+              {submitting ? <Spinner className="size-4" /> : submitLabel}
             </Button>
           </form>
 

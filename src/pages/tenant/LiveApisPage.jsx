@@ -46,7 +46,7 @@ export function LiveApisPage({ embedded = false }) {
         title="Live API Integration"
         description="Let your agent read live data from your own systems — order status, stock, bookings — while it answers. Read-only, and only the APIs you add here."
         meta={
-          agents.length > 1 ? (
+          agents.length > 1 && !embedded ? (
             <Select
               label="Agent"
               hideLabel

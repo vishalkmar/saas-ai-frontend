@@ -1,4 +1,4 @@
-import { LogOut, ShieldAlert } from 'lucide-react';
+import { KeyRound, LogOut, ShieldAlert } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
 import { Button } from '@/components/ui/Button.jsx';
@@ -36,6 +36,12 @@ export function UserMenu() {
       >
         {initials}
       </span>
+
+      {realm === REALM.ADMIN ? (
+        <Button variant="ghost" size="sm" to="/admin/account" aria-label="Account and security">
+          <KeyRound className="size-4" aria-hidden="true" />
+        </Button>
+      ) : null}
 
       <Button variant="ghost" size="sm" onClick={handleLogout} aria-label="Sign out">
         <LogOut className="size-4" aria-hidden="true" />

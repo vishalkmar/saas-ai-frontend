@@ -72,7 +72,7 @@ export function AnswersPage({ embedded = false }) {
         title="AI Questions Training"
         description="Questions your agent answers word for word — checked before it searches your documents, so the important answers are always exactly yours."
         meta={
-          agents.length > 1 ? (
+          agents.length > 1 && !embedded ? (
             <Select
               label="Agent"
               hideLabel

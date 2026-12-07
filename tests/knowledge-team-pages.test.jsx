@@ -100,7 +100,10 @@ vi.mock('@/lib/api/tenant.js', async (original) => ({
 
 vi.mock('@/lib/auth-context.jsx', async (original) => ({
   ...(await original()),
-  useAuth: () => ({ user: { id: 'u-1', role: 'OWNER' }, tenant: { id: 't-1' } }),
+  useAuth: () => ({
+    user: { id: 'u-1', role: 'OWNER', permissions: ['team:read', 'team:manage'] },
+    tenant: { id: 't-1' },
+  }),
 }));
 
 const { FeedbackProvider } = await import('@/components/ui/feedback.jsx');

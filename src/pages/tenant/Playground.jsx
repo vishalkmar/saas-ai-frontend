@@ -41,13 +41,16 @@ import { useVoiceCapability } from '@/lib/api/voice.js';
 
 export function Playground() {
   const overview = useTenantOverview();
-  const [agentId, setAgentId] = useState('');
+  // `?agent=<id>` (from "Try it" on My AI Agents) picks the agent to talk to.
+  const [agentId, setAgentId] = useState(() =>
+    typeof window === 'undefined' ? '' : (new URLSearchParams(window.location.search).get('agent') ?? ''),
+  );
   const [mode, setMode] = useState('chat');
 
   const agents = overview.data?.agents?.list ?? [];
 
   useEffect(() => {
-    if (!agentId && agents.length > 0) {
+    if (agents.length > 0 && !agents.some((agent) => agent.id === agentId)) {
       setAgentId((agents.find((agent) => agent.isDefault) ?? agents[0]).id);
     }
   }, [agents, agentId]);

@@ -18,6 +18,7 @@ import {
   useUpdateTicket,
 } from '@/lib/api/support.js';
 import { formatDateTime, formatEnum } from '@/lib/format.js';
+import { useCan } from '@/lib/permissions.js';
 
 /**
  * One ticket, for staff (modules 31.02, 31.04, 31.07).
@@ -33,6 +34,7 @@ const STATUSES = ['OPEN', 'IN_PROGRESS', 'WAITING_ON_CUSTOMER', 'RESOLVED', 'CLO
 export function TicketDetail() {
   const { id } = useParams();
   const { data: ticket, isLoading, isError, error, refetch } = useStaffTicket(id);
+  const can = useCan();
 
   if (isLoading) return <LoadingState label="Loading the ticket…" />;
   if (isError) return <ErrorState error={error} onRetry={refetch} />;
@@ -79,9 +81,8 @@ export function TicketDetail() {
           </ol>
           {ticket.status === 'CLOSED' ? (
             <p className="text-sm text-ink-muted">This ticket is closed.</p>
-          ) : (
-            <ReplyBox ticket={ticket} />
-          )}
+          ) : null}
+          {ticket.status !== 'CLOSED' && can('tickets:reply') ? <ReplyBox ticket={ticket} /> : null}
         </div>
 
         <Sidebar ticket={ticket} />
@@ -162,6 +163,8 @@ function ReplyBox({ ticket }) {
 function Sidebar({ ticket }) {
   const update = useUpdateTicket(ticket.id);
   const assignees = useAssignees();
+  // Without tickets:update the details are for reading (Phase 40.4).
+  const locked = !useCan()('tickets:update');
 
   const set = (patch) => update.mutate(patch);
 
@@ -176,7 +179,7 @@ function Sidebar({ ticket }) {
           <select
             aria-label="Status"
             value={ticket.status}
-            disabled={ticket.status === 'CLOSED'}
+            disabled={ticket.status === 'CLOSED' || locked}
             onChange={(e) => set({ status: e.target.value })}
             className="w-full rounded-lg border border-line-strong bg-surface-raised px-3 py-2 text-ink"
           >
@@ -193,6 +196,7 @@ function Sidebar({ ticket }) {
           <select
             aria-label="Priority"
             value={ticket.priority}
+            disabled={locked}
             onChange={(e) => set({ priority: e.target.value })}
             className="w-full rounded-lg border border-line-strong bg-surface-raised px-3 py-2 text-ink"
           >
@@ -209,6 +213,7 @@ function Sidebar({ ticket }) {
           <select
             aria-label="Owner"
             value={ticket.assignedTo?.id ?? ''}
+            disabled={locked}
             onChange={(e) => set({ assignedToId: e.target.value || null })}
             className="w-full rounded-lg border border-line-strong bg-surface-raised px-3 py-2 text-ink"
           >

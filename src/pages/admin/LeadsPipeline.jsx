@@ -12,6 +12,7 @@ import {
   usePipeline,
   useUpdateStage,
 } from '@/lib/api/leads.js';
+import { useCan } from '@/lib/permissions.js';
 
 /**
  * The onboarding pipeline board (module 3.02).
@@ -34,6 +35,8 @@ export function LeadsPipeline() {
 
   const pipeline = usePipeline(filters);
   const updateStage = useUpdateStage();
+  const can = useCan();
+  const mayMove = can('leads:update');
 
   function applySearch(event) {
     event.preventDefault();
@@ -98,10 +101,12 @@ export function LeadsPipeline() {
               <option value="stalled">No activity in 14 days</option>
             </select>
 
-            <Button variant="secondary" size="sm" onClick={() => downloadLeadsCsv(filters)}>
-              <Download className="size-4" aria-hidden="true" />
-              Export
-            </Button>
+            {can('leads:export') ? (
+              <Button variant="secondary" size="sm" onClick={() => downloadLeadsCsv(filters)}>
+                <Download className="size-4" aria-hidden="true" />
+                Export
+              </Button>
+            ) : null}
           </div>
         </div>
       </header>
@@ -160,6 +165,7 @@ export function LeadsPipeline() {
                         key={lead.id}
                         lead={lead}
                         dragging={draggingId === lead.id}
+                        mayMove={mayMove}
                         onDragStart={() => setDraggingId(lead.id)}
                         onDragEnd={() => {
                           setDraggingId(null);
@@ -198,23 +204,21 @@ export function LeadsPipeline() {
   );
 }
 
-function LeadCard({ lead, dragging, onDragStart, onDragEnd, onMove }) {
-  const options = ALLOWED_TRANSITIONS[lead.stage] ?? [];
+function LeadCard({ lead, dragging, mayMove, onDragStart, onDragEnd, onMove }) {
+  // Without leads:update the board is for looking (Phase 40.4).
+  const options = mayMove ? (ALLOWED_TRANSITIONS[lead.stage] ?? []) : [];
   const overdue = lead.nextFollowUpAt && new Date(lead.nextFollowUpAt) < new Date();
 
   return (
     <article
-      draggable
+      draggable={mayMove}
       onDragStart={onDragStart}
       onDragEnd={onDragEnd}
       className={`rounded-lg border border-line bg-surface-raised p-3 shadow-sm transition-opacity ${
         dragging ? 'opacity-40' : ''
       }`}
     >
-      <Link
-        to={`/admin/leads/${lead.id}`}
-        className="block text-sm font-medium text-ink hover:text-link"
-      >
+      <Link to={`/admin/leads/${lead.id}`} className="block text-sm font-medium text-ink hover:text-link">
         {lead.companyName}
       </Link>
       <p className="mt-0.5 truncate text-xs text-ink-muted">

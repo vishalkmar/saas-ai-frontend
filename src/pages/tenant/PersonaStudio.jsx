@@ -30,7 +30,7 @@ import {
   useRollback,
   useSaveDraft,
 } from '@/lib/api/persona.js';
-import { useTenantOverview } from '@/lib/api/tenant.js';
+import { useAgentChoice } from '@/lib/api/answers.js';
 
 /**
  * The persona editor (modules 19.02 and 19.07).
@@ -84,19 +84,11 @@ const LANGUAGES = [
 
 export function PersonaStudio({ embedded = false }) {
   const Heading = embedded ? 'h2' : 'h1';
-  const overview = useTenantOverview();
-  const [agentId, setAgentId] = useState('');
+  // Shared with the rest of the Training Studio through the URL (`?agent=`).
+  const { agents, agentId, setAgentId, isPending, error, refetch } = useAgentChoice();
 
-  const agents = overview.data?.agents?.list ?? [];
-
-  useEffect(() => {
-    if (!agentId && agents.length > 0) {
-      setAgentId((agents.find((agent) => agent.isDefault) ?? agents[0]).id);
-    }
-  }, [agents, agentId]);
-
-  if (overview.isLoading) return <LoadingState label="Loading your workspace…" />;
-  if (overview.isError) return <ErrorState error={overview.error} onRetry={overview.refetch} />;
+  if (isPending) return <LoadingState label="Loading your workspace…" />;
+  if (error) return <ErrorState error={error} onRetry={refetch} />;
 
   return (
     <div className="space-y-6">
@@ -111,7 +103,7 @@ export function PersonaStudio({ embedded = false }) {
           </p>
         </div>
 
-        {agents.length > 1 ? (
+        {agents.length > 1 && !embedded ? (
           <label className="text-sm">
             <span className="mr-2 text-ink-muted">Agent</span>
             <select

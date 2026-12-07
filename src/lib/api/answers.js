@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { api } from '../api-client.js';
@@ -25,13 +26,29 @@ export function useAgentChoice() {
   const overview = useTenantOverview(30);
   const list = overview.data?.agents?.list;
   const agents = useMemo(() => list ?? [], [list]);
-  const [agentId, setAgentId] = useState('');
-  useEffect(() => {
-    if (!agentId && agents.length > 0) setAgentId((agents.find((agent) => agent.isDefault) ?? agents[0]).id);
-  }, [agents, agentId]);
+  // The agent lives in the URL (`?agent=<id>`), so "Train" on My AI Agents opens
+  // the studio on that agent, and every tab of the studio agrees on which one.
+  const [params, setParams] = useSearchParams();
+  const asked = params.get('agent');
+  const agentId = agents.some((agent) => agent.id === asked)
+    ? asked
+    : ((agents.find((agent) => agent.isDefault) ?? agents[0])?.id ?? '');
+  const setAgentId = useCallback(
+    (id) =>
+      setParams(
+        (previous) => {
+          const next = new URLSearchParams(previous);
+          next.set('agent', id);
+          return next;
+        },
+        { replace: true },
+      ),
+    [setParams],
+  );
   return {
     agents,
     agentId,
+    agent: agents.find((agent) => agent.id === agentId) ?? null,
     setAgentId,
     isPending: overview.isPending,
     error: overview.error,

@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { a11yViolations } from './a11y.js';
 
@@ -98,7 +99,9 @@ function renderStudio() {
 
   return render(
     <QueryClientProvider client={client}>
-      <PersonaStudio />
+      <MemoryRouter>
+        <PersonaStudio />
+      </MemoryRouter>
     </QueryClientProvider>,
   );
 }

@@ -1,6 +1,5 @@
-import { useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
-import { Bot, HardDrive } from 'lucide-react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { ArrowLeft, Bot, HardDrive } from 'lucide-react';
 
 import { UploadZone } from '@/components/UploadZone.jsx';
 import { WebSourceForm } from '@/components/WebSourceForm.jsx';
@@ -11,7 +10,7 @@ import { LiveApisPage } from './LiveApisPage.jsx';
 import { PersonaStudio } from './PersonaStudio.jsx';
 import { EmptyState, ErrorState, SkeletonRows } from '@/components/ui/states.jsx';
 import { useUploadConfig } from '@/lib/api/training.js';
-import { useTenantOverview } from '@/lib/api/tenant.js';
+import { useAgentChoice } from '@/lib/api/answers.js';
 import { formatBytes } from '@/lib/format.js';
 
 /**
@@ -38,22 +37,54 @@ export function TrainingStudio() {
   const [params, setParams] = useSearchParams();
   const asked = params.get('tab');
   const tab = TRAINING_TABS.some((entry) => entry.id === asked) ? asked : 'documents';
+  const { agent, agents, setAgentId } = useAgentChoice();
+
+  // Switching tab keeps the agent being trained.
+  const showTab = (id) =>
+    setParams(
+      (previous) => {
+        const next = new URLSearchParams(previous);
+        if (id === 'documents') next.delete('tab');
+        else next.set('tab', id);
+        return next;
+      },
+      { replace: true },
+    );
 
   return (
     <div className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-6">
-      <header>
-        <h1 className="text-2xl font-semibold text-ink">Training Studio</h1>
-        <p className="mt-1 text-sm text-ink-muted">
-          Teach your agent: the documents it answers from, the questions it answers word for word, the live
-          data it may read, and how it should sound.
-        </p>
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <Link to="/app/agents" className="mb-2 inline-flex items-center gap-1 text-sm text-link">
+            <ArrowLeft className="size-4" aria-hidden />
+            My AI Agents
+          </Link>
+          <h1 className="text-2xl font-semibold text-ink">Training Studio</h1>
+          <p className="mt-1 text-sm text-ink-muted">
+            Teach {agent ? <strong>{agent.name}</strong> : 'your agent'}: the documents it answers from, the
+            questions it answers word for word, the live data it may read, and how it should sound. Everything
+            here trains this AI only.
+          </p>
+        </div>
+        {agents.length > 1 ? (
+          <label className="flex items-center gap-2 text-sm">
+            <span className="text-ink-muted">Training</span>
+            <select
+              aria-label="AI being trained"
+              value={agent?.id ?? ''}
+              onChange={(event) => setAgentId(event.target.value)}
+              className="rounded-lg border border-line-strong bg-surface-raised px-3 py-2 text-sm text-ink"
+            >
+              {agents.map((entry) => (
+                <option key={entry.id} value={entry.id}>
+                  {entry.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : null}
       </header>
-      <Tabs
-        label="Training"
-        value={tab}
-        onChange={(id) => setParams(id === 'documents' ? {} : { tab: id }, { replace: true })}
-        tabs={TRAINING_TABS}
-      >
+      <Tabs label="Training" value={tab} onChange={showTab} tabs={TRAINING_TABS}>
         <div className="pt-6">
           {tab === 'documents' ? <DocumentsTab /> : null}
           {tab === 'answers' ? <AnswersPage embedded /> : null}
@@ -67,18 +98,9 @@ export function TrainingStudio() {
 
 function DocumentsTab() {
   const config = useUploadConfig();
-  const overview = useTenantOverview(30);
-  const [agentId, setAgentId] = useState('');
-
-  const agents = overview.data?.agents?.list ?? [];
-
-  // Pick the default agent as soon as one is known, so the common case — one
-  // agent, which is every new workspace — needs no selection at all.
-  useEffect(() => {
-    if (!agentId && agents.length > 0) {
-      setAgentId((agents.find((agent) => agent.isDefault) ?? agents[0]).id);
-    }
-  }, [agents, agentId]);
+  // The agent comes from the URL, shared with every tab (see useAgentChoice).
+  const overview = useAgentChoice();
+  const { agents, agentId } = overview;
 
   if (config.isPending || overview.isPending) return <SkeletonRows rows={6} />;
   if (config.error) return <ErrorState error={config.error} onRetry={config.refetch} />;
@@ -101,7 +123,7 @@ function DocumentsTab() {
             <EmptyState
               icon={Bot}
               title="No agent to train yet"
-              description="Your first agent is created when your workspace is activated. Contact us if this looks wrong."
+              description="Create an AI on My AI Agents first, then train it here."
             />
           </CardBody>
         </Card>
@@ -110,24 +132,6 @@ function DocumentsTab() {
           <CardHeader
             title="Add documents"
             description="They go straight to storage — nothing is sent through the dashboard."
-            action={
-              agents.length > 1 ? (
-                <label className="flex items-center gap-2 text-sm">
-                  <span className="text-ink-muted">Agent</span>
-                  <select
-                    value={agentId}
-                    onChange={(event) => setAgentId(event.target.value)}
-                    className="rounded-lg border border-line px-2 py-1 text-sm"
-                  >
-                    {agents.map((agent) => (
-                      <option key={agent.id} value={agent.id}>
-                        {agent.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              ) : null
-            }
           />
           <CardBody className="space-y-4">
             <UploadZone

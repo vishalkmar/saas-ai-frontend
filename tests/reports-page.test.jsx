@@ -24,7 +24,10 @@ const calls = vi.hoisted(() => ({ generated: [], rerun: [], deleted: [], downloa
 const state = vi.hoisted(() => ({ reports: [], quota: {}, role: 'OWNER' }));
 
 vi.mock('@/lib/auth-context.jsx', () => ({
-  useAuth: () => ({ user: { role: state.role } }),
+  useAuth: () => ({
+    // Phase 40.5: the page asks for reports:read, which a Developer lacks.
+    user: { role: state.role, permissions: state.role === 'DEVELOPER' ? [] : ['reports:read'] },
+  }),
 }));
 
 vi.mock('@/lib/api/reports.js', () => ({
@@ -236,7 +239,7 @@ describe('roles', () => {
     state.role = 'DEVELOPER';
     renderPage();
 
-    expect(screen.getByText('Reports are for Owners and Editors')).toBeInTheDocument();
+    expect(screen.getByText('Your role does not include reports')).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'New report' })).not.toBeInTheDocument();
   });
 });

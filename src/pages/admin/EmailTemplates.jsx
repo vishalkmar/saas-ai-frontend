@@ -5,7 +5,7 @@ import { Badge } from '@/components/ui/Badge.jsx';
 import { Button } from '@/components/ui/Button.jsx';
 import { Card, CardBody, CardHeader, StatTile } from '@/components/ui/Card.jsx';
 import { ErrorState, SkeletonRows } from '@/components/ui/states.jsx';
-import { useAuth } from '@/lib/auth-context.jsx';
+import { useCan } from '@/lib/permissions.js';
 import {
   useEmailHealth,
   useEmailTemplate,
@@ -103,9 +103,7 @@ export function EmailTemplates() {
                       </div>
                       <p className="mt-0.5 font-mono text-xs text-ink-subtle">{t.key}</p>
                       {t.source === 'database' ? (
-                        <p className="mt-1 text-xs text-link">
-                          Edited · v{t.version}
-                        </p>
+                        <p className="mt-1 text-xs text-link">Edited · v{t.version}</p>
                       ) : null}
                     </button>
                   </li>
@@ -133,7 +131,7 @@ export function EmailTemplates() {
 }
 
 function TemplateEditor({ templateKey }) {
-  const { user } = useAuth();
+  const can = useCan();
   const { data, isPending, error, refetch } = useEmailTemplate(templateKey);
   const save = useSaveEmailTemplate(templateKey);
   const revert = useRevertEmailTemplate(templateKey);
@@ -142,7 +140,7 @@ function TemplateEditor({ templateKey }) {
   const [draft, setDraft] = useState(null);
   const [failure, setFailure] = useState(null);
 
-  const mayEdit = user?.role === 'SUPER_ADMIN';
+  const mayEdit = can('emails:edit_templates');
 
   // Reset the draft whenever a different template is opened, so edits cannot
   // leak from one template into another.
@@ -268,9 +266,7 @@ function TemplateEditor({ templateKey }) {
           </label>
 
           <div>
-            <p className="mb-1 text-sm font-medium text-ink">
-              Variables this template uses
-            </p>
+            <p className="mb-1 text-sm font-medium text-ink">Variables this template uses</p>
             <div className="flex flex-wrap gap-1.5">
               {data.variables.length === 0 ? (
                 <span className="text-sm text-ink-subtle">None</span>
@@ -340,9 +336,7 @@ function PreviewPane({ preview }) {
                 onClick={() => setTab(t)}
                 aria-pressed={tab === t}
                 className={`rounded-md px-3 py-1 text-xs font-medium transition ${
-                  tab === t
-                    ? 'bg-surface-raised text-ink shadow-sm'
-                    : 'text-ink-muted'
+                  tab === t ? 'bg-surface-raised text-ink shadow-sm' : 'text-ink-muted'
                 }`}
               >
                 {t === 'html' ? 'HTML' : 'Plain text'}

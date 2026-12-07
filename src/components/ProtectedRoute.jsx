@@ -17,8 +17,10 @@ import { REALM } from '@/lib/realms.js';
  * refresh and there is briefly no session; redirecting then would sign the user
  * out on every refresh.
  */
+const CHANGE_PASSWORD_PATH = '/admin/change-password';
+
 export function ProtectedRoute({ realm }) {
-  const { status, realm: currentRealm } = useAuth();
+  const { status, realm: currentRealm, user } = useAuth();
   const location = useLocation();
 
   if (status === 'loading') {
@@ -37,6 +39,12 @@ export function ProtectedRoute({ realm }) {
     // Signed in, but to the other portal. Send them to their own home rather
     // than to a login form they are already past.
     return <Navigate to={currentRealm === REALM.ADMIN ? '/admin' : '/app'} replace />;
+  }
+
+  // Phase 40.3: a temporary password opens nothing but the form to replace it
+  // (the API refuses everything else too, with PASSWORD_CHANGE_REQUIRED).
+  if (realm === REALM.ADMIN && user?.mustChangePassword && location.pathname !== CHANGE_PASSWORD_PATH) {
+    return <Navigate to={CHANGE_PASSWORD_PATH} replace state={{ from: location.pathname }} />;
   }
 
   return <Outlet />;

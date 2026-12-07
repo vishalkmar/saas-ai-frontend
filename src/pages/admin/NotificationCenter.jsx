@@ -3,7 +3,7 @@ import { AlertTriangle, Info } from 'lucide-react';
 import { Badge } from '@/components/ui/Badge.jsx';
 import { Card, CardBody, CardHeader, StatTile } from '@/components/ui/Card.jsx';
 import { ErrorState, SkeletonRows } from '@/components/ui/states.jsx';
-import { useAuth } from '@/lib/auth-context.jsx';
+import { useCan } from '@/lib/permissions.js';
 import {
   useNotificationConfig,
   useNotificationHealth,
@@ -26,12 +26,12 @@ const LEVEL_TONE = { INFO: 'neutral', SUCCESS: 'success', WARNING: 'warning', CR
  * they overrode it.
  */
 export function NotificationCenter() {
-  const { user } = useAuth();
+  const can = useCan();
   const { data: config, isPending, error, refetch } = useNotificationConfig();
   const { data: health } = useNotificationHealth();
   const setConfig = useSetNotificationConfig();
 
-  const mayConfigure = user?.role === 'SUPER_ADMIN';
+  const mayConfigure = can('notifications:configure');
 
   return (
     <div className="space-y-6">

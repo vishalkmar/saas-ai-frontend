@@ -5,9 +5,9 @@ import { Button } from '@/components/ui/Button.jsx';
 import { Card, CardBody, CardHeader } from '@/components/ui/Card.jsx';
 import { Field } from '@/components/ui/Field.jsx';
 import { ErrorState, SkeletonRows } from '@/components/ui/states.jsx';
-import { useAuth } from '@/lib/auth-context.jsx';
 import { useUpdateBranding, useUpdateProfile, useWorkspace } from '@/lib/api/tenant.js';
 import { FeatureGate } from '@/lib/entitlements.jsx';
+import { useCan } from '@/lib/permissions.js';
 
 /**
  * Company details and widget branding (module 12.03).
@@ -17,10 +17,10 @@ import { FeatureGate } from '@/lib/entitlements.jsx';
  * appears on the company's invoices has a governance problem.
  */
 export function WorkspaceSettings() {
-  const { user } = useAuth();
+  const can = useCan();
   const { data: workspace, isPending, error, refetch } = useWorkspace();
 
-  const mayEdit = user?.role === 'OWNER';
+  const mayEdit = can('workspace:update');
 
   if (isPending) return <SkeletonRows rows={8} />;
   if (error) return <ErrorState error={error} onRetry={refetch} />;

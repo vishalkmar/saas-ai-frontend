@@ -9,6 +9,7 @@ import { adminNav, docsNav, tenantNav } from '@/config/navigation.js';
 import { ConsoleLayout } from '@/layouts/ConsoleLayout.jsx';
 import { MarketingLayout } from '@/layouts/MarketingLayout.jsx';
 import { REALM } from '@/lib/realms.js';
+import { ChangePasswordPage } from '@/pages/auth/ChangePasswordPage.jsx';
 import { ForgotPasswordPage, ResetPasswordPage } from '@/pages/auth/ForgotPasswordPage.jsx';
 import { LoginPage } from '@/pages/auth/LoginPage.jsx';
 import { ContactPage } from '@/pages/marketing/ContactPage.jsx';
@@ -103,6 +104,9 @@ const ApiKeysPage = lazy(() =>
 const Playground = lazy(() =>
   import('@/pages/tenant/Playground.jsx').then((m) => ({ default: m.Playground })),
 );
+const AgentsPage = lazy(() =>
+  import('@/pages/tenant/AgentsPage.jsx').then((m) => ({ default: m.AgentsPage })),
+);
 const TrainingStudio = lazy(() =>
   import('@/pages/tenant/TrainingStudio.jsx').then((m) => ({ default: m.TrainingStudio })),
 );
@@ -120,6 +124,16 @@ const ContractDetail = lazy(() =>
   import('@/pages/admin/ContractDetail.jsx').then((m) => ({ default: m.ContractDetail })),
 );
 const StaffPage = lazy(() => import('@/pages/admin/StaffPage.jsx').then((m) => ({ default: m.StaffPage })));
+const AccountSecurityPage = lazy(() =>
+  import('@/pages/admin/AccountSecurityPage.jsx').then((m) => ({ default: m.AccountSecurityPage })),
+);
+const StaffDetail = lazy(() =>
+  import('@/pages/admin/StaffDetail.jsx').then((m) => ({ default: m.StaffDetail })),
+);
+const RolesPage = lazy(() => import('@/pages/admin/RolesPage.jsx').then((m) => ({ default: m.RolesPage })));
+const RoleEditor = lazy(() =>
+  import('@/pages/admin/RoleEditor.jsx').then((m) => ({ default: m.RoleEditor })),
+);
 const AuditLogPage = lazy(() =>
   import('@/pages/admin/AuditLogPage.jsx').then((m) => ({ default: m.AuditLogPage })),
 );
@@ -186,6 +200,9 @@ export function App() {
 
         {/* ---------------- Admin Console (staff only) ---------------- */}
         <Route element={<ProtectedRoute realm={REALM.ADMIN} />}>
+          {/* Outside the console layout: with a temporary password, the
+              layout's own requests are all refused (Phase 40.3). */}
+          <Route path="admin/change-password" element={<ChangePasswordPage />} />
           <Route
             path="admin"
             element={
@@ -212,6 +229,11 @@ export function App() {
             <Route path="my-notifications" element={<NotificationsPage />} />
             <Route path="design-system" element={<DesignSystem />} />
             <Route path="staff" element={<StaffPage />} />
+            <Route path="staff/:id" element={<StaffDetail />} />
+            <Route path="account" element={<AccountSecurityPage />} />
+            <Route path="roles" element={<RolesPage />} />
+            <Route path="roles/new" element={<RoleEditor />} />
+            <Route path="roles/:id" element={<RoleEditor />} />
             <Route path="audit" element={<AuditLogPage />} />
             <Route path="settings" element={<SystemSettingsPage />} />
             {placeholderRoutes(adminNav, {
@@ -229,6 +251,7 @@ export function App() {
                 '/admin/notifications',
                 '/admin/design-system',
                 '/admin/staff',
+                '/admin/roles',
                 '/admin/audit',
                 '/admin/settings',
               ],
@@ -247,6 +270,7 @@ export function App() {
             <Route path="settings" element={<WorkspaceSettings />} />
             <Route path="team" element={<TeamPage />} />
             <Route path="notifications" element={<NotificationsPage />} />
+            <Route path="agents" element={<AgentsPage />} />
             <Route path="training" element={<TrainingStudio />} />
             <Route path="knowledge" element={<KnowledgePage />} />
             {/* Tabs of Training Studio since 2026-11-18; old links still land there. */}

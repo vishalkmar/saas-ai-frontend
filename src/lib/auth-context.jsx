@@ -102,9 +102,24 @@ export function AuthProvider({ children }) {
 
   useEffect(() => () => refreshTimer.current && clearTimeout(refreshTimer.current), []);
 
+  /**
+   * Resolves to `null` when signed in, or to `{ requiresTwoFactor, challenge }`
+   * when the account has two-step sign-in on (Phase 40.4) — then call
+   * `verifyAdminTwoFactor` with the code.
+   */
   const loginAdmin = useCallback(
     async (credentials) => {
-      applySession(await api.post('/auth/admin/login', credentials));
+      const payload = await api.post('/auth/admin/login', credentials);
+      if (payload?.requiresTwoFactor) return payload;
+      applySession(payload);
+      return null;
+    },
+    [applySession],
+  );
+
+  const verifyAdminTwoFactor = useCallback(
+    async ({ challenge, code }) => {
+      applySession(await api.post('/auth/admin/login/2fa', { challenge, code }));
     },
     [applySession],
   );
@@ -119,6 +134,11 @@ export function AuthProvider({ children }) {
     },
     [applySession],
   );
+
+  /** After a change the server reports (a new password), keep the signed-in user current. */
+  const updateUser = useCallback((user) => {
+    setSession((current) => (current ? { ...current, user: { ...current.user, ...user } } : current));
+  }, []);
 
   const logout = useCallback(async () => {
     try {
@@ -140,9 +160,11 @@ export function AuthProvider({ children }) {
       impersonatedBy: session?.impersonatedBy ?? null,
       loginAdmin,
       loginTenant,
+      verifyAdminTwoFactor,
       logout,
+      updateUser,
     }),
-    [status, session, loginAdmin, loginTenant, logout],
+    [status, session, loginAdmin, loginTenant, verifyAdminTwoFactor, logout, updateUser],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

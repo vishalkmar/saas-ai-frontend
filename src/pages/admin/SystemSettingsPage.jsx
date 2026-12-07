@@ -10,6 +10,7 @@ import { ErrorState, SkeletonRows } from '@/components/ui/states.jsx';
 import { isForbidden, useJobs, useRunJob, useSystemOverview } from '@/lib/api/console.js';
 import { formatDateTime } from '@/lib/format.js';
 import { SuperAdminOnly } from './StaffPage.jsx';
+import { useCan } from '@/lib/permissions.js';
 
 /**
  * System Settings (Phase 36). Super Admin only.
@@ -32,6 +33,7 @@ const uptime = (seconds) => {
 function Jobs() {
   const jobs = useJobs();
   const run = useRunJob();
+  const mayRun = useCan()('system:run_jobs');
   const confirm = useConfirm();
   const toast = useToast();
 
@@ -124,28 +126,29 @@ function Jobs() {
             key: 'actions',
             header: <span className="sr-only">Actions</span>,
             align: 'right',
-            render: (job) => (
-              <span className="inline-flex gap-1">
-                {job.supportsDryRun ? (
+            render: (job) =>
+              mayRun ? (
+                <span className="inline-flex gap-1">
+                  {job.supportsDryRun ? (
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => trigger(job, true)}
+                      disabled={run.isPending}
+                    >
+                      Preview
+                    </Button>
+                  ) : null}
                   <Button
                     size="sm"
                     variant="ghost"
-                    onClick={() => trigger(job, true)}
+                    onClick={() => trigger(job, false)}
                     disabled={run.isPending}
                   >
-                    Preview
+                    Run now
                   </Button>
-                ) : null}
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  onClick={() => trigger(job, false)}
-                  disabled={run.isPending}
-                >
-                  Run now
-                </Button>
-              </span>
-            ),
+                </span>
+              ) : null,
           },
         ]}
       />
