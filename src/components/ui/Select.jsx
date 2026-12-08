@@ -10,7 +10,7 @@ import { useId } from 'react';
  *
  * @param {object} props
  * @param {string} props.label
- * @param {{value: string, label: string}[]} [props.options]  or pass <option>s as children
+ * @param {{value: string, label: string, disabled?: boolean}[]} [props.options]  or pass <option>s as children
  * @param {string} [props.hint]
  * @param {string} [props.error]
  * @param {boolean} [props.hideLabel]  a visible label is the default; hide it only beside a heading that says the same
@@ -47,7 +47,7 @@ export function Select({
         >
           {options
             ? options.map((option) => (
-                <option key={option.value} value={option.value}>
+                <option key={option.value} value={option.value} disabled={option.disabled}>
                   {option.label}
                 </option>
               ))

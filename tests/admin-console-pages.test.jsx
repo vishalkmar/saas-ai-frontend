@@ -268,8 +268,47 @@ describe('Staff', () => {
         email: 'dev@co.test',
         firstName: 'Dev',
         lastName: 'Rao',
-        loginId: 'dev.rao',
+        // The suggestion is only shown; the server makes a free one (40.8).
         roles: ['sales'],
+      },
+    ]);
+  });
+
+  it('offers a new role by name only to someone who may make roles (40.8)', async () => {
+    const user = userEvent.setup();
+    show(<StaffPage />);
+    await user.click(screen.getByRole('button', { name: 'Add staff' }));
+    const role = within(screen.getByRole('dialog')).getByLabelText('Role');
+    expect(within(role).queryByRole('option', { name: /New role/ })).toBeNull();
+  });
+
+  it('sends a phone, a typed Login ID, a new role by name and a chosen password (40.8)', async () => {
+    state.permissions = ['staff:read', 'staff:create', 'staff:update', 'roles:read', 'roles:manage'];
+    const user = userEvent.setup();
+    show(<StaffPage />);
+    await user.click(screen.getByRole('button', { name: 'Add staff' }));
+    const dialog = screen.getByRole('dialog', { name: 'Add a member of staff' });
+    await user.type(within(dialog).getByLabelText('First name'), 'Dev');
+    await user.type(within(dialog).getByLabelText('Last name'), 'Rao');
+    await user.type(within(dialog).getByLabelText('Work email'), 'dev@co.test');
+    await user.type(within(dialog).getByLabelText(/^Phone/), '+91 98765 43210');
+    await user.clear(within(dialog).getByLabelText('Login ID'));
+    await user.type(within(dialog).getByLabelText('Login ID'), 'devr');
+    await user.selectOptions(within(dialog).getByLabelText('Role'), '__new__');
+    await user.type(within(dialog).getByLabelText('New role name'), 'Telecaller');
+    await user.click(within(dialog).getByLabelText('I will set it'));
+    await user.type(within(dialog).getByLabelText('Temporary password'), 'Chosen-password-2026');
+    await user.click(within(dialog).getByRole('button', { name: 'Create account' }));
+    expect(calls.invites).toEqual([
+      {
+        setup: 'password',
+        email: 'dev@co.test',
+        firstName: 'Dev',
+        lastName: 'Rao',
+        phone: '+91 98765 43210',
+        loginId: 'devr',
+        newRoleName: 'Telecaller',
+        temporaryPassword: 'Chosen-password-2026',
       },
     ]);
   });
@@ -291,7 +330,6 @@ describe('Staff', () => {
         email: 'dev@co.test',
         firstName: 'Dev',
         lastName: 'Rao',
-        loginId: 'dev.rao',
         roles: ['support_agent'],
       },
     ]);

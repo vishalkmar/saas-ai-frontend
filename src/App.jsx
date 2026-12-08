@@ -270,6 +270,8 @@ export function App() {
 
         {/* ---------------- Tenant Dashboard (customers only) ---------------- */}
         <Route element={<ProtectedRoute realm={REALM.TENANT} />}>
+          {/* Phase 40.8: outside the layout, like the console's. */}
+          <Route path="app/change-password" element={<ChangePasswordPage />} />
           <Route
             path="app"
             element={<ConsoleLayout nav={tenantNav} brand="Your workspace" realm="Dashboard" homeTo="/app" />}

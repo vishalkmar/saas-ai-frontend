@@ -11,7 +11,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
  */
 
 const CUSTOM = '44444444-4444-4444-8444-444444444444';
-const state = vi.hoisted(() => ({ permissions: [], created: [], changed: [] }));
+const state = vi.hoisted(() => ({ permissions: [], created: [], changed: [], invited: [], sets: [] }));
 
 const roles = [
   {
@@ -118,7 +118,28 @@ vi.mock('@/lib/api/tenant.js', async (original) => ({
     mutateAsync: async (body) => state.changed.push(body),
     isPending: false,
   }),
-  useInviteMember: () => ({ mutateAsync: async () => {}, isPending: false }),
+  useInviteMember: () => ({
+    mutateAsync: async (body) => {
+      state.invited.push(body);
+      return {
+        data: {
+          id: 'u-9',
+          firstName: body.firstName,
+          lastName: body.lastName,
+          email: body.email,
+          temporaryPassword: 'Abcd-Efgh-Jkmn-Pqrs',
+        },
+      };
+    },
+    isPending: false,
+  }),
+  useSetMemberPermissions: () => ({
+    mutate: (body, options) => {
+      state.sets.push(body);
+      options?.onSuccess?.();
+    },
+    isPending: false,
+  }),
   useResendInvite: () => ({ mutateAsync: async () => {}, isPending: false }),
   useRemoveMember: () => ({ mutateAsync: async () => {}, isPending: false }),
   useMemberAccess: () => ({
@@ -178,6 +199,78 @@ beforeEach(() => {
     permissions: ['team:read', 'team:manage', 'inbox:read', 'inbox:reply'],
     created: [],
     changed: [],
+    invited: [],
+    sets: [],
+  });
+});
+
+describe('adding somebody in one form (Phase 40.8)', () => {
+  it('sends name, phone, a new role by name and a password, then shows the password once', async () => {
+    const user = userEvent.setup();
+    show(<TeamPage />, '/app/team', '/app/team');
+    await user.click(screen.getByRole('button', { name: 'Add member' }));
+    await user.type(screen.getByLabelText('First name'), 'Kiran');
+    await user.type(screen.getByLabelText('Last name'), 'Rao');
+    await user.type(screen.getByLabelText('Email'), 'kiran@co.test');
+    await user.type(screen.getByLabelText(/^Phone/), '98450 12345');
+    await user.selectOptions(screen.getByLabelText('Role'), '__new__');
+    await user.type(screen.getByLabelText('New role name'), 'Chat agent');
+    await user.click(screen.getByRole('button', { name: 'Create account' }));
+
+    expect(state.invited).toEqual([
+      {
+        firstName: 'Kiran',
+        lastName: 'Rao',
+        email: 'kiran@co.test',
+        phone: '98450 12345',
+        newRoleName: 'Chat agent',
+        setup: 'password',
+      },
+    ]);
+    expect(await screen.findByText('Abcd-Efgh-Jkmn-Pqrs')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Set their permissions' })).toHaveAttribute(
+      'href',
+      '/app/team/u-9?edit=permissions',
+    );
+  });
+
+  it('sends an emailed invitation without a password', async () => {
+    const user = userEvent.setup();
+    show(<TeamPage />, '/app/team', '/app/team');
+    await user.click(screen.getByRole('button', { name: 'Add member' }));
+    await user.type(screen.getByLabelText('First name'), 'A');
+    await user.type(screen.getByLabelText('Last name'), 'B');
+    await user.type(screen.getByLabelText('Email'), 'ab@co.test');
+    await user.click(screen.getByLabelText('Email them an invitation'));
+    await user.click(screen.getByRole('button', { name: 'Send invitation' }));
+    expect(state.invited).toEqual([
+      { firstName: 'A', lastName: 'B', email: 'ab@co.test', role: 'EDITOR', setup: 'invite' },
+    ]);
+  });
+
+  it('offers Permissions on each colleague’s row', () => {
+    show(<TeamPage />, '/app/team', '/app/team');
+    expect(screen.getByRole('link', { name: 'Manage permissions for Ravi Shah' })).toHaveAttribute(
+      'href',
+      '/app/team/u-2?edit=permissions',
+    );
+  });
+});
+
+describe('one member’s own permissions (Phase 40.8)', () => {
+  it('opens ready to change from "Manage permissions", and saves the difference from the role', async () => {
+    state.permissions.push('inbox:update'); // adding needs the viewer to hold it
+    const user = userEvent.setup();
+    show(<TeamMemberPage />, '/app/team/u-2?edit=permissions', '/app/team/:id');
+    await user.click(screen.getByRole('checkbox', { name: /Assign and close/ }));
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    expect(state.sets).toEqual([{ id: 'u-2', allow: ['inbox:update'], deny: [] }]);
+  });
+
+  it('offers no changes to someone who may only look', () => {
+    state.permissions = ['team:read'];
+    show(<TeamMemberPage />, '/app/team/u-2', '/app/team/:id');
+    expect(screen.queryByRole('button', { name: 'Change for Ravi' })).toBeNull();
   });
 });
 

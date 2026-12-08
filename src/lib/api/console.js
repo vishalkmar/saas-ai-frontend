@@ -68,6 +68,19 @@ export function useResendStaffInvite() {
 }
 
 /** One person with `roles` and `access` (every permission and the roles granting it). Phase 40.4. */
+/**
+ * Phase 40.7: one person's exceptions to their roles, the whole set at once.
+ * `{ id, allow: string[], deny: string[] }`.
+ */
+export function useSetStaffPermissions() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, allow, deny }) =>
+      api.put(`/admin/console/staff/${id}/permissions`, { allow, deny }).then((payload) => payload.data),
+    onSuccess: () => client.invalidateQueries({ queryKey: keys.staff }),
+  });
+}
+
 export function useStaffMember(id) {
   return useQuery({
     queryKey: keys.staffMember(id),

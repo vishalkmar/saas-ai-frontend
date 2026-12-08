@@ -17,6 +17,8 @@ const state = vi.hoisted(() => ({
   replies: {},
   loginReply: null,
   verified: [],
+  permissionSets: [],
+  member: null,
 }));
 
 const member = {
@@ -71,7 +73,14 @@ const member = {
 
 vi.mock('@/lib/api/console.js', async (original) => ({
   ...(await original()),
-  useStaffMember: () => ({ data: member, isLoading: false, error: null, refetch: () => {} }),
+  useStaffMember: () => ({ data: state.member ?? member, isLoading: false, error: null, refetch: () => {} }),
+  useSetStaffPermissions: () => ({
+    mutate: (body, options) => {
+      state.permissionSets.push(body);
+      options?.onSuccess?.();
+    },
+    isPending: false,
+  }),
   useAdminRoles: () => ({
     data: [
       { id: 'sales', name: 'Sales', system: true, permissions: [] },
@@ -141,6 +150,8 @@ beforeEach(() => {
     replies: {},
     loginReply: null,
     verified: [],
+    permissionSets: [],
+    member: null,
   });
 });
 
@@ -183,6 +194,75 @@ describe('a person’s page', () => {
     expect(screen.queryByRole('checkbox')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Sign-in and sessions' })).toBeNull();
     expect(screen.getAllByText('Billing viewer').length).toBeGreaterThan(0);
+  });
+});
+
+describe('changes for one person (Phase 40.7)', () => {
+  it('takes a role permission from them and adds another, for them alone', async () => {
+    state.permissions = ['staff:read', 'staff:update', 'leads:delete'];
+    const user = userEvent.setup();
+    show(<StaffDetail />);
+    await user.click(screen.getByRole('button', { name: 'Change for Neha' }));
+
+    await user.click(screen.getByRole('checkbox', { name: /View leads/ }));
+    await user.click(screen.getByRole('checkbox', { name: /Delete leads/ }));
+    expect(screen.getByText('Taken from Neha')).toBeInTheDocument();
+    expect(screen.getByText('Added for Neha')).toBeInTheDocument();
+    expect(
+      screen.getByText(/2 of 3 permissions, from Sales \+ Billing viewer, with 2 changes for Neha alone/),
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    // Losing a permission signs them out, so it is confirmed first.
+    await user.click(
+      within(screen.getByRole('dialog')).getByRole('button', { name: 'Save and sign them out' }),
+    );
+    expect(state.permissionSets).toEqual([{ id: 's-9', allow: ['leads:delete'], deny: ['leads:read'] }]);
+  });
+
+  it('will not add a permission the viewer does not hold', async () => {
+    const user = userEvent.setup();
+    show(<StaffDetail />);
+    await user.click(screen.getByRole('button', { name: 'Change for Neha' }));
+    expect(screen.getByRole('checkbox', { name: /Delete leads/ })).toBeDisabled();
+    // Taking one away needs nothing extra.
+    expect(screen.getByRole('checkbox', { name: /View leads/ })).toBeEnabled();
+  });
+
+  it('shows saved changes, and can put them back to the role only', async () => {
+    const leads = member.access.resources[0];
+    state.permissions = ['staff:read', 'staff:update', 'leads:delete'];
+    state.member = {
+      ...member,
+      access: {
+        ...member.access,
+        overrides: { allow: ['leads:delete'], deny: [] },
+        resources: [
+          {
+            ...leads,
+            actions: [leads.actions[0], { ...leads.actions[1], granted: true, override: 'ALLOW' }],
+          },
+          member.access.resources[1],
+        ],
+      },
+    };
+    const user = userEvent.setup();
+    show(<StaffDetail />);
+    expect(screen.getByText('Added for Neha')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Change for Neha' }));
+    await user.click(screen.getByRole('button', { name: 'Back to the role only' }));
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await user.click(
+      within(screen.getByRole('dialog')).getByRole('button', { name: 'Save and sign them out' }),
+    );
+    expect(state.permissionSets).toEqual([{ id: 's-9', allow: [], deny: [] }]);
+  });
+
+  it('offers no changes to someone who may only look', () => {
+    state.permissions = ['staff:read'];
+    show(<StaffDetail />);
+    expect(screen.queryByRole('button', { name: 'Change for Neha' })).toBeNull();
   });
 });
 

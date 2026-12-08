@@ -1,14 +1,14 @@
 import { ArrowLeft, KeyRound } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 
-import { AccessMatrix } from '@/components/AccessMatrix.jsx';
+import { PermissionExceptions } from '@/components/PermissionExceptions.jsx';
 import { Badge } from '@/components/ui/Badge.jsx';
 import { Button } from '@/components/ui/Button.jsx';
 import { Card, CardBody, CardHeader } from '@/components/ui/Card.jsx';
 import { useConfirm, useToast } from '@/components/ui/feedback.jsx';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/states.jsx';
-import { isForbidden, useStaffMember, useUpdateStaff } from '@/lib/api/console.js';
+import { isForbidden, useSetStaffPermissions, useStaffMember, useUpdateStaff } from '@/lib/api/console.js';
 import { useAuth } from '@/lib/auth-context.jsx';
 import { formatDateTime } from '@/lib/format.js';
 import { useCan } from '@/lib/permissions.js';
@@ -86,13 +86,39 @@ function Person({ member }) {
       </div>
 
       <RolesCard member={member} editable={!self && member.status !== 'DISABLED' && can('staff:update')} />
-      <AccessMatrix access={member.access} name={member.firstName} />
+      <PersonPermissions
+        member={member}
+        editable={
+          !self &&
+          member.status !== 'DISABLED' &&
+          can('staff:update') &&
+          !member.roles.some((role) => role.id === SUPER)
+        }
+      />
 
       {managing ? (
         <AccessDialog member={member} onClose={() => setManaging(false)} onCredentials={setCredentials} />
       ) : null}
       <CredentialsDialog credentials={credentials} onClose={() => setCredentials(null)} />
     </div>
+  );
+}
+
+/** Phase 40.7: what this person can do, and the changes for them alone. */
+function PersonPermissions({ member, editable }) {
+  const can = useCan();
+  const save = useSetStaffPermissions();
+  const [params] = useSearchParams();
+  return (
+    <PermissionExceptions
+      access={member.access}
+      name={member.firstName}
+      editable={editable}
+      startEditing={params.get('edit') === 'permissions'}
+      mayGrant={can}
+      save={save}
+      saveArgs={(allow, deny) => ({ id: member.id, allow, deny })}
+    />
   );
 }
 

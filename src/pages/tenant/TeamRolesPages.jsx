@@ -1,13 +1,15 @@
 import { ArrowLeft, Lock } from 'lucide-react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 
-import { AccessMatrix } from '@/components/AccessMatrix.jsx';
+import { PermissionExceptions } from '@/components/PermissionExceptions.jsx';
 import { Badge } from '@/components/ui/Badge.jsx';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/states.jsx';
 import { STATUS_TONES } from '@/components/ui/status-tones.js';
 import { isForbidden } from '@/lib/api/console.js';
-import { useMemberAccess } from '@/lib/api/tenant.js';
+import { useMemberAccess, useSetMemberPermissions } from '@/lib/api/tenant.js';
+import { useAuth } from '@/lib/auth-context.jsx';
 import { formatEnum } from '@/lib/format.js';
+import { useCan } from '@/lib/permissions.js';
 import { TENANT_ROLE_KIT } from '@/lib/role-kits.js';
 import { RoleEditor } from '@/pages/admin/RoleEditor.jsx';
 import { RolesPage } from '@/pages/admin/RolesPage.jsx';
@@ -45,6 +47,29 @@ export function TeamRoleEditor() {
 }
 
 /** One member: their role, and exactly what it lets them do. */
+/**
+ * Phase 40.8: what this member can do, and changes for them alone. Not for an
+ * Owner (they hold everything) or for yourself; the API refuses both.
+ */
+function MemberPermissions({ member, name }) {
+  const { user } = useAuth();
+  const can = useCan();
+  const save = useSetMemberPermissions();
+  const [params] = useSearchParams();
+  const editable = can('team:manage') && member.id !== user?.id && member.role.id !== 'OWNER';
+  return (
+    <PermissionExceptions
+      access={member}
+      name={name}
+      editable={editable}
+      startEditing={params.get('edit') === 'permissions'}
+      mayGrant={can}
+      save={save}
+      saveArgs={(allow, deny) => ({ id: member.id, allow, deny })}
+    />
+  );
+}
+
 export function TeamMemberPage() {
   const { id } = useParams();
   const access = useMemberAccess(id);
@@ -60,12 +85,16 @@ export function TeamMemberPage() {
   if (access.error) return <ErrorState error={access.error} onRetry={access.refetch} />;
 
   const member = access.data;
+  const first = member.name.split(' ')[0] || member.name;
   return (
     <div className="mx-auto max-w-5xl space-y-6 p-6">
       <div>
         <BackToTeam />
         <h1 className="mt-3 text-2xl font-semibold text-ink">{member.name}</h1>
-        <p className="mt-1 text-sm text-ink-muted">{member.email}</p>
+        <p className="mt-1 text-sm text-ink-muted">
+          {member.email}
+          {member.phone ? ` · ${member.phone}` : null}
+        </p>
         <div className="mt-2 flex flex-wrap items-center gap-2">
           <Badge tone={STATUS_TONES[member.status] ?? 'neutral'}>{formatEnum(member.status)}</Badge>
           <Link to={`/app/team/roles/${member.role.id}`}>
@@ -73,7 +102,7 @@ export function TeamMemberPage() {
           </Link>
         </div>
       </div>
-      <AccessMatrix access={member} name={member.name.split(' ')[0] || member.name} />
+      <MemberPermissions member={member} name={first} />
     </div>
   );
 }

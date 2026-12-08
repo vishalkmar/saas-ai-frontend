@@ -1,6 +1,6 @@
 import { Check, Copy, KeyRound, Lock, UserPlus } from 'lucide-react';
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 
 import { Badge } from '@/components/ui/Badge.jsx';
 import { Button } from '@/components/ui/Button.jsx';
@@ -51,13 +51,18 @@ import { rolesLabel, useRoleChoices } from '@/lib/role-choices.js';
  */
 
 const STATUS_TONE = { ACTIVE: 'success', INVITED: 'info', DISABLED: 'neutral', SUSPENDED: 'warning' };
+const NEW_ROLE = '__new__';
 const EMPTY_FORM = {
   setup: 'password',
   email: '',
   firstName: '',
   lastName: '',
+  phone: '',
   loginId: '',
   role: 'support_agent',
+  newRoleName: '',
+  passwordMode: 'generate',
+  temporaryPassword: '',
 };
 
 /** `Ravi Shah` → `ravi.shah`: a suggestion until they type their own. */
@@ -90,6 +95,7 @@ export function SuperAdminOnly({ what }) {
  */
 export function CredentialsDialog({ credentials, onClose }) {
   const [copied, setCopied] = useState(false);
+  const navigate = useNavigate();
   if (!credentials) return null;
   const signInUrl = `${window.location.origin}/admin/login`;
   const text = `Sign in at ${signInUrl}\nLogin ID: ${credentials.login}\nTemporary password: ${credentials.password}\nYou will be asked to choose your own password.`;
@@ -119,7 +125,18 @@ export function CredentialsDialog({ credentials, onClose }) {
             )}
             {copied ? 'Copied' : 'Copy sign-in details'}
           </Button>
-          <Button onClick={onClose}>Done</Button>
+          {credentials.next ? (
+            <Button
+              onClick={() => {
+                onClose();
+                navigate(credentials.next.to);
+              }}
+            >
+              {credentials.next.label}
+            </Button>
+          ) : (
+            <Button onClick={onClose}>Done</Button>
+          )}
         </>
       }
     >
@@ -144,6 +161,7 @@ export function CredentialsDialog({ credentials, onClose }) {
 }
 
 function InviteDialog({ open, onClose, onCreated }) {
+  const can = useCan();
   const invite = useInviteStaff();
   const toast = useToast();
   const choices = useRoleChoices();
@@ -170,19 +188,26 @@ function InviteDialog({ open, onClose, onCreated }) {
   const submit = async (event) => {
     event.preventDefault();
     try {
-      const { role, loginId, setup, ...person } = form;
+      const { role, loginId, setup, phone, newRoleName, passwordMode, temporaryPassword, ...person } = form;
       const created = await invite.mutateAsync({
         ...person,
         setup,
-        ...(withPassword || loginId ? { loginId } : {}),
-        // One role to start with; more on their page.
-        roles: [role],
+        // Untouched, the server makes a free one from the name (40.8).
+        ...(loginId && loginIdTouched ? { loginId } : {}),
+        ...(phone.trim() ? { phone: phone.trim() } : {}),
+        // One role to start with, or a new one by name (40.8); more on their page.
+        ...(role === NEW_ROLE ? { newRoleName: newRoleName.trim() } : { roles: [role] }),
+        ...(withPassword && passwordMode === 'own' ? { temporaryPassword } : {}),
       });
       if (withPassword) {
         onCreated({
           title: `${form.firstName} ${form.lastName} can sign in now`,
           login: created?.loginId ?? loginId,
           password: created?.temporaryPassword,
+          // Phase 40.8: straight on to what they may do.
+          next: created?.id
+            ? { to: `/admin/staff/${created.id}?edit=permissions`, label: 'Set their permissions' }
+            : null,
         });
       } else {
         toast.success(`Invited ${form.firstName} ${form.lastName}`, {
@@ -195,7 +220,8 @@ function InviteDialog({ open, onClose, onCreated }) {
     }
   };
 
-  const role = choices.find(form.role);
+  const role = form.role === NEW_ROLE ? null : choices.find(form.role);
+  const mayMakeRoles = can('roles:manage');
   const fieldError = (path) =>
     Array.isArray(invite.error?.details)
       ? invite.error.details.find((detail) => detail.path === path)?.message
@@ -258,22 +284,31 @@ function InviteDialog({ open, onClose, onCreated }) {
           <Field label="First name" value={form.firstName} onChange={set('firstName')} required />
           <Field label="Last name" value={form.lastName} onChange={set('lastName')} required />
         </div>
-        <Field
-          label="Work email"
-          type="email"
-          value={form.email}
-          onChange={set('email')}
-          required
-          error={fieldError('email')}
-        />
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field
+            label="Work email"
+            type="email"
+            value={form.email}
+            onChange={set('email')}
+            required
+            error={fieldError('email')}
+          />
+          <Field
+            label="Phone (optional)"
+            type="tel"
+            value={form.phone}
+            onChange={set('phone')}
+            placeholder="+91 98765 43210"
+            error={fieldError('phone')}
+          />
+        </div>
         <Field
           label={withPassword ? 'Login ID' : 'Login ID (optional)'}
           value={form.loginId}
           onChange={set('loginId')}
-          required={withPassword}
           autoCapitalize="none"
           spellCheck={false}
-          hint="What they type to sign in, e.g. ravi.shah. They can also use their email."
+          hint="Made from their name; change it if you like. They can also sign in with their email."
           error={fieldError('loginId')}
         />
         <Select
@@ -281,8 +316,57 @@ function InviteDialog({ open, onClose, onCreated }) {
           hint={role ? `${role.description} More roles can be added on their page.` : undefined}
           value={form.role}
           onChange={set('role')}
-          options={choices.options.map(({ value, label }) => ({ value, label }))}
+          options={[
+            ...choices.options.map(({ value, label }) => ({ value, label })),
+            ...(mayMakeRoles ? [{ value: NEW_ROLE, label: '+ New role (type a name)' }] : []),
+          ]}
         />
+        {form.role === NEW_ROLE ? (
+          <Field
+            label="New role name"
+            value={form.newRoleName}
+            onChange={set('newRoleName')}
+            required
+            placeholder="e.g. Telecaller"
+            hint="The role is made empty. You choose exactly what they may do right after."
+            error={fieldError('newRoleName')}
+          />
+        ) : null}
+        {withPassword ? (
+          <fieldset>
+            <legend className="text-sm font-medium text-ink">Password</legend>
+            <div className="mt-2 flex flex-wrap gap-4 text-sm">
+              {[
+                ['generate', 'Make a strong one for me'],
+                ['own', 'I will set it'],
+              ].map(([value, label]) => (
+                <label key={value} className="flex items-center gap-2">
+                  <input
+                    type="radio"
+                    name="passwordMode"
+                    value={value}
+                    checked={form.passwordMode === value}
+                    onChange={set('passwordMode')}
+                  />
+                  {label}
+                </label>
+              ))}
+            </div>
+            {form.passwordMode === 'own' ? (
+              <Field
+                className="mt-3"
+                label="Temporary password"
+                type="text"
+                value={form.temporaryPassword}
+                onChange={set('temporaryPassword')}
+                required
+                autoComplete="off"
+                hint="At least 12 characters. They must change it when they first sign in."
+                error={fieldError('temporaryPassword')}
+              />
+            ) : null}
+          </fieldset>
+        ) : null}
       </form>
     </Dialog>
   );
@@ -615,6 +699,7 @@ export function StaffPage() {
                     <p className="text-xs text-ink-muted">
                       {member.email}
                       {member.loginId ? <span className="ml-1.5 font-mono">· {member.loginId}</span> : null}
+                      {member.phone ? <span className="ml-1.5">· {member.phone}</span> : null}
                     </p>
                   </div>
                 ),
@@ -632,6 +717,12 @@ export function StaffPage() {
                         </Badge>
                       ),
                     )}
+                    {/* Phase 40.7: permissions changed for this person alone. */}
+                    {member.exceptions ? (
+                      <Badge tone="warning">
+                        {member.exceptions} change{member.exceptions === 1 ? '' : 's'} for them
+                      </Badge>
+                    ) : null}
                   </span>
                 ),
               },
@@ -692,8 +783,20 @@ export function StaffPage() {
                     </Button>
                   ) : null;
                   if (!can('staff:update')) return manage;
+                  // Phase 40.8: what this one person may do, straight from the list.
+                  const isSuper = (member.roles ?? []).some((role) => role.id === 'super_admin');
                   return (
                     <span className="inline-flex gap-1">
+                      {isSuper ? null : (
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          to={`/admin/staff/${member.id}?edit=permissions`}
+                          aria-label={`Manage permissions for ${member.firstName} ${member.lastName}`}
+                        >
+                          Permissions
+                        </Button>
+                      )}
                       {manage}
                       {member.status === 'DISABLED' ? (
                         <Button size="sm" variant="ghost" onClick={() => setStatus(member, 'ACTIVE')}>

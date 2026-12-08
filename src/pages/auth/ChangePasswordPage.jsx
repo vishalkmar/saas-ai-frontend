@@ -8,6 +8,7 @@ import { Field, FormError } from '@/components/ui/Field.jsx';
 import { Spinner } from '@/components/ui/states.jsx';
 import { api } from '@/lib/api-client.js';
 import { useAuth } from '@/lib/auth-context.jsx';
+import { REALM } from '@/lib/realms.js';
 
 /**
  * Change your own password (Phase 40.3).
@@ -22,7 +23,9 @@ import { useAuth } from '@/lib/auth-context.jsx';
 const MIN_LENGTH = 12;
 
 export function ChangePasswordPage() {
-  const { user, updateUser, logout } = useAuth();
+  const { user, updateUser, logout, realm } = useAuth();
+  // Phase 40.8: workspace members get this page too.
+  const home = realm === REALM.TENANT ? '/app' : '/admin';
   const navigate = useNavigate();
   const location = useLocation();
   const toast = useToast();
@@ -56,7 +59,7 @@ export function ChangePasswordPage() {
           : undefined,
       });
       const from = location.state?.from;
-      navigate(from && from !== location.pathname ? from : '/admin', { replace: true });
+      navigate(from && from !== location.pathname ? from : home, { replace: true });
     } catch (err) {
       const fieldErrors = Object.fromEntries(
         (Array.isArray(err.details) ? err.details : []).map((detail) => [detail.path, detail.message]),
@@ -76,7 +79,7 @@ export function ChangePasswordPage() {
           </h1>
           <p className="mt-1.5 text-sm text-ink-muted">
             {forced
-              ? 'You signed in with a temporary password. Choose one only you know before using the console.'
+              ? `You signed in with a temporary password. Choose one only you know before using the ${realm === REALM.TENANT ? 'dashboard' : 'console'}.`
               : 'Every other device you are signed in on is signed out when you change it.'}
           </p>
 
@@ -130,8 +133,8 @@ export function ChangePasswordPage() {
                 Sign out instead
               </button>
             ) : (
-              <Link to="/admin" className="text-link hover:underline">
-                Back to the console
+              <Link to={home} className="text-link hover:underline">
+                {realm === REALM.TENANT ? 'Back to the dashboard' : 'Back to the console'}
               </Link>
             )}
           </div>

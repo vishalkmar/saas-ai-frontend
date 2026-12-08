@@ -37,8 +37,12 @@ export function ConsoleLayout({ nav, brand, homeTo, realm, actions = null, showU
 
   const sidebar = (
     <nav className="flex h-full flex-col gap-6 overflow-y-auto px-3 py-5" aria-label={`${realm} navigation`}>
-      <Link to={startTo} className="flex items-center gap-2.5 px-2" onClick={() => setMobileOpen(false)}>
-        <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-brand-600 text-sm font-bold text-white">
+      <Link
+        to={startTo}
+        className="flex items-center gap-3 rounded-xl px-2 py-1.5 hover:bg-surface-sunken"
+        onClick={() => setMobileOpen(false)}
+      >
+        <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-brand-600 text-sm font-bold text-white shadow-sm ring-1 ring-brand-500">
           AI
         </span>
         <span className="min-w-0">
@@ -54,7 +58,7 @@ export function ConsoleLayout({ nav, brand, homeTo, realm, actions = null, showU
 
       {shown.map((group) => (
         <div key={group.section}>
-          <p className="px-2 pb-1.5 text-xs font-semibold uppercase tracking-wide text-ink-subtle">
+          <p className="px-3 pb-2 text-[11px] font-semibold uppercase tracking-wider text-ink-subtle">
             {group.section}
           </p>
           <ul className="space-y-0.5">
@@ -65,19 +69,33 @@ export function ConsoleLayout({ nav, brand, homeTo, realm, actions = null, showU
                   end={item.end}
                   onClick={() => setMobileOpen(false)}
                   className={({ isActive }) =>
-                    `flex items-center gap-2.5 rounded-lg px-2 py-1.5 text-sm transition-colors ${
+                    `group relative flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm transition-colors ${
                       isActive
                         ? 'bg-brand-50 font-medium text-link'
                         : 'text-ink-muted hover:bg-surface-sunken hover:text-ink'
                     }`
                   }
                 >
-                  <item.icon className="size-4 shrink-0" aria-hidden="true" />
-                  <span className="truncate">{item.label}</span>
-                  {/* Locked, not hidden: a customer who never sees a feature
+                  {({ isActive }) => (
+                    <>
+                      {/* A bar on the left marks where you are, beside the tint. */}
+                      {isActive ? (
+                        <span
+                          className="absolute inset-y-1.5 left-0 w-1 rounded-r-full bg-brand-500"
+                          aria-hidden="true"
+                        />
+                      ) : null}
+                      <item.icon
+                        className={`size-4 shrink-0 ${isActive ? '' : 'text-ink-subtle group-hover:text-ink'}`}
+                        aria-hidden="true"
+                      />
+                      <span className="truncate">{item.label}</span>
+                      {/* Locked, not hidden: a customer who never sees a feature
                       never discovers the reason to upgrade, and support ends up
                       fielding "does this product do X" about the pricing page. */}
-                  {item.feature ? <FeatureLock feature={item.feature} className="ml-auto" /> : null}
+                      {item.feature ? <FeatureLock feature={item.feature} className="ml-auto" /> : null}
+                    </>
+                  )}
                 </NavLink>
               </li>
             ))}

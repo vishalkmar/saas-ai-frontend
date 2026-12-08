@@ -151,6 +151,16 @@ export function useMemberAccess(id) {
   });
 }
 
+/** Phase 40.8: one member's exceptions to their role, the whole set at once. */
+export function useSetMemberPermissions() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, allow, deny }) =>
+      api.put(`/tenant/team/${id}/permissions`, { allow, deny }).then((payload) => payload.data),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: tenantKeys.all }),
+  });
+}
+
 export function useResendInvite() {
   return useMutation({
     mutationFn: (id) => api.post(`/tenant/team/${id}/resend-invite`, {}),
