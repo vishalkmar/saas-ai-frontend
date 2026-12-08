@@ -15,6 +15,7 @@ import {
   useShareTables,
   useTryQuestion,
 } from '@/lib/api/integrations.js';
+import { useCan } from '@/lib/permissions.js';
 
 /**
  * Connecting a customer's own database (module 24.07).
@@ -34,6 +35,8 @@ import {
  */
 
 export function DatabaseCard({ integration, agents }) {
+  // Phase 40.6: connecting and sharing tables need integrations:manage.
+  const mayManage = useCan()('integrations:manage');
   const status = useDatabaseStatus();
   const connect = useConnectIntegration();
   const check = useCheckIntegration();
@@ -163,7 +166,7 @@ export function DatabaseCard({ integration, agents }) {
         {errors.form ? <FormError>{errors.form}</FormError> : null}
 
         <div className="flex flex-wrap items-center gap-2">
-          <Button onClick={submit} disabled={connect.isPending || !ready}>
+          <Button onClick={submit} disabled={connect.isPending || !ready || !mayManage}>
             <Plug className="mr-1.5 h-4 w-4" aria-hidden="true" />
             {connect.isPending ? 'Connecting…' : integration ? 'Save changes' : 'Connect'}
           </Button>
@@ -174,7 +177,7 @@ export function DatabaseCard({ integration, agents }) {
                 <RefreshCw className="mr-1.5 h-4 w-4" aria-hidden="true" />
                 {check.isPending ? 'Checking…' : 'Check connection'}
               </Button>
-              <Button variant="ghost" onClick={() => disconnect.mutate(integration.id)} disabled={disconnect.isPending}>
+              <Button variant="ghost" onClick={() => disconnect.mutate(integration.id)} disabled={disconnect.isPending || !mayManage}>
                 <Unplug className="mr-1.5 h-4 w-4" aria-hidden="true" />
                 Disconnect
               </Button>
@@ -184,8 +187,8 @@ export function DatabaseCard({ integration, agents }) {
 
         {connected ? (
           <>
-            <TableSharing shared={live.allowedTables ?? []} />
-            <TryQuestion />
+            <TableSharing shared={live.allowedTables ?? []} mayManage={mayManage} />
+            {mayManage ? <TryQuestion /> : null}
             <QueryLog />
           </>
         ) : null}
@@ -245,7 +248,7 @@ function WritableWarning() {
 }
 
 /** Choosing what the agent may read (module 24.03). */
-function TableSharing({ shared }) {
+function TableSharing({ shared, mayManage }) {
   const schema = useDatabaseSchema(true);
   const share = useShareTables();
   const [open, setOpen] = useState(null);
@@ -286,7 +289,7 @@ function TableSharing({ shared }) {
                     type="checkbox"
                     checked={selected.has(table.qualified.toLowerCase())}
                     onChange={() => toggle(table.qualified)}
-                    disabled={share.isPending}
+                    disabled={share.isPending || !mayManage}
                     className="rounded border-line-strong"
                   />
                   <code>{table.qualified}</code>

@@ -82,6 +82,8 @@ vi.mock('@/lib/api/tenant.js', async (original) => ({
     error: null,
     refetch: () => {},
   }),
+  // Phase 40.6: until the workspace's roles load, the built-in three are offered.
+  useTenantRoles: () => ({ data: undefined }),
   useChangeRole: () => ({ mutateAsync: async () => {}, isPending: false }),
   useInviteMember: () => ({
     mutateAsync: async () => {},
@@ -101,7 +103,18 @@ vi.mock('@/lib/api/tenant.js', async (original) => ({
 vi.mock('@/lib/auth-context.jsx', async (original) => ({
   ...(await original()),
   useAuth: () => ({
-    user: { id: 'u-1', role: 'OWNER', permissions: ['team:read', 'team:manage'] },
+    user: {
+      id: 'u-1',
+      role: 'OWNER',
+      permissions: [
+        'team:read',
+        'team:manage',
+        'knowledge:read',
+        'knowledge:add',
+        'knowledge:delete',
+        'knowledge:reindex',
+      ],
+    },
     tenant: { id: 't-1' },
   }),
 }));

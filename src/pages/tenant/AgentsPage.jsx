@@ -17,6 +17,7 @@ import {
   useIssueAgentKey,
   useUpdateAgent,
 } from '@/lib/api/agents.js';
+import { useCan } from '@/lib/permissions.js';
 
 /**
  * My AI Agents (2026-12-07, at the owner's request).
@@ -27,6 +28,7 @@ import {
  * agent alone.
  */
 export function AgentsPage() {
+  const can = useCan();
   const agents = useAiAgents();
   const [creating, setCreating] = useState(false);
   const [credentials, setCredentials] = useState(null);
@@ -54,10 +56,12 @@ export function AgentsPage() {
     <Shell
       meta={`${list.length} of ${limit} used`}
       action={
-        <Button onClick={() => setCreating(true)} disabled={full}>
-          <Plus className="size-4" aria-hidden />
-          Create AI
-        </Button>
+        can('agents:create') ? (
+          <Button onClick={() => setCreating(true)} disabled={full}>
+            <Plus className="size-4" aria-hidden />
+            Create AI
+          </Button>
+        ) : null
       }
     >
       {full ? (
@@ -75,7 +79,9 @@ export function AgentsPage() {
               icon={Bot}
               title="No AI agents yet"
               description="Create your first AI, give it a name, then train it on your own data."
-              action={<Button onClick={() => setCreating(true)}>Create AI</Button>}
+              action={
+                can('agents:create') ? <Button onClick={() => setCreating(true)}>Create AI</Button> : null
+              }
             />
           </CardBody>
         </Card>
@@ -129,6 +135,7 @@ const KEY_LABELS = { LIVE: 'Live', TEST: 'Test', PUBLIC_WIDGET: 'Widget' };
 // =============================================================================
 
 function AgentCard({ agent, onRename, onKey }) {
+  const can = useCan();
   const confirm = useConfirm();
   const toast = useToast();
   const remove = useDeleteAgent();
@@ -180,9 +187,11 @@ function AgentCard({ agent, onRename, onKey }) {
             </div>
             <CopyLine label="Agent ID" value={agent.id} />
           </div>
-          <Button variant="ghost" size="sm" onClick={onRename} aria-label={`Rename ${agent.name}`}>
-            <Pencil className="size-4" aria-hidden />
-          </Button>
+          {can('agents:update') ? (
+            <Button variant="ghost" size="sm" onClick={onRename} aria-label={`Rename ${agent.name}`}>
+              <Pencil className="size-4" aria-hidden />
+            </Button>
+          ) : null}
         </div>
 
         <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -213,34 +222,42 @@ function AgentCard({ agent, onRename, onKey }) {
               ))}
             </ul>
           )}
-          <div className="mt-2 flex flex-wrap gap-2">
-            <Button variant="secondary" size="sm" onClick={() => newKey('TEST')} disabled={issue.isPending}>
-              New test key
-            </Button>
-            <Button variant="secondary" size="sm" onClick={() => newKey('LIVE')} disabled={issue.isPending}>
-              New live key
-            </Button>
-          </div>
+          {can('agents:manage_keys') ? (
+            <div className="mt-2 flex flex-wrap gap-2">
+              <Button variant="secondary" size="sm" onClick={() => newKey('TEST')} disabled={issue.isPending}>
+                New test key
+              </Button>
+              <Button variant="secondary" size="sm" onClick={() => newKey('LIVE')} disabled={issue.isPending}>
+                New live key
+              </Button>
+            </div>
+          ) : null}
         </div>
 
         <div className="mt-auto flex flex-wrap items-center gap-2 border-t border-line pt-4">
-          <Button to={`/app/training?agent=${agent.id}`}>
-            <GraduationCap className="size-4" aria-hidden />
-            Train
-          </Button>
-          <Button variant="secondary" to={`/app/playground?agent=${agent.id}`}>
-            <MessageSquare className="size-4" aria-hidden />
-            Try it
-          </Button>
-          <Button
-            variant="ghost"
-            className="ml-auto text-danger"
-            onClick={deleteAgent}
-            disabled={remove.isPending}
-          >
-            <Trash2 className="size-4" aria-hidden />
-            Delete
-          </Button>
+          {can('answers:read') ? (
+            <Button to={`/app/training?agent=${agent.id}`}>
+              <GraduationCap className="size-4" aria-hidden />
+              Train
+            </Button>
+          ) : null}
+          {can('playground:use') ? (
+            <Button variant="secondary" to={`/app/playground?agent=${agent.id}`}>
+              <MessageSquare className="size-4" aria-hidden />
+              Try it
+            </Button>
+          ) : null}
+          {can('agents:delete') ? (
+            <Button
+              variant="ghost"
+              className="ml-auto text-danger"
+              onClick={deleteAgent}
+              disabled={remove.isPending}
+            >
+              <Trash2 className="size-4" aria-hidden />
+              Delete
+            </Button>
+          ) : null}
         </div>
       </CardBody>
     </Card>

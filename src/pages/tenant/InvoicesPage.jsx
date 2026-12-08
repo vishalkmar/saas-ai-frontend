@@ -8,6 +8,7 @@ import { EmptyState, ErrorState, SkeletonRows } from '@/components/ui/states.jsx
 import { STATUS_TONES } from '@/components/ui/status-tones.js';
 import { downloadInvoicePdf, useMyInvoices, usePayInvoice } from '@/lib/api/billing.js';
 import { formatDate, formatEnum, money } from '@/lib/format.js';
+import { useCan } from '@/lib/permissions.js';
 
 /**
  * The customer's own invoices (module 9.02).
@@ -125,6 +126,7 @@ export function InvoicesPage() {
 }
 
 function InvoiceRow({ invoice, busy, onBusy, onFailure }) {
+  const mayPay = useCan()('billing:manage');
   const pay = usePayInvoice();
   const owing = invoice.outstandingMinor > 0 && !['VOID', 'REFUNDED'].includes(invoice.status);
 
@@ -182,7 +184,7 @@ function InvoiceRow({ invoice, busy, onBusy, onFailure }) {
       </td>
       <td className="px-4 py-3">
         <div className="flex justify-end gap-2">
-          {owing ? (
+          {owing && mayPay ? (
             <Button size="sm" onClick={handlePay} disabled={pay.isPending}>
               <ExternalLink className="size-3.5" aria-hidden />
               {pay.isPending ? 'Opening…' : 'Pay'}

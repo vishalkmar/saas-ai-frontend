@@ -5,6 +5,10 @@ import { MemoryRouter, useLocation } from 'react-router-dom';
 import { expect, it, vi } from 'vitest';
 import { FeedbackProvider } from '@/components/ui/feedback.jsx';
 
+// Phase 40.6: these screens hide what the viewer may not do; this file is
+// about the screen itself, so the viewer here may do everything.
+vi.mock('@/lib/permissions.js', async (original) => ({ ...(await original()), useCan: () => () => true }));
+
 /** Training Studio holds the training tabs (2026-11-18); the tab lives in the URL. */
 
 vi.mock('@/lib/api/tenant.js', () => ({

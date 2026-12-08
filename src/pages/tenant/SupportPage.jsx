@@ -10,6 +10,7 @@ import { EmptyState, ErrorState, LoadingState } from '@/components/ui/states.jsx
 import { STATUS_TONES } from '@/components/ui/status-tones.js';
 import { expectation, PRIORITIES, useMyTickets, useRaiseTicket } from '@/lib/api/support.js';
 import { formatDateTime, formatEnum } from '@/lib/format.js';
+import { useCan } from '@/lib/permissions.js';
 
 /**
  * Support (module 31.05) — raise a ticket, and the workspace's ticket history.
@@ -30,6 +31,7 @@ const PRIORITY_HELP = {
 const CATEGORIES = ['technical', 'billing', 'account', 'training', 'integrations', 'other'];
 
 export function SupportPage() {
+  const mayRaise = useCan()('support:create');
   const tickets = useMyTickets();
   const [raising, setRaising] = useState(false);
 
@@ -47,7 +49,7 @@ export function SupportPage() {
             Ask the team for help. Everyone in your workspace can see these tickets.
           </p>
         </div>
-        {raising ? null : (
+        {raising || !mayRaise ? null : (
           <Button onClick={() => setRaising(true)}>
             <Plus className="size-4" aria-hidden />
             New ticket

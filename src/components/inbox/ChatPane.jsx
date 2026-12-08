@@ -29,6 +29,7 @@ import {
   useSendReply,
   useUpdateConversation,
 } from '@/lib/api/inbox.js';
+import { useCan } from '@/lib/permissions.js';
 
 import { avatarTone, clock, dayLabel, formatPhone, initials } from './inbox-format.js';
 
@@ -37,6 +38,7 @@ import { avatarTone, clock, dayLabel, formatPhone, initials } from './inbox-form
  * once a teammate intervenes — a box to reply in.
  */
 export function ChatPane({ thread, onBack }) {
+  const can = useCan();
   const conversation = thread.data;
   const end = useRef(null);
   const count = conversation?.messages?.length ?? 0;
@@ -72,7 +74,7 @@ export function ChatPane({ thread, onBack }) {
         <li ref={end} aria-hidden="true" />
       </ol>
 
-      <Composer conversation={conversation} />
+      {can('inbox:reply') ? <Composer conversation={conversation} /> : null}
     </section>
   );
 }
@@ -80,6 +82,7 @@ export function ChatPane({ thread, onBack }) {
 // =============================================================================
 
 function ChatHeader({ conversation, onBack }) {
+  const can = useCan();
   const toast = useToast();
   const confirm = useConfirm();
   const update = useUpdateConversation(conversation.id);
@@ -112,9 +115,9 @@ function ChatHeader({ conversation, onBack }) {
           },
         },
     ...(conversation.humanTakeover
-      ? [{ label: 'Hand back to automation', run: () => release.mutate(undefined, { onSuccess: () => toast.success('Bots and the AI agent will answer again'), onError: fail }) }]
+      ? [{ label: 'Hand back to automation', permission: 'inbox:reply', run: () => release.mutate(undefined, { onSuccess: () => toast.success('Bots and the AI agent will answer again'), onError: fail }) }]
       : []),
-  ];
+  ].filter((action) => can(action.permission ?? 'inbox:update'));
 
   return (
     <header className="flex flex-wrap items-center gap-3 border-b border-line bg-surface-raised px-3 py-2">
@@ -156,8 +159,8 @@ function ChatHeader({ conversation, onBack }) {
             {conversation.bot.status === 'ACTIVE' ? ' · running' : ''}
           </span>
         ) : null}
-        <AssigneePicker conversation={conversation} onChange={(assignedToId) => update.mutate({ assignedToId }, { onError: fail })} />
-        <div className="relative">
+        {can('inbox:update') ? <AssigneePicker conversation={conversation} onChange={(assignedToId) => update.mutate({ assignedToId }, { onError: fail })} /> : null}
+        {actions.length === 0 ? null : <div className="relative">
           <button
             type="button"
             aria-label="Conversation actions"
@@ -187,7 +190,7 @@ function ChatHeader({ conversation, onBack }) {
               ))}
             </ul>
           ) : null}
-        </div>
+        </div>}
       </div>
 
       {tagging ? <TagEditor tags={conversation.tags} onSave={(tags) => update.mutate({ tags }, { onSuccess: () => setTagging(false), onError: fail })} onClose={() => setTagging(false)} /> : null}

@@ -93,22 +93,23 @@ export function ReportsPage() {
     <div className="space-y-6">
       <PageHeader quota={quota} />
 
-      {anyFormat ? (
-        <GenerateForm quota={quota} />
-      ) : (
-        <Card>
-          <CardBody className="flex flex-col items-center gap-3 py-10 text-center">
-            <Lock className="size-6 text-ink-subtle" aria-hidden />
-            <p className="max-w-sm text-sm text-ink-muted">
-              Your plan does not include reports. Generate PDF, Excel and PowerPoint files from a
-              plain-language question on a plan that does.
-            </p>
-            <Button to="/app/usage" size="sm" variant="secondary">
-              See plans
-            </Button>
-          </CardBody>
-        </Card>
-      )}
+      {can('reports:generate') &&
+        (anyFormat ? (
+          <GenerateForm quota={quota} />
+        ) : (
+          <Card>
+            <CardBody className="flex flex-col items-center gap-3 py-10 text-center">
+              <Lock className="size-6 text-ink-subtle" aria-hidden />
+              <p className="max-w-sm text-sm text-ink-muted">
+                Your plan does not include reports. Generate PDF, Excel and PowerPoint files from a
+                plain-language question on a plan that does.
+              </p>
+              <Button to="/app/usage" size="sm" variant="secondary">
+                See plans
+              </Button>
+            </CardBody>
+          </Card>
+        ))}
 
       <History reports={list} retentionDays={quota.retentionDays} />
     </div>
@@ -329,6 +330,7 @@ function History({ reports, retentionDays }) {
 }
 
 function ReportRow({ report }) {
+  const can = useCan();
   const rerun = useRerunReport();
   const remove = useDeleteReport();
   const [confirming, setConfirming] = useState(false);
@@ -388,7 +390,7 @@ function ReportRow({ report }) {
               {downloading ? 'Preparing…' : 'Download'}
             </Button>
           ) : null}
-          {!pending ? (
+          {!pending && can('reports:generate') ? (
             <Button
               size="sm"
               variant="secondary"
@@ -400,7 +402,7 @@ function ReportRow({ report }) {
               Run again
             </Button>
           ) : null}
-          {!pending && !confirming ? (
+          {!pending && !confirming && can('reports:delete') ? (
             <Button
               size="sm"
               variant="ghost"

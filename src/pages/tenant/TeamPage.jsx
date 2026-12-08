@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Mail, UserPlus, Users } from 'lucide-react';
+import { Mail, ShieldCheck, UserPlus, Users } from 'lucide-react';
+import { Link } from 'react-router-dom';
 
 import { Badge } from '@/components/ui/Badge.jsx';
 import { Button } from '@/components/ui/Button.jsx';
@@ -16,18 +17,48 @@ import {
   useRemoveMember,
   useResendInvite,
   useTeam,
+  useTenantRoles,
 } from '@/lib/api/tenant.js';
 import { formatDate, formatEnum } from '@/lib/format.js';
 import { useCan } from '@/lib/permissions.js';
 
-const ROLES = [
-  { value: 'OWNER', label: 'Owner', description: 'Everything, including billing and the team' },
-  { value: 'EDITOR', label: 'Editor', description: 'Train agents and manage content' },
-  { value: 'DEVELOPER', label: 'Developer', description: 'API keys, integrations and webhooks' },
+const BUILT_IN = [
+  { value: 'OWNER', label: 'Owner', description: 'Everything, including billing and the team', system: true },
+  { value: 'EDITOR', label: 'Editor', description: 'Train agents and manage content', system: true },
+  {
+    value: 'DEVELOPER',
+    label: 'Developer',
+    description: 'API keys, integrations and webhooks',
+    system: true,
+  },
 ];
 
 /**
- * Team & Roles (module 12.04).
+ * The roles a person can be given: the built-in three and, since Phase 40.6,
+ * the workspace's own. A role that holds something the viewer does not is
+ * offered but disabled — the server would refuse it anyway.
+ */
+function useRoleOptions() {
+  const can = useCan();
+  const roles = useTenantRoles();
+  const options = roles.data
+    ? roles.data.map((role) => ({
+        value: role.id,
+        label: role.name,
+        description: role.description ?? '',
+        system: role.system,
+        permissions: role.permissions,
+        members: role.members?.length ?? 0,
+      }))
+    : BUILT_IN;
+  return options.map((option) => ({
+    ...option,
+    grantable: !option.permissions || option.permissions.every((permission) => can(permission)),
+  }));
+}
+
+/**
+ * Team & Roles (module 12.04; custom roles Phase 40.6).
  *
  * The roles are explained on the screen rather than in a help article. A
  * dropdown of three words is one where somebody picks Owner because it sounds
@@ -43,6 +74,7 @@ export function TeamPage() {
   const changeRole = useChangeRole();
   const removeMember = useRemoveMember();
   const resendInvite = useResendInvite();
+  const roleOptions = useRoleOptions();
 
   const mayManage = can('team:manage');
   const members = data?.data ?? [];
@@ -138,7 +170,9 @@ export function TeamPage() {
                       <tr key={member.id} className="hover:bg-surface-sunken">
                         <td className="px-4 py-3">
                           <p className="font-medium text-ink">
-                            {member.firstName} {member.lastName}
+                            <Link to={`/app/team/${member.id}`} className="hover:underline">
+                              {member.firstName} {member.lastName}
+                            </Link>
                             {isSelf ? (
                               <span className="ml-2 text-xs font-normal text-ink-subtle">you</span>
                             ) : null}
@@ -150,22 +184,26 @@ export function TeamPage() {
                             <label>
                               <span className="sr-only">Role for {member.email}</span>
                               <select
-                                value={member.role}
+                                value={member.roleId ?? member.role}
                                 disabled={changeRole.isPending}
                                 onChange={(e) =>
                                   run(() => changeRole.mutateAsync({ id: member.id, role: e.target.value }))
                                 }
                                 className="rounded-lg border border-line px-2 py-1 text-sm"
                               >
-                                {ROLES.map((r) => (
-                                  <option key={r.value} value={r.value}>
+                                {roleOptions.map((r) => (
+                                  <option
+                                    key={r.value}
+                                    value={r.value}
+                                    disabled={!r.grantable && r.value !== (member.roleId ?? member.role)}
+                                  >
                                     {r.label}
                                   </option>
                                 ))}
                               </select>
                             </label>
                           ) : (
-                            <span className="text-ink-muted">{formatEnum(member.role)}</span>
+                            <span className="text-ink-muted">{member.roleName ?? formatEnum(member.role)}</span>
                           )}
                         </td>
                         <td className="px-4 py-3">
@@ -228,13 +266,27 @@ export function TeamPage() {
       </Card>
 
       <Card>
-        <CardHeader title="What each role can do" />
+        <CardHeader
+          title="What each role can do"
+          description="Click a person to see exactly what they can do."
+          action={
+            <Button size="sm" variant="secondary" to="/app/team/roles">
+              <ShieldCheck className="size-4" aria-hidden />
+              {mayManage ? 'Manage roles' : 'View roles'}
+            </Button>
+          }
+        />
         <CardBody className="p-0">
           <ul className="divide-y divide-line text-sm">
-            {ROLES.map((role) => (
+            {roleOptions.map((role) => (
               <li key={role.value} className="flex gap-4 px-4 py-3">
-                <span className="w-24 shrink-0 font-medium text-ink">{role.label}</span>
-                <span className="text-ink-muted">{role.description}</span>
+                <span className="w-32 shrink-0 font-medium text-ink">
+                  <Link to={`/app/team/roles/${role.value}`} className="hover:underline">
+                    {role.label}
+                  </Link>
+                </span>
+                <span className="flex-1 text-ink-muted">{role.description}</span>
+                {role.system ? null : <Badge tone="brand">custom</Badge>}
               </li>
             ))}
           </ul>
@@ -246,6 +298,7 @@ export function TeamPage() {
 
 function InviteForm({ onDone, onFailure }) {
   const invite = useInviteMember();
+  const roleOptions = useRoleOptions();
   const [form, setForm] = useState({
     email: '',
     firstName: '',
@@ -283,14 +336,14 @@ function InviteForm({ onDone, onFailure }) {
           <fieldset>
             <legend className="mb-2 text-sm font-medium text-ink">Role</legend>
             <div className="grid gap-2 sm:grid-cols-3">
-              {ROLES.map((role) => (
+              {roleOptions.map((role) => (
                 <label
                   key={role.value}
-                  className={`cursor-pointer rounded-lg border p-3 transition ${
+                  className={`rounded-lg border p-3 transition ${
                     form.role === role.value
                       ? 'border-brand-500 bg-brand-50'
                       : 'border-line hover:border-line-strong'
-                  }`}
+                  } ${role.grantable ? 'cursor-pointer' : 'cursor-not-allowed opacity-60'}`}
                 >
                   <input
                     type="radio"
@@ -298,6 +351,7 @@ function InviteForm({ onDone, onFailure }) {
                     value={role.value}
                     checked={form.role === role.value}
                     onChange={set('role')}
+                    disabled={!role.grantable}
                     className="sr-only"
                   />
                   <span className="block text-sm font-medium text-ink">{role.label}</span>

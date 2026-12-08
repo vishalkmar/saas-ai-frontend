@@ -29,6 +29,7 @@ import {
 import { useTenantOverview } from '@/lib/api/tenant.js';
 import { useWebhookEndpoints } from '@/lib/api/webhooks.js';
 import { FeatureGate, useEntitlements } from '@/lib/entitlements.jsx';
+import { useCan } from '@/lib/permissions.js';
 
 /**
  * The Integrations Hub, and the WhatsApp setup inside it (modules 22.06, 22.07).
@@ -275,6 +276,7 @@ function HowItWorks({ item }) {
 // =============================================================================
 
 function WhatsappCard({ integration, agents }) {
+  const mayManage = useCan()('integrations:manage');
   const status = useWhatsappStatus();
   const connect = useConnectIntegration();
   const check = useCheckIntegration();
@@ -399,10 +401,12 @@ function WhatsappCard({ integration, agents }) {
         {errors.form ? <FormError>{errors.form}</FormError> : null}
 
         <div className="flex flex-wrap items-center gap-2">
-          <Button onClick={submit} disabled={connect.isPending || !form.phoneNumberId.trim()}>
-            <Plug className="mr-1.5 h-4 w-4" aria-hidden="true" />
-            {connect.isPending ? 'Saving…' : integration ? 'Save changes' : 'Connect'}
-          </Button>
+          {mayManage ? (
+            <Button onClick={submit} disabled={connect.isPending || !form.phoneNumberId.trim()}>
+              <Plug className="mr-1.5 h-4 w-4" aria-hidden="true" />
+              {connect.isPending ? 'Saving…' : integration ? 'Save changes' : 'Connect'}
+            </Button>
+          ) : null}
 
           {integration ? (
             <>
@@ -415,19 +419,21 @@ function WhatsappCard({ integration, agents }) {
                 {check.isPending ? 'Checking…' : 'Check connection'}
               </Button>
 
-              <Button
-                variant="ghost"
-                onClick={() => disconnect.mutate(integration.id)}
-                disabled={disconnect.isPending}
-              >
-                <Unplug className="mr-1.5 h-4 w-4" aria-hidden="true" />
-                Disconnect
-              </Button>
+              {mayManage ? (
+                <Button
+                  variant="ghost"
+                  onClick={() => disconnect.mutate(integration.id)}
+                  disabled={disconnect.isPending}
+                >
+                  <Unplug className="mr-1.5 h-4 w-4" aria-hidden="true" />
+                  Disconnect
+                </Button>
+              ) : null}
             </>
           ) : null}
         </div>
 
-        {integration?.status === 'CONNECTED' ? <TestSend /> : null}
+        {integration?.status === 'CONNECTED' && mayManage ? <TestSend /> : null}
       </CardBody>
     </Card>
   );
@@ -439,6 +445,7 @@ function WhatsappCard({ integration, agents }) {
  * is, and chooses webhook or polling — so the form is as short as the setup.
  */
 function TelegramCard({ integration, agents }) {
+  const mayManage = useCan()('integrations:manage');
   const connect = useConnectIntegration();
   const check = useCheckIntegration();
   const disconnect = useDisconnectIntegration();
@@ -546,10 +553,12 @@ function TelegramCard({ integration, agents }) {
         {errors.form ? <FormError>{errors.form}</FormError> : null}
 
         <div className="flex flex-wrap items-center gap-2">
-          <Button onClick={submit} disabled={connect.isPending || (!integration && !botToken.trim())}>
-            <Plug className="size-4" aria-hidden="true" />
-            {integration ? 'Save' : 'Connect'}
-          </Button>
+          {mayManage ? (
+            <Button onClick={submit} disabled={connect.isPending || (!integration && !botToken.trim())}>
+              <Plug className="size-4" aria-hidden="true" />
+              {integration ? 'Save' : 'Connect'}
+            </Button>
+          ) : null}
           {integration ? (
             <>
               <Button
@@ -566,23 +575,25 @@ function TelegramCard({ integration, agents }) {
                   Open in Telegram
                 </Button>
               ) : null}
-              <Button
-                variant="ghost"
-                className="text-danger"
-                onClick={async () => {
-                  const ok = await confirm({
-                    title: 'Disconnect Telegram?',
-                    description:
-                      'Your agent stops answering on this bot straight away, and the stored token is deleted. Past conversations stay in the Inbox.',
-                    confirmLabel: 'Disconnect',
-                    destructive: true,
-                  });
-                  if (ok) disconnect.mutate(integration.id);
-                }}
-              >
-                <Unplug className="size-4" aria-hidden="true" />
-                Disconnect
-              </Button>
+              {mayManage ? (
+                <Button
+                  variant="ghost"
+                  className="text-danger"
+                  onClick={async () => {
+                    const ok = await confirm({
+                      title: 'Disconnect Telegram?',
+                      description:
+                        'Your agent stops answering on this bot straight away, and the stored token is deleted. Past conversations stay in the Inbox.',
+                      confirmLabel: 'Disconnect',
+                      destructive: true,
+                    });
+                    if (ok) disconnect.mutate(integration.id);
+                  }}
+                >
+                  <Unplug className="size-4" aria-hidden="true" />
+                  Disconnect
+                </Button>
+              ) : null}
             </>
           ) : null}
         </div>

@@ -15,6 +15,7 @@ import {
   usePollMailbox,
   useSendDraft,
 } from '@/lib/api/integrations.js';
+import { useCan } from '@/lib/permissions.js';
 
 /**
  * The email channel setup, and the drafts it produces (module 23.06).
@@ -34,6 +35,8 @@ import {
  */
 
 export function EmailChannelCard({ integration, agents }) {
+  // Phase 40.6: connecting needs integrations:manage; sending a draft, inbox:reply.
+  const mayManage = useCan()('integrations:manage');
   const status = useEmailStatus();
   const connect = useConnectIntegration();
   const check = useCheckIntegration();
@@ -211,7 +214,7 @@ export function EmailChannelCard({ integration, agents }) {
         {errors.form ? <FormError>{errors.form}</FormError> : null}
 
         <div className="flex flex-wrap items-center gap-2">
-          <Button onClick={submit} disabled={connect.isPending || !ready}>
+          <Button onClick={submit} disabled={connect.isPending || !ready || !mayManage}>
             <Plug className="mr-1.5 h-4 w-4" aria-hidden="true" />
             {connect.isPending ? 'Saving…' : integration ? 'Save changes' : 'Connect'}
           </Button>
@@ -230,7 +233,7 @@ export function EmailChannelCard({ integration, agents }) {
               <Button
                 variant="ghost"
                 onClick={() => disconnect.mutate(integration.id)}
-                disabled={disconnect.isPending}
+                disabled={disconnect.isPending || !mayManage}
               >
                 <Unplug className="mr-1.5 h-4 w-4" aria-hidden="true" />
                 Disconnect
@@ -239,7 +242,7 @@ export function EmailChannelCard({ integration, agents }) {
           ) : null}
         </div>
 
-        {integration?.status === 'CONNECTED' ? <Drafts autoSend={live.autoSend} /> : null}
+        {integration?.status === 'CONNECTED' ? <Drafts autoSend={live.autoSend} mayManage={mayManage} /> : null}
       </CardBody>
     </Card>
   );
@@ -254,7 +257,7 @@ export function EmailChannelCard({ integration, agents }) {
  * an agent answer their support mail unsupervised should be looking at what it
  * would have sent while they decide.
  */
-function Drafts({ autoSend }) {
+function Drafts({ autoSend, mayManage }) {
   const drafts = useEmailDrafts();
   const settings = useEmailSettings();
   const poll = usePollMailbox();
@@ -276,7 +279,7 @@ function Drafts({ autoSend }) {
         </div>
 
         <div className="flex gap-2">
-          <Button variant="ghost" size="sm" onClick={() => poll.mutate()} disabled={poll.isPending}>
+          <Button variant="ghost" size="sm" onClick={() => poll.mutate()} disabled={poll.isPending || !mayManage}>
             <Inbox className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
             {poll.isPending ? 'Reading…' : 'Read now'}
           </Button>
@@ -285,7 +288,7 @@ function Drafts({ autoSend }) {
             variant={autoSend ? 'ghost' : 'secondary'}
             size="sm"
             onClick={() => settings.mutate({ autoSend: !autoSend })}
-            disabled={settings.isPending}
+            disabled={settings.isPending || !mayManage}
           >
             {autoSend ? 'Review each reply instead' : 'Let it reply automatically'}
           </Button>
@@ -314,6 +317,7 @@ function Drafts({ autoSend }) {
 }
 
 function Draft({ draft }) {
+  const mayReply = useCan()('inbox:reply');
   const [body, setBody] = useState(draft.body);
   const send = useSendDraft();
 
@@ -362,7 +366,7 @@ function Draft({ draft }) {
         <Button
           size="sm"
           onClick={() => send.mutate({ id: draft.id, text: edited ? body : undefined })}
-          disabled={send.isPending || send.isSuccess || !body.trim()}
+          disabled={send.isPending || send.isSuccess || !body.trim() || !mayReply}
         >
           <Send className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
           {send.isSuccess ? 'Sent' : send.isPending ? 'Sending…' : edited ? 'Send edited' : 'Send'}

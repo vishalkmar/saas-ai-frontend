@@ -6,6 +6,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { FeedbackProvider } from '@/components/ui/feedback.jsx';
 import { a11yViolations } from './a11y.js';
 
+// Phase 40.6: these screens hide what the viewer may not do; this file is
+// about the screen itself, so the viewer here may do everything.
+vi.mock('@/lib/permissions.js', async (original) => ({ ...(await original()), useCan: () => () => true }));
+
 /** My AI Agents (2026-12-07). The server is a small in-memory fake. */
 
 const server = vi.hoisted(() => ({ agents: [], limit: 5, posts: [] }));

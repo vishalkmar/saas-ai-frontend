@@ -120,10 +120,15 @@ describe('sidebar labels (Phase 35–36)', () => {
       const component = routeElement(to);
       const file = componentFiles[component];
       if (!file) continue; // a placeholder route
-      const source = readFileSync(path.join(root, file), 'utf8');
+      let source = readFileSync(path.join(root, file), 'utf8');
+      // A page shared by both sides takes its title from a kit (Phase 40.6).
+      if (source.includes('kit.title')) source += readFileSync(path.join(root, 'lib/role-kits.js'), 'utf8');
       const variants = [label, label.replace(/&/g, '&amp;')];
       const titled = variants.some(
-        (text) => source.includes(`>${text}</h1>`) || source.includes(`title="${text}"`),
+        (text) =>
+          source.includes(`>${text}</h1>`) ||
+          source.includes(`title="${text}"`) ||
+          source.includes(`title: '${text}'`),
       );
       checked += 1;
       if (!titled) mismatched.push(`${label} → ${file}`);

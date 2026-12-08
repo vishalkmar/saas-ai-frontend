@@ -8,6 +8,7 @@ import { Select } from '@/components/ui/Select.jsx';
 import { useToast } from '@/components/ui/feedback.jsx';
 import { formatDateTime } from '@/lib/format.js';
 import { useAddNote, useAssignees, useNotes, useUpdateContact } from '@/lib/api/inbox.js';
+import { useCan } from '@/lib/permissions.js';
 
 import { formatPhone } from './inbox-format.js';
 
@@ -49,6 +50,7 @@ export function ContactPanel({ conversation }) {
 }
 
 function ContactInfo({ conversation }) {
+  const mayUpdate = useCan()('inbox:update');
   const [editing, setEditing] = useState(false);
   const contact = conversation.contact;
 
@@ -59,7 +61,7 @@ function ContactInfo({ conversation }) {
       <section className="rounded-lg border border-line">
         <header className="flex items-center justify-between border-b border-line px-3 py-2">
           <h3 className="text-xs font-semibold uppercase tracking-wide text-ink">Contact</h3>
-          <Button variant="secondary" size="sm" onClick={() => setEditing(true)}>
+          <Button variant="secondary" size="sm" onClick={() => setEditing(true)} disabled={!mayUpdate}>
             <Pencil className="size-3.5" aria-hidden="true" />
             Edit
           </Button>
@@ -205,6 +207,7 @@ function ContactForm({ conversation, onDone }) {
 }
 
 function Notes({ conversation }) {
+  const mayUpdate = useCan()('inbox:update');
   const notes = useNotes(conversation.id, { enabled: true });
   const add = useAddNote(conversation.id);
   const [text, setText] = useState('');
@@ -231,7 +234,7 @@ function Notes({ conversation }) {
         </label>
         {add.isError ? <FormError>{add.error.message}</FormError> : null}
         <div className="flex justify-end">
-          <Button type="submit" size="sm" disabled={!text.trim() || add.isPending}>
+          <Button type="submit" size="sm" disabled={!text.trim() || add.isPending || !mayUpdate}>
             Save note
           </Button>
         </div>

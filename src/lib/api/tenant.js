@@ -7,6 +7,10 @@ export const tenantKeys = {
   me: () => ['tenant', 'me'],
   overview: (days) => ['tenant', 'overview', days],
   team: () => ['tenant', 'team'],
+  roles: () => ['tenant', 'roles'],
+  role: (id) => ['tenant', 'roles', id],
+  catalogue: ['tenant-catalogue'],
+  access: (id) => ['tenant', 'team', id, 'access'],
   search: (q) => ['tenant', 'search', q],
 };
 
@@ -81,6 +85,69 @@ export function useRemoveMember() {
   return useMutation({
     mutationFn: (id) => api.delete(`/tenant/team/${id}`),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: tenantKeys.all }),
+  });
+}
+
+// --- roles (Phase 40.6) -------------------------------------------------------
+
+/** The workspace's roles: the three built-in ones and its own, with who holds each. */
+export function useTenantRoles() {
+  return useQuery({
+    queryKey: tenantKeys.roles(),
+    queryFn: ({ signal }) => api.get('/tenant/roles', { signal }),
+    select: (payload) => payload.data,
+  });
+}
+
+export function useTenantRole(id) {
+  return useQuery({
+    queryKey: tenantKeys.role(id),
+    queryFn: ({ signal }) => api.get(`/tenant/roles/${id}`, { signal }),
+    select: (payload) => payload.data,
+    enabled: Boolean(id),
+  });
+}
+
+/** Every workspace permission, by screen. Fixed while the dashboard is open. */
+export function useTenantCatalogue() {
+  return useQuery({
+    queryKey: tenantKeys.catalogue,
+    queryFn: ({ signal }) => api.get('/tenant/roles/catalogue', { signal }),
+    select: (payload) => payload.data,
+    staleTime: Infinity,
+  });
+}
+
+function useTenantRoleMutation(mutationFn) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn,
+    // Roles change what the team list and every role page say.
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: tenantKeys.all }),
+  });
+}
+
+export function useCreateTenantRole() {
+  return useTenantRoleMutation((body) => api.post('/tenant/roles', body).then((payload) => payload.data));
+}
+
+export function useUpdateTenantRole() {
+  return useTenantRoleMutation(({ id, ...patch }) =>
+    api.patch(`/tenant/roles/${id}`, patch).then((payload) => payload.data),
+  );
+}
+
+export function useDeleteTenantRole() {
+  return useTenantRoleMutation((id) => api.delete(`/tenant/roles/${id}`));
+}
+
+/** What one member can do, permission by permission, and from which role. */
+export function useMemberAccess(id) {
+  return useQuery({
+    queryKey: tenantKeys.access(id),
+    queryFn: ({ signal }) => api.get(`/tenant/team/${id}/access`, { signal }),
+    select: (payload) => payload.data,
+    enabled: Boolean(id),
   });
 }
 

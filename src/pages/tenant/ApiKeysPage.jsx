@@ -9,6 +9,7 @@ import { Select } from '@/components/ui/Select.jsx';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/states.jsx';
 import { useApiKeys, useCreateApiKey, useRevokeApiKey } from '@/lib/api/api-keys.js';
 import { useTenantOverview } from '@/lib/api/tenant.js';
+import { useCan } from '@/lib/permissions.js';
 
 /**
  * API Keys & SDK (module 26.07).
@@ -40,6 +41,7 @@ const SCOPES = [
 ];
 
 export function ApiKeysPage() {
+  const can = useCan();
   const keys = useApiKeys();
   const overview = useTenantOverview();
 
@@ -60,8 +62,8 @@ export function ApiKeysPage() {
 
       {issued ? <IssuedKey issued={issued} onDismiss={() => setIssued(null)} /> : null}
 
-      <CreateKey agents={agents} onIssued={setIssued} />
-      <KeyList keys={live} />
+      {can('api_keys:manage') ? <CreateKey agents={agents} onIssued={setIssued} /> : null}
+      <KeyList keys={live} mayRevoke={can('api_keys:manage')} />
       <Snippets />
     </div>
   );
@@ -218,7 +220,7 @@ function CreateKey({ agents, onIssued }) {
   );
 }
 
-function KeyList({ keys }) {
+function KeyList({ keys, mayRevoke }) {
   const revoke = useRevokeApiKey();
   const [confirming, setConfirming] = useState(null);
 
@@ -252,37 +254,38 @@ function KeyList({ keys }) {
               </p>
             </div>
 
-            {confirming === key.id ? (
-              <div className="flex items-center gap-2">
-                {/*
-                 * Revoking is instant and cannot be undone — anything using
-                 * this key stops working the moment it is clicked. Worth one
-                 * extra click.
-                 */}
-                <span className="text-sm text-ink-muted">Anything using it stops working.</span>
+            {mayRevoke &&
+              (confirming === key.id ? (
+                <div className="flex items-center gap-2">
+                  {/*
+                   * Revoking is instant and cannot be undone — anything using
+                   * this key stops working the moment it is clicked. Worth one
+                   * extra click.
+                   */}
+                  <span className="text-sm text-ink-muted">Anything using it stops working.</span>
+                  <Button
+                    variant="danger"
+                    size="sm"
+                    onClick={() => revoke.mutate(key.id, { onSuccess: () => setConfirming(null) })}
+                    disabled={revoke.isPending}
+                  >
+                    Revoke
+                  </Button>
+                  <Button variant="ghost" size="sm" onClick={() => setConfirming(null)}>
+                    Cancel
+                  </Button>
+                </div>
+              ) : (
                 <Button
-                  variant="danger"
+                  variant="ghost"
                   size="sm"
-                  onClick={() => revoke.mutate(key.id, { onSuccess: () => setConfirming(null) })}
-                  disabled={revoke.isPending}
+                  onClick={() => setConfirming(key.id)}
+                  aria-label={`Revoke ${key.name}`}
                 >
+                  <Trash2 className="h-4 w-4" />
                   Revoke
                 </Button>
-                <Button variant="ghost" size="sm" onClick={() => setConfirming(null)}>
-                  Cancel
-                </Button>
-              </div>
-            ) : (
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => setConfirming(key.id)}
-                aria-label={`Revoke ${key.name}`}
-              >
-                <Trash2 className="h-4 w-4" />
-                Revoke
-              </Button>
-            )}
+              ))}
           </div>
         ))}
       </CardBody>

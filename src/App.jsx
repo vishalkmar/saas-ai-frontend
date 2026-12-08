@@ -76,6 +76,15 @@ const WorkspaceSettings = lazy(() =>
   import('@/pages/tenant/WorkspaceSettings.jsx').then((m) => ({ default: m.WorkspaceSettings })),
 );
 const TeamPage = lazy(() => import('@/pages/tenant/TeamPage.jsx').then((m) => ({ default: m.TeamPage })));
+const TeamRolesPage = lazy(() =>
+  import('@/pages/tenant/TeamRolesPages.jsx').then((m) => ({ default: m.TeamRolesPage })),
+);
+const TeamRoleEditor = lazy(() =>
+  import('@/pages/tenant/TeamRolesPages.jsx').then((m) => ({ default: m.TeamRoleEditor })),
+);
+const TeamMemberPage = lazy(() =>
+  import('@/pages/tenant/TeamRolesPages.jsx').then((m) => ({ default: m.TeamMemberPage })),
+);
 const IntegrationsHub = lazy(() =>
   import('@/pages/tenant/IntegrationsHub.jsx').then((m) => ({ default: m.IntegrationsHub })),
 );
@@ -269,6 +278,10 @@ export function App() {
             <Route path="invoices" element={<InvoicesPage />} />
             <Route path="settings" element={<WorkspaceSettings />} />
             <Route path="team" element={<TeamPage />} />
+            <Route path="team/roles" element={<TeamRolesPage />} />
+            <Route path="team/roles/new" element={<TeamRoleEditor />} />
+            <Route path="team/roles/:id" element={<TeamRoleEditor />} />
+            <Route path="team/:id" element={<TeamMemberPage />} />
             <Route path="notifications" element={<NotificationsPage />} />
             <Route path="agents" element={<AgentsPage />} />
             <Route path="training" element={<TrainingStudio />} />

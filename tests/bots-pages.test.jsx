@@ -7,6 +7,14 @@ import { FeedbackProvider } from '@/components/ui/feedback.jsx';
 
 import { a11yViolations } from './a11y.js';
 
+// Phase 40.6: these screens hide what the viewer may not do; this file is
+// about the screen itself, so the viewer here may do everything.
+const viewer = vi.hoisted(() => ({ denied: [] }));
+vi.mock('@/lib/permissions.js', async (original) => ({
+  ...(await original()),
+  useCan: () => (permission) => !viewer.denied.includes(permission),
+}));
+
 /**
  * Phase 38 — the Bots list, the Create Bot panel and the flow editor.
  *
@@ -135,6 +143,7 @@ beforeEach(() => {
   state.bots = [BOT, { ...BOT, id: 'bot-2', name: 'Salalah GCC', status: 'DRAFT', sessions7d: 0, triggers: ['Hello! I want to know more'] }];
   state.bot = { ...BOT, flow: FLOW };
   state.publishError = null;
+  viewer.denied = [];
 });
 
 describe('the Bots list', () => {
@@ -222,6 +231,27 @@ describe('the flow editor', () => {
     }
     // Live and unchanged: nothing to republish.
     expect(screen.getByRole('button', { name: 'Republish' })).toBeDisabled();
+  });
+
+  it('shows the flow without a way to change it to somebody who may only look', () => {
+    viewer.denied = ['bots:edit', 'bots:publish'];
+    at('/app/bots/bot-1', <BotEditor />, '/app/bots/:id');
+
+    expect(screen.getByText('Thank you for showing interest.')).toBeInTheDocument();
+    expect(screen.getByText('View only')).toBeInTheDocument();
+    expect(screen.queryByRole('complementary', { name: 'Flow elements' })).not.toBeInTheDocument();
+    for (const name of ['Republish', 'Settings', 'Test']) {
+      expect(screen.queryByRole('button', { name })).not.toBeInTheDocument();
+    }
+  });
+
+  it('lets somebody who may edit but not publish keep working on the draft', () => {
+    viewer.denied = ['bots:publish'];
+    at('/app/bots/bot-1', <BotEditor />, '/app/bots/:id');
+
+    expect(screen.getByRole('complementary', { name: 'Flow elements' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Settings' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Republish' })).not.toBeInTheDocument();
   });
 
   it('adds a step from the palette and opens its settings', async () => {

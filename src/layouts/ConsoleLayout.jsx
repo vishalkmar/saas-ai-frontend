@@ -1,6 +1,6 @@
 import { Lock, Menu, X } from 'lucide-react';
 import { useState } from 'react';
-import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
+import { Link, Navigate, NavLink, Outlet, useLocation } from 'react-router-dom';
 
 import { Breadcrumb } from '@/components/Breadcrumb.jsx';
 import { GlobalSearch } from '@/components/GlobalSearch.jsx';
@@ -27,10 +27,17 @@ export function ConsoleLayout({ nav, brand, homeTo, realm, actions = null, showU
   // a screen of refused requests. The API refuses them regardless.
   const needed = pagePermission(nav, pathname, homeTo);
   const allowed = !needed || can(needed);
+  // Phase 40.6: a role without the home page (say, inbox only) starts at the
+  // first page it may open, rather than on a refusal.
+  const shown = visibleNav(nav, can);
+  const homeNeeds = pagePermission(nav, homeTo, homeTo);
+  const startTo = !homeNeeds || can(homeNeeds) ? homeTo : (shown[0]?.items[0]?.to ?? homeTo);
+  const atHome = (pathname.replace(/\/$/, '') || '/') === homeTo;
+  const owner = realm === 'Admin Console' ? 'a Super Admin' : 'an Owner of this workspace';
 
   const sidebar = (
     <nav className="flex h-full flex-col gap-6 overflow-y-auto px-3 py-5" aria-label={`${realm} navigation`}>
-      <Link to={homeTo} className="flex items-center gap-2.5 px-2" onClick={() => setMobileOpen(false)}>
+      <Link to={startTo} className="flex items-center gap-2.5 px-2" onClick={() => setMobileOpen(false)}>
         <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-brand-600 text-sm font-bold text-white">
           AI
         </span>
@@ -45,7 +52,7 @@ export function ConsoleLayout({ nav, brand, homeTo, realm, actions = null, showU
         <ThemeToggle />
       </div>
 
-      {visibleNav(nav, can).map((group) => (
+      {shown.map((group) => (
         <div key={group.section}>
           <p className="px-2 pb-1.5 text-xs font-semibold uppercase tracking-wide text-ink-subtle">
             {group.section}
@@ -146,22 +153,22 @@ export function ConsoleLayout({ nav, brand, homeTo, realm, actions = null, showU
         </header>
 
         <main className="min-w-0 flex-1">
-          {allowed ? (
-            <Outlet />
-          ) : (
+          {allowed ? <Outlet /> : null}
+          {!allowed && atHome && startTo !== homeTo ? <Navigate to={startTo} replace /> : null}
+          {!allowed && !(atHome && startTo !== homeTo) ? (
             <div className="mx-auto max-w-3xl p-6">
               <EmptyState
                 icon={Lock}
                 title="You do not have access to this page"
-                description="Your role does not include it. Ask a Super Admin if you need it."
+                description={`Your role does not include it. Ask ${owner} if you need it.`}
                 action={
-                  <Button variant="secondary" to={homeTo}>
+                  <Button variant="secondary" to={startTo}>
                     Go to the start page
                   </Button>
                 }
               />
             </div>
-          )}
+          ) : null}
         </main>
       </div>
     </div>

@@ -8,15 +8,9 @@ import { Card, CardBody, CardHeader } from '@/components/ui/Card.jsx';
 import { useConfirm, useToast } from '@/components/ui/feedback.jsx';
 import { Field, FormError } from '@/components/ui/Field.jsx';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/states.jsx';
-import {
-  isForbidden,
-  useAdminRole,
-  useCreateRole,
-  useDeleteRole,
-  useRoleCatalogue,
-  useUpdateRole,
-} from '@/lib/api/console.js';
+import { isForbidden } from '@/lib/api/console.js';
 import { useCan } from '@/lib/permissions.js';
+import { ADMIN_ROLE_KIT } from '@/lib/role-kits.js';
 
 /**
  * One role: create, view, edit, clone, delete (Phase 40.2).
@@ -29,6 +23,9 @@ import { useCan } from '@/lib/permissions.js';
  * Built-in roles open read-only; "Clone" starts a custom role from them.
  * Permissions the signed-in person does not hold are greyed out: the server
  * refuses to let anyone grant what they lack, and the screen says so first.
+ *
+ * Since Phase 40.6 the same editor serves a workspace's own roles: `kit`
+ * (lib/role-kits.js) supplies the data, paths and words for either side.
  */
 
 const LEVELS = [
@@ -37,14 +34,14 @@ const LEVELS = [
   { key: 'manage', label: 'Manage', hint: 'Money, access, deleting' },
 ];
 
-export function RoleEditor() {
+export function RoleEditor({ kit = ADMIN_ROLE_KIT }) {
   const { id } = useParams();
   const [params] = useSearchParams();
   const creating = !id;
   const from = creating ? params.get('from') : null;
 
-  const catalogue = useRoleCatalogue();
-  const existing = useAdminRole(id ?? from);
+  const catalogue = kit.useCatalogue();
+  const existing = kit.useRole(id ?? from);
 
   if (catalogue.isPending || ((id || from) && existing.isPending)) {
     return <LoadingState label="Loading role…" />;
@@ -52,7 +49,7 @@ export function RoleEditor() {
   if (isForbidden(catalogue.error) || isForbidden(existing.error)) {
     return (
       <div className="mx-auto max-w-6xl p-6">
-        <EmptyState icon={Lock} title="You cannot view roles" description="Ask a Super Admin for access." />
+        <EmptyState icon={Lock} title="You cannot view roles" description={`Ask ${kit.askWho} for access.`} />
       </div>
     );
   }
@@ -69,6 +66,7 @@ export function RoleEditor() {
   return (
     <RoleForm
       key={id ?? `new-${from ?? ''}`}
+      kit={kit}
       resources={catalogue.data.resources}
       role={creating ? null : source}
       template={creating ? source : null}
@@ -76,16 +74,16 @@ export function RoleEditor() {
   );
 }
 
-function RoleForm({ resources, role, template }) {
+function RoleForm({ kit, resources, role, template }) {
   const can = useCan();
   const navigate = useNavigate();
   const toast = useToast();
   const confirm = useConfirm();
-  const create = useCreateRole();
-  const update = useUpdateRole();
-  const remove = useDeleteRole();
+  const create = kit.useCreate();
+  const update = kit.useUpdate();
+  const remove = kit.useDelete();
 
-  const readOnly = Boolean(role?.system) || !can('roles:manage');
+  const readOnly = Boolean(role?.system) || !can(kit.manage);
   const initial = role ?? template;
   const [name, setName] = useState(() => {
     if (role) return role.name;
@@ -141,7 +139,7 @@ function RoleForm({ resources, role, template }) {
       } else {
         const created = await create.mutateAsync(body);
         toast.success(`Created ${created.name}`);
-        navigate(`/admin/roles/${created.id}`, { replace: true });
+        navigate(`${kit.base}/${created.id}`, { replace: true });
       }
     } catch {
       // Shown above the form.
@@ -159,7 +157,7 @@ function RoleForm({ resources, role, template }) {
     try {
       await remove.mutateAsync(role.id);
       toast.success(`Deleted ${role.name}`);
-      navigate('/admin/roles');
+      navigate(kit.base);
     } catch (error) {
       toast.error(error.message);
     }
@@ -179,10 +177,7 @@ function RoleForm({ resources, role, template }) {
   return (
     <form onSubmit={save} className="mx-auto max-w-6xl space-y-6 p-6">
       <div>
-        <Link
-          to="/admin/roles"
-          className="inline-flex items-center gap-1.5 text-sm text-ink-muted hover:text-ink"
-        >
+        <Link to={kit.base} className="inline-flex items-center gap-1.5 text-sm text-ink-muted hover:text-ink">
           <ArrowLeft className="size-4" aria-hidden="true" />
           All roles
         </Link>
@@ -199,13 +194,13 @@ function RoleForm({ resources, role, template }) {
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
-            {role && can('roles:manage') ? (
-              <Button variant="secondary" to={`/admin/roles/new?from=${role.id}`}>
+            {role && can(kit.manage) ? (
+              <Button variant="secondary" to={`${kit.base}/new?from=${role.id}`}>
                 <Copy className="size-4" aria-hidden="true" />
                 Clone
               </Button>
             ) : null}
-            {role && !role.system && can('roles:manage') ? (
+            {role && !role.system && can(kit.manage) ? (
               <Button variant="ghost" className="text-danger" onClick={destroy} disabled={remove.isPending}>
                 <Trash2 className="size-4" aria-hidden="true" />
                 Delete
@@ -352,7 +347,7 @@ function RoleForm({ resources, role, template }) {
         <Card>
           <CardHeader
             title={`Who holds this role (${role.members.length})`}
-            description="Change a person's role on the Staff page."
+            description={kit.holdersHint}
           />
           <CardBody>
             {role.members.length === 0 ? (
@@ -376,7 +371,7 @@ function RoleForm({ resources, role, template }) {
 
       {readOnly ? null : (
         <div className="sticky bottom-0 flex justify-end gap-2 border-t border-line bg-surface-raised/90 py-3 backdrop-blur">
-          <Button variant="ghost" to="/admin/roles">
+          <Button variant="ghost" to={kit.base}>
             Cancel
           </Button>
           <Button

@@ -10,6 +10,7 @@ import { ErrorState, LoadingState } from '@/components/ui/states.jsx';
 import { STATUS_TONES } from '@/components/ui/status-tones.js';
 import { expectation, useCloseTicket, useMyTicket, useReplyToTicket } from '@/lib/api/support.js';
 import { formatDateTime, formatEnum } from '@/lib/format.js';
+import { useCan } from '@/lib/permissions.js';
 
 /**
  * One ticket, as the customer sees it (module 31.05): the original problem,
@@ -17,6 +18,7 @@ import { formatDateTime, formatEnum } from '@/lib/format.js';
  * what this screen is sent, so there is nothing here to hide.
  */
 export function TicketPage() {
+  const mayReply = useCan()('support:create');
   const { id } = useParams();
   const { data: ticket, isLoading, isError, error, refetch } = useMyTicket(id);
 
@@ -57,9 +59,8 @@ export function TicketPage() {
         <p className="text-sm text-ink-muted">
           This ticket is closed. If the problem is back, raise a new ticket and mention {ticket.number}.
         </p>
-      ) : (
-        <Reply ticket={ticket} />
-      )}
+      ) : null}
+      {!closed && mayReply ? <Reply ticket={ticket} /> : null}
     </div>
   );
 }

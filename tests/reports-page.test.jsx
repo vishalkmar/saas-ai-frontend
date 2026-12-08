@@ -26,7 +26,13 @@ const state = vi.hoisted(() => ({ reports: [], quota: {}, role: 'OWNER' }));
 vi.mock('@/lib/auth-context.jsx', () => ({
   useAuth: () => ({
     // Phase 40.5: the page asks for reports:read, which a Developer lacks.
-    user: { role: state.role, permissions: state.role === 'DEVELOPER' ? [] : ['reports:read'] },
+    user: {
+      role: state.role,
+      permissions: {
+        DEVELOPER: [],
+        READER: ['reports:read'],
+      }[state.role] ?? ['reports:read', 'reports:generate', 'reports:delete'],
+    },
   }),
 }));
 
@@ -241,6 +247,15 @@ describe('roles', () => {
 
     expect(screen.getByText('Your role does not include reports')).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'New report' })).not.toBeInTheDocument();
+  });
+  it('shows a custom read-only role the history, without the form or the buttons that change it', () => {
+    state.role = 'READER';
+    state.reports = [READY];
+    renderPage();
+
+    expect(screen.getByText(READY.title)).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'New report' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: `Delete ${READY.title}` })).not.toBeInTheDocument();
   });
 });
 

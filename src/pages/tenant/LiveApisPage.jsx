@@ -19,6 +19,7 @@ import {
   useTestLiveApi,
   useUpdateLiveApi,
 } from '@/lib/api/live-apis.js';
+import { useCan } from '@/lib/permissions.js';
 
 /**
  * Live API Integration (2026-11-18).
@@ -29,6 +30,7 @@ import {
  * an API is only called while it is switched on.
  */
 export function LiveApisPage({ embedded = false }) {
+  const mayManage = useCan()('live_apis:manage');
   const { agents, agentId, setAgentId, isPending, error, refetch } = useAgentChoice();
   const list = useLiveApis(agentId);
   const [editing, setEditing] = useState(null); // null | 'new' | api
@@ -57,7 +59,7 @@ export function LiveApisPage({ embedded = false }) {
           ) : null
         }
         actions={
-          agentId ? (
+          agentId && mayManage ? (
             <Button onClick={() => setEditing('new')}>
               <Plus className="size-4" aria-hidden="true" /> Add API
             </Button>
@@ -90,9 +92,11 @@ export function LiveApisPage({ embedded = false }) {
               title="No live APIs yet"
               description="Add a GET endpoint — like https://api.yourshop.com/orders/{{order_id}} — and describe when the agent should use it."
               action={
-                <Button onClick={() => setEditing('new')}>
-                  <Plus className="size-4" aria-hidden="true" /> Add your first API
-                </Button>
+                mayManage ? (
+                  <Button onClick={() => setEditing('new')}>
+                    <Plus className="size-4" aria-hidden="true" /> Add your first API
+                  </Button>
+                ) : null
               }
             />
           </CardBody>
@@ -124,6 +128,7 @@ export function LiveApisPage({ embedded = false }) {
 }
 
 function LiveApiRow({ agentId, item, onEdit, onTest }) {
+  const mayManage = useCan()('live_apis:manage');
   const update = useUpdateLiveApi(agentId);
   const remove = useDeleteLiveApi(agentId);
   const confirm = useConfirm();
@@ -197,40 +202,42 @@ function LiveApiRow({ agentId, item, onEdit, onTest }) {
               role="switch"
               aria-label={`Let the agent use ${item.name}`}
               checked={item.enabled}
-              disabled={update.isPending}
+              disabled={update.isPending || !mayManage}
               onChange={(event) => toggle(event.target.checked)}
               className="size-5 accent-brand-600"
             />
           </label>
-          <div className="flex gap-1">
-            <Button size="sm" variant="secondary" onClick={onTest}>
-              <Play className="size-4" aria-hidden="true" /> Test
-            </Button>
-            <Button size="sm" variant="ghost" aria-label={`Edit ${item.name}`} onClick={onEdit}>
-              <Pencil className="size-4" aria-hidden="true" />
-            </Button>
-            <Button
-              size="sm"
-              variant="ghost"
-              aria-label={`Delete ${item.name}`}
-              onClick={async () => {
-                if (
-                  await confirm({
-                    title: `Delete ${item.name}?`,
-                    description: 'The agent stops using it straight away, and its stored key is removed.',
-                    confirmLabel: 'Delete',
-                    destructive: true,
-                  })
-                ) {
-                  remove.mutate(item.id, {
-                    onError: (e) => toast.error('Could not delete', { description: e.message }),
-                  });
-                }
-              }}
-            >
-              <Trash2 className="size-4 text-danger" aria-hidden="true" />
-            </Button>
-          </div>
+          {mayManage ? (
+            <div className="flex gap-1">
+              <Button size="sm" variant="secondary" onClick={onTest}>
+                <Play className="size-4" aria-hidden="true" /> Test
+              </Button>
+              <Button size="sm" variant="ghost" aria-label={`Edit ${item.name}`} onClick={onEdit}>
+                <Pencil className="size-4" aria-hidden="true" />
+              </Button>
+              <Button
+                size="sm"
+                variant="ghost"
+                aria-label={`Delete ${item.name}`}
+                onClick={async () => {
+                  if (
+                    await confirm({
+                      title: `Delete ${item.name}?`,
+                      description: 'The agent stops using it straight away, and its stored key is removed.',
+                      confirmLabel: 'Delete',
+                      destructive: true,
+                    })
+                  ) {
+                    remove.mutate(item.id, {
+                      onError: (e) => toast.error('Could not delete', { description: e.message }),
+                    });
+                  }
+                }}
+              >
+                <Trash2 className="size-4 text-danger" aria-hidden="true" />
+              </Button>
+            </div>
+          ) : null}
         </div>
       </div>
     </li>

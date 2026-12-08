@@ -31,6 +31,7 @@ import {
   useSaveDraft,
 } from '@/lib/api/persona.js';
 import { useAgentChoice } from '@/lib/api/answers.js';
+import { useCan } from '@/lib/permissions.js';
 
 /**
  * The persona editor (modules 19.02 and 19.07).
@@ -136,6 +137,7 @@ export function PersonaStudio({ embedded = false }) {
 // =============================================================================
 
 function PersonaEditor({ agentId }) {
+  const can = useCan();
   const persona = usePersona(agentId);
   const guidance = usePromptGuidance();
 
@@ -389,7 +391,7 @@ function PersonaEditor({ agentId }) {
               </div>
 
               <div className="flex flex-wrap gap-2">
-                {draft ? (
+                {draft && can('prompt:edit') ? (
                   <Button
                     variant="ghost"
                     onClick={() => {
@@ -401,31 +403,35 @@ function PersonaEditor({ agentId }) {
                   </Button>
                 ) : null}
 
-                <Button
-                  variant="secondary"
-                  onClick={() => saveDraft.mutate(payload)}
-                  disabled={!dirty || saveDraft.isPending}
-                >
-                  {saveDraft.isPending ? 'Saving…' : 'Save draft'}
-                </Button>
+                {can('prompt:edit') ? (
+                  <Button
+                    variant="secondary"
+                    onClick={() => saveDraft.mutate(payload)}
+                    disabled={!dirty || saveDraft.isPending}
+                  >
+                    {saveDraft.isPending ? 'Saving…' : 'Save draft'}
+                  </Button>
+                ) : null}
 
-                <Button
-                  onClick={() =>
-                    /*
-                     * Save first when there are unsaved changes, so Publish
-                     * always publishes what is on screen. Publishing a draft that
-                     * is one edit behind the form is the kind of surprise nobody
-                     * forgives.
-                     */
-                    dirty
-                      ? saveDraft.mutate(payload, { onSuccess: () => publishDraft.mutate() })
-                      : publishDraft.mutate()
-                  }
-                  disabled={(!dirty && !draft) || saveDraft.isPending || publishDraft.isPending}
-                >
-                  <Send className="mr-1.5 h-4 w-4" aria-hidden="true" />
-                  {publishDraft.isPending ? 'Publishing…' : 'Publish'}
-                </Button>
+                {can('prompt:edit') && can('prompt:publish') ? (
+                  <Button
+                    onClick={() =>
+                      /*
+                       * Save first when there are unsaved changes, so Publish
+                       * always publishes what is on screen. Publishing a draft that
+                       * is one edit behind the form is the kind of surprise nobody
+                       * forgives.
+                       */
+                      dirty
+                        ? saveDraft.mutate(payload, { onSuccess: () => publishDraft.mutate() })
+                        : publishDraft.mutate()
+                    }
+                    disabled={(!dirty && !draft) || saveDraft.isPending || publishDraft.isPending}
+                  >
+                    <Send className="mr-1.5 h-4 w-4" aria-hidden="true" />
+                    {publishDraft.isPending ? 'Publishing…' : 'Publish'}
+                  </Button>
+                ) : null}
               </div>
             </CardBody>
           </Card>
@@ -438,7 +444,7 @@ function PersonaEditor({ agentId }) {
           <Hints hints={draft?.hints ?? []} />
           <WhatItKnows knowledge={persona.data.knowledge} />
           <CoreRules rules={persona.data.coreRules} />
-          <Versions versions={versions} rollback={rollback} />
+          <Versions versions={versions} rollback={can('prompt:publish') ? rollback : null} />
           <Guidance sections={guidance.data ?? []} />
         </aside>
       </div>
@@ -736,7 +742,7 @@ function Versions({ versions, rollback }) {
                   </p>
                 </div>
 
-                {version.isLive ? null : (
+                {version.isLive || !rollback ? null : (
                   <Button
                     variant="ghost"
                     size="sm"

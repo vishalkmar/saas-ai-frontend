@@ -3,6 +3,10 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+// Phase 40.6: these screens hide what the viewer may not do; this file is
+// about the screen itself, so the viewer here may do everything.
+vi.mock('@/lib/permissions.js', async (original) => ({ ...(await original()), useCan: () => () => true }));
+
 /**
  * The email channel setup and its review queue (module 23.06).
  *

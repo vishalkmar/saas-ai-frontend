@@ -7,6 +7,10 @@ import { FeedbackProvider } from '@/components/ui/feedback.jsx';
 
 import { a11yViolations } from './a11y.js';
 
+// Phase 40.6: these screens hide what the viewer may not do; this file is
+// about the screen itself, so the viewer here may do everything.
+vi.mock('@/lib/permissions.js', async (original) => ({ ...(await original()), useCan: () => () => true }));
+
 /**
  * Phase 39 — the Inbox.
  *

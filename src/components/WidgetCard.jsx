@@ -10,6 +10,7 @@ import {
   useDisableWidget,
   useWidgetSettings,
 } from '@/lib/api/integrations.js';
+import { useCan } from '@/lib/permissions.js';
 
 /**
  * The chat bubble on the customer's own website (module 25.06).
@@ -36,6 +37,8 @@ import {
  */
 
 export function WidgetCard({ agents }) {
+  // Phase 40.6: turning the widget on, off or changing it needs integrations:manage.
+  const mayManage = useCan()('integrations:manage');
   const settings = useWidgetSettings();
   const configure = useConfigureWidget();
   const disable = useDisableWidget();
@@ -149,13 +152,13 @@ export function WidgetCard({ agents }) {
         <Appearance form={form} set={set} setForm={setForm} errors={errors} />
 
         <div className="flex flex-wrap items-center gap-3">
-          <Button onClick={submit} disabled={configure.isPending || form.allowedDomains.length === 0}>
+          <Button onClick={submit} disabled={configure.isPending || form.allowedDomains.length === 0 || !mayManage}>
             <MessageSquare className="h-4 w-4" />
             {configured ? 'Save changes' : 'Turn on the widget'}
           </Button>
 
           {configured ? (
-            <Button variant="ghost" onClick={() => disable.mutate()} disabled={disable.isPending}>
+            <Button variant="ghost" onClick={() => disable.mutate()} disabled={disable.isPending || !mayManage}>
               <Unplug className="h-4 w-4" />
               Turn off
             </Button>

@@ -228,6 +228,20 @@ describe('ConsoleLayout: page guards (Phase 40.4)', () => {
     expect(screen.getByRole('link', { name: 'Go to the start page' })).toHaveAttribute('href', '/admin');
   });
 
+  it('starts a role without the home page at the first page it may open (Phase 40.6)', () => {
+    granted.only = ['inbox:read', 'inbox:reply'];
+    renderShell({ nav: tenantNav, homeTo: '/app', at: '/app' });
+    expect(screen.queryByText('You do not have access to this page')).toBeNull();
+    expect(screen.getByRole('link', { name: 'Inbox' })).toHaveAttribute('aria-current', 'page');
+  });
+
+  it('points a refused workspace member at their own start page, and at an Owner', () => {
+    granted.only = ['inbox:read'];
+    renderShell({ nav: tenantNav, homeTo: '/app', at: '/app/invoices' });
+    expect(screen.getByText(/Ask an Owner of this workspace/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Go to the start page' })).toHaveAttribute('href', '/app/inbox');
+  });
+
   it('opens it when they may', () => {
     granted.only = ['dashboard:read', 'plans:read'];
     renderShell({ nav: adminNav, homeTo: '/admin', at: '/admin/plans' });

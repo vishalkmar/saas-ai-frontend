@@ -36,6 +36,7 @@ import {
   useTrainedAnswers,
   useUpdateAnswer,
 } from '@/lib/api/answers.js';
+import { useCan } from '@/lib/permissions.js';
 
 /**
  * AI Questions Training (2026-11-18).
@@ -45,6 +46,8 @@ import {
  * Imported and pasted pairs arrive as drafts and go live only when published.
  */
 export function AnswersPage({ embedded = false }) {
+  const can = useCan();
+  const mayEdit = can('answers:edit');
   const { agents, agentId, setAgentId, isPending, error, refetch } = useAgentChoice();
   const [tab, setTab] = useState('all');
   const [search, setSearch] = useState('');
@@ -95,15 +98,19 @@ export function AnswersPage({ embedded = false }) {
               >
                 <Download className="size-4" aria-hidden="true" /> Export CSV
               </Button>
-              <Button variant="secondary" onClick={() => setDialog('import')}>
-                <Upload className="size-4" aria-hidden="true" /> Import
-              </Button>
-              <Button variant="secondary" onClick={() => setDialog('bulk')}>
-                <ClipboardPaste className="size-4" aria-hidden="true" /> Bulk add
-              </Button>
-              <Button onClick={() => setEditing('new')}>
-                <Plus className="size-4" aria-hidden="true" /> Add question
-              </Button>
+              {mayEdit ? (
+                <>
+                  <Button variant="secondary" onClick={() => setDialog('import')}>
+                    <Upload className="size-4" aria-hidden="true" /> Import
+                  </Button>
+                  <Button variant="secondary" onClick={() => setDialog('bulk')}>
+                    <ClipboardPaste className="size-4" aria-hidden="true" /> Bulk add
+                  </Button>
+                  <Button onClick={() => setEditing('new')}>
+                    <Plus className="size-4" aria-hidden="true" /> Add question
+                  </Button>
+                </>
+              ) : null}
             </>
           ) : null
         }
@@ -132,22 +139,24 @@ export function AnswersPage({ embedded = false }) {
                 <Button size="sm" variant="secondary" onClick={() => setTab('DRAFT')}>
                   Review drafts
                 </Button>
-                <Button
-                  size="sm"
-                  disabled={publishAll.isPending}
-                  onClick={() =>
-                    publishAll.mutate(
-                      { allDrafts: true, status: 'PUBLISHED' },
-                      {
-                        onSuccess: (result) =>
-                          toast.success(`${result.updated} published — the agent uses them now`),
-                        onError: (e) => toast.error('Could not publish', { description: e.message }),
-                      },
-                    )
-                  }
-                >
-                  <CheckCheck className="size-4" aria-hidden="true" /> Publish all
-                </Button>
+                {mayEdit ? (
+                  <Button
+                    size="sm"
+                    disabled={publishAll.isPending}
+                    onClick={() =>
+                      publishAll.mutate(
+                        { allDrafts: true, status: 'PUBLISHED' },
+                        {
+                          onSuccess: (result) =>
+                            toast.success(`${result.updated} published — the agent uses them now`),
+                          onError: (e) => toast.error('Could not publish', { description: e.message }),
+                        },
+                      )
+                    }
+                  >
+                    <CheckCheck className="size-4" aria-hidden="true" /> Publish all
+                  </Button>
+                ) : null}
               </div>
             </div>
           ) : null}
@@ -195,7 +204,7 @@ export function AnswersPage({ embedded = false }) {
                         : 'Add the questions customers ask most — timings, prices, address, refunds — with the exact answer to send.'
                     }
                     action={
-                      search || tab !== 'all' ? null : (
+                      search || tab !== 'all' || !mayEdit ? null : (
                         <Button onClick={() => setEditing('new')}>
                           <Plus className="size-4" aria-hidden="true" /> Add your first question
                         </Button>
@@ -317,6 +326,7 @@ function TryQuestion({ agentId }) {
 }
 
 function AnswerRow({ agentId, item, onEdit }) {
+  const can = useCan();
   const status = useSetAnswerStatus(agentId);
   const remove = useDeleteAnswer(agentId);
   const confirm = useConfirm();
@@ -352,43 +362,49 @@ function AnswerRow({ agentId, item, onEdit }) {
           </p>
         </div>
         <div className="flex shrink-0 items-center gap-1">
-          <Button
-            size="sm"
-            variant={draft ? 'primary' : 'ghost'}
-            disabled={status.isPending}
-            onClick={() =>
-              status.mutate(
-                { ids: [item.id], status: draft ? 'PUBLISHED' : 'DRAFT' },
-                { onError: (e) => toast.error('Could not change it', { description: e.message }) },
-              )
-            }
-          >
-            {draft ? 'Publish' : 'Unpublish'}
-          </Button>
-          <Button size="sm" variant="ghost" aria-label={`Edit “${item.question}”`} onClick={onEdit}>
-            <Pencil className="size-4" aria-hidden="true" />
-          </Button>
-          <Button
-            size="sm"
-            variant="ghost"
-            aria-label={`Delete “${item.question}”`}
-            disabled={remove.isPending}
-            onClick={async () => {
-              const ok = await confirm({
-                title: 'Delete this trained answer?',
-                description: `“${item.question}” will go back to being answered from your documents.`,
-                confirmLabel: 'Delete',
-                destructive: true,
-              });
-              if (ok) {
-                remove.mutate(item.id, {
-                  onError: (e) => toast.error('Could not delete', { description: e.message }),
+          {can('answers:edit') ? (
+            <>
+              <Button
+                size="sm"
+                variant={draft ? 'primary' : 'ghost'}
+                disabled={status.isPending}
+                onClick={() =>
+                  status.mutate(
+                    { ids: [item.id], status: draft ? 'PUBLISHED' : 'DRAFT' },
+                    { onError: (e) => toast.error('Could not change it', { description: e.message }) },
+                  )
+                }
+              >
+                {draft ? 'Publish' : 'Unpublish'}
+              </Button>
+              <Button size="sm" variant="ghost" aria-label={`Edit “${item.question}”`} onClick={onEdit}>
+                <Pencil className="size-4" aria-hidden="true" />
+              </Button>
+            </>
+          ) : null}
+          {can('answers:delete') ? (
+            <Button
+              size="sm"
+              variant="ghost"
+              aria-label={`Delete “${item.question}”`}
+              disabled={remove.isPending}
+              onClick={async () => {
+                const ok = await confirm({
+                  title: 'Delete this trained answer?',
+                  description: `“${item.question}” will go back to being answered from your documents.`,
+                  confirmLabel: 'Delete',
+                  destructive: true,
                 });
-              }
-            }}
-          >
-            <Trash2 className="size-4 text-danger" aria-hidden="true" />
-          </Button>
+                if (ok) {
+                  remove.mutate(item.id, {
+                    onError: (e) => toast.error('Could not delete', { description: e.message }),
+                  });
+                }
+              }}
+            >
+              <Trash2 className="size-4 text-danger" aria-hidden="true" />
+            </Button>
+          ) : null}
         </div>
       </div>
     </li>

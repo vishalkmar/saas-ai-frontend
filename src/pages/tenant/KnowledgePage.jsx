@@ -11,6 +11,7 @@ import { useConfirm, useToast } from '@/components/ui/feedback.jsx';
 import { EmptyState, ErrorState, SkeletonRows } from '@/components/ui/states.jsx';
 import { useDataSources, useDeleteSource, useIngestionJobs, useRetryJob } from '@/lib/api/training.js';
 import { formatBytes, formatDateTime, formatDuration, formatEnum } from '@/lib/format.js';
+import { useCan } from '@/lib/permissions.js';
 
 /**
  * Data Sources and the ingestion queue (module 13.09).
@@ -56,6 +57,7 @@ const JOB_TONE = {
 };
 
 export function KnowledgePage() {
+  const can = useCan();
   const sources = useDataSources();
   const jobs = useIngestionJobs();
   const [failure, setFailure] = useState(null);
@@ -97,9 +99,11 @@ export function KnowledgePage() {
           </Badge>
         }
         actions={
-          <Button to="/app/training" size="sm">
-            Add documents
-          </Button>
+          can('knowledge:add') ? (
+            <Button to="/app/training" size="sm">
+              Add documents
+            </Button>
+          ) : null
         }
       />
 
@@ -205,25 +209,27 @@ export function KnowledgePage() {
                               </Button>
                             ) : null}
 
-                            <Button
-                              size="sm"
-                              variant="ghost"
-                              disabled={remove.isPending}
-                              onClick={async () => {
-                                const ok = await confirm({
-                                  title: `Remove ${source.name}?`,
-                                  description:
-                                    'Your agent stops answering from it straight away, and the storage is freed. This cannot be undone.',
-                                  confirmLabel: 'Remove',
-                                  destructive: true,
-                                });
-                                if (ok) run(() => remove.mutateAsync(source.id), `Removed ${source.name}`);
-                              }}
-                              className="text-danger hover:bg-danger-soft"
-                            >
-                              <Trash2 className="size-3.5" aria-hidden />
-                              Remove
-                            </Button>
+                            {can('knowledge:delete') ? (
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                disabled={remove.isPending}
+                                onClick={async () => {
+                                  const ok = await confirm({
+                                    title: `Remove ${source.name}?`,
+                                    description:
+                                      'Your agent stops answering from it straight away, and the storage is freed. This cannot be undone.',
+                                    confirmLabel: 'Remove',
+                                    destructive: true,
+                                  });
+                                  if (ok) run(() => remove.mutateAsync(source.id), `Removed ${source.name}`);
+                                }}
+                                className="text-danger hover:bg-danger-soft"
+                              >
+                                <Trash2 className="size-3.5" aria-hidden />
+                                Remove
+                              </Button>
+                            ) : null}
                           </div>
                         </td>
                       </tr>
@@ -312,7 +318,7 @@ export function KnowledgePage() {
                     {job.willRetry ? 'Retrying' : formatEnum(job.status)}
                   </Badge>
 
-                  {job.status === 'DEAD' ? (
+                  {job.status === 'DEAD' && can('knowledge:add') ? (
                     <Button
                       size="sm"
                       variant="secondary"

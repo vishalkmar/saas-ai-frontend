@@ -33,6 +33,7 @@ import { Button } from '@/components/ui/Button.jsx';
 import { useToast } from '@/components/ui/feedback.jsx';
 import { ErrorState, LoadingState } from '@/components/ui/states.jsx';
 import { formatDateTime } from '@/lib/format.js';
+import { useCan } from '@/lib/permissions.js';
 import { useBot, useBotOptions, usePublishBot, useSaveFlow, useUpdateBot } from '@/lib/api/bots.js';
 
 /**
@@ -75,6 +76,11 @@ function EditorShell({ bot, tab, setTab }) {
   const publish = usePublishBot();
   const updateBot = useUpdateBot(bot.id);
   const { screenToFlowPosition } = useReactFlow();
+  // Phase 40.6: without bots:edit the flow is shown, not editable — the server
+  // would refuse every save, and the test chat, which runs the draft.
+  const can = useCan();
+  const mayEdit = can('bots:edit');
+  const mayPublish = can('bots:publish');
 
   const [nodes, setNodes, onNodesChange] = useNodesState(() => toNodes(bot.flow));
   const [edges, setEdges, onEdgesChange] = useEdgesState(() => toEdges(bot.flow));
@@ -100,7 +106,7 @@ function EditorShell({ bot, tab, setTab }) {
   const flush = useCallback(async () => {
     clearTimeout(pending.current);
     const snapshot = serialised;
-    if (snapshot === lastSaved.current) return true;
+    if (!mayEdit || snapshot === lastSaved.current) return true;
     setSaveState('saving');
     try {
       await saveFlow.mutateAsync(JSON.parse(snapshot));
@@ -115,7 +121,7 @@ function EditorShell({ bot, tab, setTab }) {
       });
       return false;
     }
-  }, [serialised, saveFlow, toast, remember]);
+  }, [serialised, saveFlow, toast, remember, mayEdit]);
 
   useEffect(() => {
     if (serialised === lastSaved.current) return undefined;
@@ -285,9 +291,9 @@ function EditorShell({ bot, tab, setTab }) {
       removeEdge,
       duplicate: duplicateNode,
       problems,
-      readOnly: false,
+      readOnly: !mayEdit,
     }),
-    [removeNode, removeEdge, duplicateNode, problems],
+    [removeNode, removeEdge, duplicateNode, problems, mayEdit],
   );
 
   return (
@@ -338,28 +344,34 @@ function EditorShell({ bot, tab, setTab }) {
         </nav>
 
         <div className="flex flex-1 flex-wrap items-center justify-end gap-2">
-          <SaveIndicator state={saveState} />
+          {mayEdit ? <SaveIndicator state={saveState} /> : <span className="text-xs text-ink-muted">View only</span>}
           {bot.publishedAt ? (
             <span className="hidden text-xs text-ink-muted md:inline">
               Last published : {formatDateTime(bot.publishedAt)}
             </span>
           ) : null}
-          <Button variant="secondary" size="sm" onClick={() => setSettingsOpen(true)}>
-            <Settings2 className="size-4" aria-hidden="true" />
-            Settings
-          </Button>
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={() => setTesting((value) => !value)}
-            aria-pressed={testing}
-          >
-            <FlaskConical className="size-4" aria-hidden="true" />
-            Test
-          </Button>
-          <Button size="sm" onClick={doPublish} disabled={publish.isPending || upToDate}>
-            {publishLabel}
-          </Button>
+          {mayEdit ? (
+            <>
+              <Button variant="secondary" size="sm" onClick={() => setSettingsOpen(true)}>
+                <Settings2 className="size-4" aria-hidden="true" />
+                Settings
+              </Button>
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => setTesting((value) => !value)}
+                aria-pressed={testing}
+              >
+                <FlaskConical className="size-4" aria-hidden="true" />
+                Test
+              </Button>
+            </>
+          ) : null}
+          {mayPublish ? (
+            <Button size="sm" onClick={doPublish} disabled={publish.isPending || upToDate}>
+              {publishLabel}
+            </Button>
+          ) : null}
           {upToDate ? (
             <CheckCircle2 className="size-5 text-success" aria-label="Live and up to date" />
           ) : null}
@@ -382,7 +394,7 @@ function EditorShell({ bot, tab, setTab }) {
           <div
             ref={canvas}
             className="bot-canvas relative min-w-0 flex-1"
-            onDrop={onDrop}
+            onDrop={mayEdit ? onDrop : undefined}
             onDragOver={(event) => event.preventDefault()}
           >
             <EditorContext.Provider value={context}>
@@ -393,13 +405,15 @@ function EditorShell({ bot, tab, setTab }) {
                 edgeTypes={edgeTypes}
                 onNodesChange={onNodesChange}
                 onEdgesChange={onEdgesChange}
-                onConnect={onConnect}
+                onConnect={mayEdit ? onConnect : undefined}
                 isValidConnection={isValidConnection}
+                nodesDraggable={mayEdit}
+                nodesConnectable={mayEdit}
                 defaultEdgeOptions={{ type: 'disconnectable', style: EDGE_STYLE }}
                 fitView
                 fitViewOptions={{ maxZoom: 1, padding: 0.2 }}
                 minZoom={0.2}
-                deleteKeyCode={['Backspace', 'Delete']}
+                deleteKeyCode={mayEdit ? ['Backspace', 'Delete'] : null}
                 proOptions={{ hideAttribution: true }}
                 aria-label="Bot flow"
               >
@@ -415,6 +429,7 @@ function EditorShell({ bot, tab, setTab }) {
               </ReactFlow>
             </EditorContext.Provider>
 
+            {mayEdit ? (
             <button
               type="button"
               onClick={() => setPaletteOpen((value) => !value)}
@@ -428,15 +443,16 @@ function EditorShell({ bot, tab, setTab }) {
                 <PanelRightOpen className="size-4" aria-hidden="true" />
               )}
             </button>
+            ) : null}
           </div>
 
           {/* --- right side: test chat, or the palette ------------------------------- */}
-          {testing ? <TestChat bot={bot} flush={flush} onClose={() => setTesting(false)} /> : null}
-          {!testing && paletteOpen ? <Palette onAdd={(type) => addNode(type)} /> : null}
+          {mayEdit && testing ? <TestChat bot={bot} flush={flush} onClose={() => setTesting(false)} /> : null}
+          {mayEdit && !testing && paletteOpen ? <Palette onAdd={(type) => addNode(type)} /> : null}
         </div>
       )}
 
-      {editingNode && editingNode.type !== 'start' ? (
+      {mayEdit && editingNode && editingNode.type !== 'start' ? (
         <NodeConfig
           key={editingNode.id}
           node={editingNode}
@@ -448,7 +464,7 @@ function EditorShell({ bot, tab, setTab }) {
         />
       ) : null}
 
-      {settingsOpen ? (
+      {mayEdit && settingsOpen ? (
         <BotSettingsPanel
           bot={bot}
           saving={updateBot.isPending}

@@ -7,8 +7,9 @@ import { Card } from '@/components/ui/Card.jsx';
 import { DataTable } from '@/components/ui/DataTable.jsx';
 import { PageHeader } from '@/components/ui/PageHeader.jsx';
 import { EmptyState } from '@/components/ui/states.jsx';
-import { isForbidden, useAdminRoles, useRoleCatalogue } from '@/lib/api/console.js';
+import { isForbidden } from '@/lib/api/console.js';
 import { useCan } from '@/lib/permissions.js';
+import { ADMIN_ROLE_KIT } from '@/lib/role-kits.js';
 
 /**
  * Roles & Permissions (Phase 40.2).
@@ -16,23 +17,26 @@ import { useCan } from '@/lib/permissions.js';
  * Every role in the console: the four built-in ones (read-only — clone one to
  * change it) and the custom roles built from the permission catalogue. A role
  * is only ever a list of permissions; who holds it is managed on Staff.
+ *
+ * Since Phase 40.6 the same list serves a workspace's own roles, through
+ * `kit` (lib/role-kits.js).
  */
-export function RolesPage() {
+export function RolesPage({ kit = ADMIN_ROLE_KIT }) {
   const can = useCan();
-  const roles = useAdminRoles();
-  const catalogue = useRoleCatalogue();
-  const mayManage = can('roles:manage');
+  const roles = kit.useRoles();
+  const catalogue = kit.useCatalogue();
+  const mayManage = can(kit.manage);
   const total = catalogue.data?.resources.reduce((sum, resource) => sum + resource.actions.length, 0);
 
   if (isForbidden(roles.error)) {
     return (
       <div className="mx-auto max-w-6xl p-6">
-        <PageHeader title="Roles & Permissions" />
+        <PageHeader title={kit.title} />
         <Card>
           <EmptyState
             icon={Lock}
             title="You cannot view roles"
-            description="Viewing roles needs the “View roles” permission. Ask a Super Admin."
+            description={`You do not have permission to view roles. Ask ${kit.askWho}.`}
           />
         </Card>
       </div>
@@ -42,11 +46,11 @@ export function RolesPage() {
   return (
     <div className="mx-auto max-w-6xl p-6">
       <PageHeader
-        title="Roles & Permissions"
-        description="A role is a set of permissions. Give staff a built-in role, or build your own from exactly the permissions they need."
+        title={kit.title}
+        description={kit.description}
         actions={
           mayManage ? (
-            <Button size="sm" to="/admin/roles/new">
+            <Button size="sm" to={`${kit.base}/new`}>
               <Plus className="size-4" aria-hidden="true" />
               Create role
             </Button>
@@ -74,7 +78,7 @@ export function RolesPage() {
                     {role.system ? (
                       <ShieldCheck className="size-4 text-ink-subtle" aria-hidden="true" />
                     ) : null}
-                    <Link to={`/admin/roles/${role.id}`} className="text-link hover:underline">
+                    <Link to={`${kit.base}/${role.id}`} className="text-link hover:underline">
                       {role.name}
                     </Link>
                   </p>
@@ -103,10 +107,10 @@ export function RolesPage() {
             },
             {
               key: 'members',
-              header: 'Staff',
+              header: kit.holders,
               align: 'right',
-              sortValue: (role) => role.memberCount,
-              render: (role) => <span className="tabular-nums">{role.memberCount}</span>,
+              sortValue: kit.memberCount,
+              render: (role) => <span className="tabular-nums">{kit.memberCount(role)}</span>,
             },
             {
               key: 'actions',
@@ -117,7 +121,7 @@ export function RolesPage() {
                   <Button
                     size="sm"
                     variant="ghost"
-                    to={`/admin/roles/new?from=${role.id}`}
+                    to={`${kit.base}/new?from=${role.id}`}
                     aria-label={`Clone ${role.name}`}
                   >
                     <Copy className="size-4" aria-hidden="true" />

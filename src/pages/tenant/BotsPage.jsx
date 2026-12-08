@@ -18,6 +18,7 @@ import {
   usePublishBot,
   useUnpublishBot,
 } from '@/lib/api/bots.js';
+import { useCan } from '@/lib/permissions.js';
 
 /**
  * Bots (Phase 38) — every flow the workspace has built, which channel it runs
@@ -27,6 +28,7 @@ import {
 const PAGE_SIZES = [10, 20, 50];
 
 export function BotsPage() {
+  const can = useCan();
   const navigate = useNavigate();
   const toast = useToast();
   const [search, setSearch] = useState('');
@@ -159,10 +161,12 @@ export function BotsPage() {
                 ...Object.entries(CHANNEL_LABELS).map(([value, label]) => ({ value, label })),
               ]}
             />
-            <Button onClick={() => setCreating(true)}>
-              <Plus className="size-4" aria-hidden="true" />
-              Create New Bot
-            </Button>
+            {can('bots:edit') ? (
+              <Button onClick={() => setCreating(true)}>
+                <Plus className="size-4" aria-hidden="true" />
+                Create New Bot
+              </Button>
+            ) : null}
           </div>
         }
       />
@@ -183,12 +187,12 @@ export function BotsPage() {
                   title: 'No bots yet',
                   description:
                     'A bot answers a known question the same way every time — a trip enquiry, a price, a brochure.',
-                  action: (
+                  action: can('bots:edit') ? (
                     <Button onClick={() => setCreating(true)}>
                       <Plus className="size-4" aria-hidden="true" />
                       Create New Bot
                     </Button>
-                  ),
+                  ) : null,
                 }
           }
         />
@@ -289,6 +293,7 @@ function useDebounced(value, delay) {
 
 /** The ⋮ menu on each row. */
 function RowMenu({ bot }) {
+  const can = useCan();
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
   const navigate = useNavigate();
@@ -324,9 +329,13 @@ function RowMenu({ bot }) {
     });
 
   const items = [
-    { label: 'Edit flow', action: () => navigate(`/app/bots/${bot.id}`) },
+    {
+      label: can('bots:edit') ? 'Edit flow' : 'View flow',
+      action: () => navigate(`/app/bots/${bot.id}`),
+    },
     {
       label: 'Duplicate',
+      permission: 'bots:edit',
       action: () =>
         duplicate.mutate(bot.id, {
           onSuccess: () => toast.success('Copy created as a draft'),
@@ -336,6 +345,7 @@ function RowMenu({ bot }) {
     bot.status === 'PUBLISHED'
       ? {
           label: 'Unpublish',
+          permission: 'bots:publish',
           action: async () => {
             const ok = await confirm({
               title: `Unpublish “${bot.name}”?`,
@@ -349,11 +359,13 @@ function RowMenu({ bot }) {
         }
       : {
           label: 'Publish',
+          permission: 'bots:publish',
           action: () =>
             publish.mutate(bot.id, { onSuccess: () => toast.success('Published'), onError: fail }),
         },
     {
       label: 'Delete',
+      permission: 'bots:delete',
       danger: true,
       action: async () => {
         const ok = await confirm({
@@ -365,7 +377,7 @@ function RowMenu({ bot }) {
         if (ok) remove.mutate(bot.id, { onSuccess: () => toast.success('Bot deleted'), onError: fail });
       },
     },
-  ];
+  ].filter((item) => !item.permission || can(item.permission));
 
   return (
     <div className="relative inline-block text-left" ref={ref}>

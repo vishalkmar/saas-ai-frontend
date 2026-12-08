@@ -4,6 +4,9 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { expect, it, vi } from 'vitest';
 import { FeedbackProvider } from '@/components/ui/feedback.jsx';
 
+// Phase 40.6: this file is about editing, so the viewer here may edit.
+vi.mock('@/lib/permissions.js', async (original) => ({ ...(await original()), useCan: () => () => true }));
+
 const state = vi.hoisted(() => ({ bot: null, save: vi.fn().mockResolvedValue({}) }));
 vi.mock('@/lib/api/bots.js', () => ({
   useBot: () => ({ data: state.bot }),
