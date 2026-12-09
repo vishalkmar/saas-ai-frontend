@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/Button.jsx';
 import { FormError } from '@/components/ui/Field.jsx';
 import { useReplyTest, useStartTest, useTestSession } from '@/lib/api/bots.js';
 import { MediaMessage } from './MediaMessage.jsx';
+import { safeHref } from '@/lib/safe-url.js';
 
 /**
  * The editor's test chat (Phase 38).
@@ -306,7 +307,7 @@ function Body({ message }) {
         <div className="space-y-2">
           <p className="whitespace-pre-wrap">{message.body}</p>
           <a
-            href={message.url}
+            href={safeHref(message.url, { allow: ['https:', 'http:'] })}
             target="_blank"
             rel="noreferrer noopener"
             className="flex items-center justify-center gap-1 border-t border-line pt-2 text-sm font-medium text-link"

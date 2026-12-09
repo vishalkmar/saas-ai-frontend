@@ -3,6 +3,7 @@ import { AlertTriangle, ExternalLink, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/Button.jsx';
 import { useRecrawl, useSetRefresh } from '@/lib/api/training.js';
 import { formatDateTime } from '@/lib/format.js';
+import { safeHref } from '@/lib/safe-url.js';
 
 /**
  * What a crawl actually read, and when it will read it again (module 16.06).
@@ -89,7 +90,7 @@ export function CrawlDetails({ source, onFailure }) {
             {pages.map((page) => (
               <li key={page.url} className="flex items-baseline gap-2">
                 <a
-                  href={page.url}
+                  href={safeHref(page.url, { allow: ['https:', 'http:'] })}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="flex min-w-0 items-center gap-1 text-xs text-link hover:underline"

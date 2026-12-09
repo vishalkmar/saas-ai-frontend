@@ -44,6 +44,17 @@ const SPEC = {
   },
 };
 
+it('uses the deployment URL supplied by the reference', () => {
+  const operation = { responses: {} };
+  const result = requestFor({
+    method: 'get',
+    path: '/me',
+    operation,
+    spec: { servers: [{ url: 'https://tenant-api.example/v1' }] },
+  });
+  expect(result.url).toBe('https://tenant-api.example/v1/me');
+});
+
 const ASK = {
   method: 'post',
   path: '/chat',

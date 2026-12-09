@@ -107,6 +107,9 @@ vi.mock('@/lib/auth-context.jsx', async (original) => ({
     realm: null,
     loginAdmin: async () => state.loginReply,
     verifyAdminTwoFactor: async (body) => state.verified.push(body),
+    // Security phase: one verifier for both portals.
+    verifyTwoFactor: async ({ challenge, code }) => state.verified.push({ challenge, code }),
+    resendTwoFactorCode: async () => ({ sent: true }),
   }),
 }));
 
@@ -267,10 +270,19 @@ describe('changes for one person (Phase 40.7)', () => {
 });
 
 describe('two-step sign-in set-up', () => {
-  it('asks for the password, shows the code to scan, and hands out recovery codes once', async () => {
+  it('asks for the password and an emailed code, shows the code to scan, and hands out recovery codes once', async () => {
     const user = userEvent.setup();
     state.replies = {
-      'GET /auth/2fa': { enabled: false, enabledAt: null, recoveryCodesLeft: 0 },
+      'GET /auth/2fa': {
+        enabled: false,
+        enabledAt: null,
+        recoveryCodesLeft: 0,
+        method: 'email',
+        app: { enabled: false, enabledAt: null, recoveryCodesLeft: 0 },
+        email: { enabled: true, required: true, address: 'm•••@co.test' },
+      },
+      // The API says where the code went — never the code.
+      'POST /auth/2fa/email-code': { sent: true, sentTo: 'm•••@co.test', expiresInSeconds: 600, retryAfterSeconds: 60 },
       'POST /auth/2fa/setup': {
         secret: 'ABCDEFGHIJKLMNOP',
         otpauthUrl: 'otpauth://totp/x',
@@ -279,8 +291,11 @@ describe('two-step sign-in set-up', () => {
       'POST /auth/2fa/enable': { enabled: true, recoveryCodes: ['aaaaa-bbbbb', 'ccccc-ddddd'] },
     };
     show(<AccountSecurityPage />, '/admin/account', '/admin/account');
-    await user.click(await screen.findByRole('button', { name: 'Set up two-step sign-in' }));
+    await user.click(await screen.findByRole('button', { name: 'Set up the app' }));
     await user.type(screen.getByLabelText('Your password'), 'my-password');
+    await user.click(screen.getByRole('button', { name: 'Email me a code' }));
+    expect(await screen.findByText(/Sent to m•••@co.test/)).toBeInTheDocument();
+    await user.type(screen.getByLabelText('Code from the email'), '246810');
     await user.click(screen.getByRole('button', { name: 'Continue' }));
 
     expect(
@@ -297,7 +312,8 @@ describe('two-step sign-in set-up', () => {
         .map((li) => li.textContent),
     ).toEqual(['aaaaa-bbbbb', 'ccccc-ddddd']);
     expect(state.posts).toEqual([
-      { path: '/auth/2fa/setup', body: { password: 'my-password' } },
+      { path: '/auth/2fa/email-code', body: { purpose: 'mfa.enable' } },
+      { path: '/auth/2fa/setup', body: { password: 'my-password', emailCode: '246810' } },
       { path: '/auth/2fa/enable', body: { code: '123456' } },
     ]);
   });
@@ -306,7 +322,7 @@ describe('two-step sign-in set-up', () => {
 describe('admin sign-in with two-step on', () => {
   it('asks for the code after the password, and sends both', async () => {
     const user = userEvent.setup();
-    state.loginReply = { requiresTwoFactor: true, challenge: 'challenge-token' };
+    state.loginReply = { requiresTwoFactor: true, challenge: 'challenge-token', method: 'app' };
     show(<LoginPage realm="ADMIN_STAFF" />, '/admin/login', '/admin/login');
     await user.type(screen.getByLabelText('Login ID or email'), 'neha.k');
     await user.type(screen.getByLabelText('Password'), 'a-password');
@@ -315,5 +331,16 @@ describe('admin sign-in with two-step on', () => {
     await user.type(await screen.findByLabelText('Code'), '654321');
     await user.click(screen.getByRole('button', { name: 'Verify' }));
     expect(state.verified).toEqual([{ challenge: 'challenge-token', code: '654321' }]);
+  });
+
+  it('says where an emailed code went, and never shows the code (security phase)', async () => {
+    const user = userEvent.setup();
+    state.loginReply = { requiresTwoFactor: true, challenge: 'challenge-token', method: 'email', sentTo: 'n•••@co.test' };
+    show(<LoginPage realm="ADMIN_STAFF" />, '/admin/login', '/admin/login');
+    await user.type(screen.getByLabelText('Login ID or email'), 'neha.k');
+    await user.type(screen.getByLabelText('Password'), 'a-password');
+    await user.click(screen.getByRole('button', { name: 'Sign in' }));
+    expect(await screen.findByText(/We emailed a 6-digit code to n•••@co.test/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Send a new code' })).toBeInTheDocument();
   });
 });

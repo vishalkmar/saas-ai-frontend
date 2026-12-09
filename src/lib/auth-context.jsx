@@ -103,9 +103,9 @@ export function AuthProvider({ children }) {
   useEffect(() => () => refreshTimer.current && clearTimeout(refreshTimer.current), []);
 
   /**
-   * Resolves to `null` when signed in, or to `{ requiresTwoFactor, challenge }`
-   * when the account has two-step sign-in on (Phase 40.4) — then call
-   * `verifyAdminTwoFactor` with the code.
+   * Resolves to `null` when signed in, or to `{ requiresTwoFactor, challenge,
+   * method, sentTo }` when a second step is needed (Phase 40.4; staff always
+   * since the security phase) — then call `verifyTwoFactor` with the code.
    */
   const loginAdmin = useCallback(
     async (credentials) => {
@@ -117,18 +117,32 @@ export function AuthProvider({ children }) {
     [applySession],
   );
 
-  const verifyAdminTwoFactor = useCallback(
-    async ({ challenge, code }) => {
-      applySession(await api.post('/auth/admin/login/2fa', { challenge, code }));
+  /** The second step, for either portal. The code is checked server-side only. */
+  const verifyTwoFactor = useCallback(
+    async ({ realm, challenge, code }) => {
+      const path = realm === REALM.ADMIN ? '/auth/admin/login/2fa' : '/auth/login/2fa';
+      applySession(await api.post(path, { challenge, code }));
     },
     [applySession],
+  );
+
+  const verifyAdminTwoFactor = useCallback(
+    ({ challenge, code }) => verifyTwoFactor({ realm: REALM.ADMIN, challenge, code }),
+    [verifyTwoFactor],
+  );
+
+  /** Another emailed code for a sign-in in progress. Never returns the code. */
+  const resendTwoFactorCode = useCallback(
+    async (challenge) => (await api.post('/auth/login/2fa/resend', { challenge })).data,
+    [],
   );
 
   const loginTenant = useCallback(
     async (credentials) => {
       const payload = await api.post('/auth/login', credentials);
       // One address can belong to several workspaces; the form asks which.
-      if (payload?.requiresTenantSelection) return payload;
+      // Or the person has two-step sign-in on (security phase).
+      if (payload?.requiresTenantSelection || payload?.requiresTwoFactor) return payload;
       applySession(payload);
       return null;
     },
@@ -161,10 +175,22 @@ export function AuthProvider({ children }) {
       loginAdmin,
       loginTenant,
       verifyAdminTwoFactor,
+      verifyTwoFactor,
+      resendTwoFactorCode,
       logout,
       updateUser,
     }),
-    [status, session, loginAdmin, loginTenant, verifyAdminTwoFactor, logout, updateUser],
+    [
+      status,
+      session,
+      loginAdmin,
+      loginTenant,
+      verifyAdminTwoFactor,
+      verifyTwoFactor,
+      resendTwoFactorCode,
+      logout,
+      updateUser,
+    ],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

@@ -30,9 +30,29 @@
 
 export const CHANGELOG = [
   {
+    id: 'test-mode-2026-12-07',
+    version: '1.0.0 · Test mode',
+    date: '2026-12-07',
+    summary: 'Test-key chat now verifies connectivity without generating a live answer.',
+    entries: [
+      {
+        kind: 'changed',
+        title: 'Simulated test-key chat',
+        detail:
+          'POST /chat and /chat/stream with a test key return a fixed answer without model use, message metering or transcript persistence. Other endpoints still operate on real workspace data.',
+      },
+      {
+        kind: 'added',
+        title: 'testMode in JSON answers',
+        detail:
+          'JSON chat responses include testMode. A test reply has null conversationId and messageId. Test streams emit meta, delta and done without conversation or saved events.',
+      },
+    ],
+  },
+  {
     version: '1.0.0',
     date: '2026-09-03',
-    summary: 'The v1 API is frozen, and the official SDKs are available.',
+    summary: 'The v1 API contract and official SDK source are available. Registry publication is pending.',
     entries: [
       {
         kind: 'added',

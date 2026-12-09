@@ -11,8 +11,9 @@
 #                            the CSSOM, which CSP does not restrict)
 #   img-src … https:         workspace logos are customer-supplied URLs
 #   media-src 'self' blob: https:   uploaded media and customer-configured HTTPS media links
-#   connect-src 'self' https:  the API. Narrow `https:` to the API's own origin
-#                            (e.g. https://api.example.com) once it is fixed.
+#   connect-src 'self' https://api.cloudinary.com   the API (same origin, /v1 is
+#                            proxied) and direct uploads to Cloudinary; nothing else
+#   frame-src / worker-src   the email-template preview iframe; blob workers
 #   frame-ancestors 'none'   the dashboard is never framed (clickjacking)
 #   form-action 'self'       a form cannot post credentials elsewhere
 #   base-uri 'none'          an injected <base> cannot redirect relative URLs
@@ -21,13 +22,23 @@
 # own, deliberately permissive framing rules.
 
 /*
-  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob: https:; font-src 'self'; media-src 'self' blob: https:; connect-src 'self' https:; frame-ancestors 'none'; form-action 'self'; base-uri 'none'; object-src 'none'; upgrade-insecure-requests
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob: https:; font-src 'self'; media-src 'self' blob: https:; connect-src 'self' https://api.cloudinary.com; frame-src 'self'; worker-src 'self' blob:; frame-ancestors 'none'; form-action 'self'; base-uri 'none'; object-src 'none'; upgrade-insecure-requests
   Strict-Transport-Security: max-age=31536000; includeSubDomains; preload
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: microphone=(self), camera=(), geolocation=(), payment=(), usb=()
   Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Resource-Policy: same-origin
+  X-Permitted-Cross-Domain-Policies: none
+
+/admin/*
+  X-Robots-Tag: noindex, nofollow
+  Cache-Control: no-store
+
+/app/*
+  X-Robots-Tag: noindex, nofollow
+  Cache-Control: no-store
 
 # Hashed build assets never change; everything else must be revalidated so a
 # deploy is picked up.

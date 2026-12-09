@@ -16,13 +16,12 @@
 
 import {
   Activity,
+  Globe,
   Palette,
   BadgeIndianRupee,
   Bell,
   Blocks,
-  BookOpen,
   Bot,
-  Braces,
   Building2,
   CreditCard,
   Database,
@@ -146,6 +145,13 @@ export const adminNav = [
         permission: 'audit:read',
       },
       {
+        to: '/admin/site',
+        label: 'Site Configuration',
+        icon: Globe,
+        phase: 41,
+        permission: 'site:manage',
+      },
+      {
         to: '/admin/settings',
         label: 'System Settings',
         icon: Settings,
@@ -255,23 +261,4 @@ export const tenantNav = [
   },
 ];
 
-export const docsNav = [
-  {
-    section: 'Start here',
-    items: [
-      { to: '/docs', label: 'Getting Started', icon: BookOpen, phase: 27, end: true },
-      { to: '/docs/authentication', label: 'Authentication', icon: KeyRound, phase: 27 },
-      { to: '/docs/sdks', label: 'SDK Install', icon: Blocks, phase: 26 },
-    ],
-  },
-  {
-    section: 'Reference',
-    items: [
-      { to: '/docs/endpoints', label: 'Core Endpoints', icon: Braces, phase: 27 },
-      { to: '/docs/training', label: 'Training API', icon: Bot, phase: 27 },
-      { to: '/docs/webhooks', label: 'Webhooks', icon: Bell, phase: 27 },
-      { to: '/docs/limits', label: 'Rate Limits & Errors', icon: Shield, phase: 27 },
-      { to: '/docs/changelog', label: 'Changelog', icon: FileText, phase: 27 },
-    ],
-  },
-];
+// Developer documentation has its own nested catalogue in docs-catalog.js.

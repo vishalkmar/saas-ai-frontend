@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { Check, Copy } from 'lucide-react';
 
 /**
@@ -26,9 +26,7 @@ export function CodeBlock({ code, language, className = '' }) {
   return (
     <div className={`relative overflow-hidden rounded-lg border border-line ${className}`}>
       <div className="flex items-center justify-between border-b border-line bg-surface-sunken px-3 py-1.5">
-        <span className="text-xs font-medium uppercase tracking-wide text-ink-subtle">
-          {language}
-        </span>
+        <span className="text-xs font-medium uppercase tracking-wide text-ink-subtle">{language}</span>
         <button
           type="button"
           onClick={copy}
@@ -40,7 +38,12 @@ export function CodeBlock({ code, language, className = '' }) {
         </button>
       </div>
 
-      <pre className="overflow-x-auto bg-surface-sunken p-3 text-xs leading-relaxed text-ink">
+      <pre
+        tabIndex={0}
+        role="region"
+        aria-label={`${language} code example`}
+        className="overflow-x-auto bg-surface-sunken p-3 text-xs leading-relaxed text-ink"
+      >
         <code>{code}</code>
       </pre>
     </div>
@@ -69,6 +72,7 @@ function readLanguage(storageKey) {
  * first one, and says which languages it does have.
  */
 export function CodeTabs({ samples, storageKey = 'docs-language' }) {
+  const id = useId();
   const pick = (stored) => (stored && samples[stored] ? stored : Object.keys(samples)[0]);
   const [preferred, setPreferred] = useState(() => readLanguage(storageKey));
 
@@ -102,11 +106,26 @@ export function CodeTabs({ samples, storageKey = 'docs-language' }) {
             key={value}
             type="button"
             role="tab"
+            id={`${id}-${value}`}
+            aria-controls={`${id}-panel`}
+            tabIndex={language === value ? 0 : -1}
             aria-selected={language === value}
             onClick={() => choose(value)}
+            onKeyDown={(event) => {
+              const keys = Object.keys(samples);
+              let next = keys.indexOf(language);
+              if (event.key === 'ArrowRight') next = (next + 1) % keys.length;
+              else if (event.key === 'ArrowLeft') next = (next - 1 + keys.length) % keys.length;
+              else if (event.key === 'Home') next = 0;
+              else if (event.key === 'End') next = keys.length - 1;
+              else return;
+              event.preventDefault();
+              choose(keys[next]);
+              document.getElementById(`${id}-${keys[next]}`)?.focus();
+            }}
             className={`rounded-lg px-3 py-1.5 text-sm ${
               language === value
-                ? 'bg-brand-600 text-ink-inverse'
+                ? 'bg-surface-inverse text-ink-inverse'
                 : 'border border-line text-ink-muted hover:text-ink'
             }`}
           >
@@ -115,11 +134,11 @@ export function CodeTabs({ samples, storageKey = 'docs-language' }) {
         ))}
       </div>
 
-      {sample.install ? (
-        <CodeBlock code={sample.install} language="shell" className="mb-2" />
-      ) : null}
+      <div role="tabpanel" id={`${id}-panel`} aria-labelledby={`${id}-${language}`} tabIndex={0}>
+        {sample.install ? <CodeBlock code={sample.install} language="shell" className="mb-2" /> : null}
 
-      <CodeBlock code={sample.code} language={sample.label} />
+        <CodeBlock code={sample.code} language={sample.label} />
+      </div>
     </div>
   );
 }

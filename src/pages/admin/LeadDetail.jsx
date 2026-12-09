@@ -9,6 +9,7 @@ import { FormError } from '@/components/ui/Field.jsx';
 import { EmptyState, ErrorState, LoadingState, Spinner } from '@/components/ui/states.jsx';
 import { useAddNote, useConvertLead, useLead } from '@/lib/api/leads.js';
 import { useCan } from '@/lib/permissions.js';
+import { safeHref } from '@/lib/safe-url.js';
 
 /**
  * Lead detail: the working view for one prospect (module 3.03).
@@ -174,7 +175,7 @@ export function LeadDetail() {
               {lead.website ? (
                 <DetailRow icon={Building2} label="Website">
                   <a
-                    href={lead.website}
+                    href={safeHref(lead.website, { allow: ['https:', 'http:'] })}
                     target="_blank"
                     rel="noreferrer noopener"
                     className="break-all text-link hover:underline"

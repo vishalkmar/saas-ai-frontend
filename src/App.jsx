@@ -4,8 +4,7 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 import { PhasePlaceholder } from '@/components/PhasePlaceholder.jsx';
 import { ProtectedRoute } from '@/components/ProtectedRoute.jsx';
 import { LoadingState } from '@/components/ui/states.jsx';
-import { DocsSearch } from '@/components/docs/DocsSearch.jsx';
-import { adminNav, docsNav, tenantNav } from '@/config/navigation.js';
+import { adminNav, tenantNav } from '@/config/navigation.js';
 import { ConsoleLayout } from '@/layouts/ConsoleLayout.jsx';
 import { MarketingLayout } from '@/layouts/MarketingLayout.jsx';
 import { REALM } from '@/lib/realms.js';
@@ -30,6 +29,8 @@ const TenantOverview = lazy(() =>
   import('@/pages/tenant/TenantOverview.jsx').then((m) => ({ default: m.TenantOverview })),
 );
 const DocsHome = lazy(() => import('@/pages/docs/DocsHome.jsx').then((m) => ({ default: m.DocsHome })));
+const DocsLayout = lazy(() => import('@/layouts/DocsLayout.jsx').then((m) => ({ default: m.DocsLayout })));
+const Guide = lazy(() => import('@/pages/docs/Guide.jsx').then((m) => ({ default: m.Guide })));
 const Authentication = lazy(() =>
   import('@/pages/docs/Authentication.jsx').then((m) => ({ default: m.Authentication })),
 );
@@ -146,6 +147,12 @@ const RoleEditor = lazy(() =>
 const AuditLogPage = lazy(() =>
   import('@/pages/admin/AuditLogPage.jsx').then((m) => ({ default: m.AuditLogPage })),
 );
+const SiteConfigPage = lazy(() =>
+  import('@/pages/admin/SiteConfigPage.jsx').then((m) => ({ default: m.SiteConfigPage })),
+);
+const LegalPage = lazy(() =>
+  import('@/pages/marketing/LegalPage.jsx').then((m) => ({ default: m.LegalPage })),
+);
 const SystemSettingsPage = lazy(() =>
   import('@/pages/admin/SystemSettingsPage.jsx').then((m) => ({ default: m.SystemSettingsPage })),
 );
@@ -183,6 +190,10 @@ export function App() {
         {/* ---------------- Marketing / public ---------------- */}
         <Route element={<MarketingLayout />}>
           <Route index element={<LandingPage />} />
+          {/* Phase 41: the legal pages written on Site Configuration. */}
+          <Route path="privacy" element={<LegalPage slug="privacy" />} />
+          <Route path="terms" element={<LegalPage slug="terms" />} />
+          <Route path="refund" element={<LegalPage slug="refund" />} />
           <Route path="status" element={<StatusPage />} />
           {/* Reads the same source the Admin config writes — the site cannot
               advertise a feature the plan does not grant. */}
@@ -245,6 +256,7 @@ export function App() {
             <Route path="roles/:id" element={<RoleEditor />} />
             <Route path="audit" element={<AuditLogPage />} />
             <Route path="settings" element={<SystemSettingsPage />} />
+            <Route path="site" element={<SiteConfigPage />} />
             {placeholderRoutes(adminNav, {
               skip: [
                 '/admin',
@@ -263,6 +275,7 @@ export function App() {
                 '/admin/roles',
                 '/admin/audit',
                 '/admin/settings',
+                '/admin/site',
               ],
             })}
           </Route>
@@ -302,6 +315,7 @@ export function App() {
             <Route path="inbox" element={<InboxPage />} />
             <Route path="bots" element={<BotsPage />} />
             <Route path="bots/:id" element={<BotEditor />} />
+            <Route path="account" element={<AccountSecurityPage />} />
             {placeholderRoutes(tenantNav, {
               skip: [
                 '/app',
@@ -330,20 +344,7 @@ export function App() {
         {/* ---------------- Developer docs (public) ---------------- */}
         <Route
           path="docs"
-          element={
-            <ConsoleLayout
-              nav={docsNav}
-              brand="Agent Platform"
-              realm="Developer docs"
-              homeTo="/docs"
-              showUserMenu={false}
-              actions={
-                <div className="w-56 shrink-0 sm:w-72">
-                  <DocsSearch />
-                </div>
-              }
-            />
-          }
+          element={<DocsLayout />}
         >
           <Route index element={<DocsHome />} />
           <Route path="authentication" element={<Authentication />} />
@@ -353,6 +354,7 @@ export function App() {
           <Route path="webhooks" element={<Webhooks />} />
           <Route path="limits" element={<Limits />} />
           <Route path="changelog" element={<Changelog />} />
+          <Route path=":guide" element={<Guide />} />
         </Route>
 
         <Route path="/index.html" element={<Navigate to="/" replace />} />

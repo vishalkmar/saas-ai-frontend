@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AlertTriangle, Play } from 'lucide-react';
 
 import { Button } from '@/components/ui/Button.jsx';
@@ -41,11 +41,21 @@ export function isTryable(method, path) {
   return method === 'post' && path === '/chat';
 }
 
-export function TryIt({ method, path, sampleBody }) {
+export function TryIt({ method, path, sampleBody, parameters = [] }) {
   const [apiKey, setApiKey] = useState('');
   const [body, setBody] = useState(sampleBody ?? '');
   const [result, setResult] = useState(null);
   const [running, setRunning] = useState(false);
+  const [values, setValues] = useState({});
+  const controller = useRef(null);
+  useEffect(() => () => controller.current?.abort(), []);
+  const fields = [...parameters];
+  for (const [, name] of path.matchAll(/\{([^}]+)\}/g)) {
+    if (!fields.some((field) => field.in === 'path' && field.name === name)) {
+      fields.push({ name, in: 'path', required: true, schema: { type: 'string', format: 'uuid' } });
+    }
+  }
+  const missing = fields.some((field) => field.required && !values[field.name]?.trim());
 
   const trimmed = apiKey.trim();
 
@@ -54,15 +64,37 @@ export function TryIt({ method, path, sampleBody }) {
    * live key is told immediately rather than after pressing the button.
    */
   const rejection = describeKey(trimmed);
-  const canRun = trimmed.length > 0 && !rejection;
+  const canRun = trimmed.length > 0 && !rejection && !missing;
 
   const run = async () => {
+    if (!canRun || running || !isTryable(method, path)) return;
     setRunning(true);
     setResult(null);
+    const abort = new AbortController();
+    controller.current = abort;
+    const timeout = setTimeout(() => abort.abort(), 60_000);
 
     try {
-      const response = await fetch(`/v1${path}`, {
+      if (method !== 'get') JSON.parse(body || '{}');
+      let resolved = path;
+      const query = new URLSearchParams();
+      for (const field of fields) {
+        const value = values[field.name]?.trim();
+        if (!value) continue;
+        if (
+          field.schema?.format === 'uuid' &&
+          !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value)
+        ) {
+          throw new Error(`${field.name} must be a UUID.`);
+        }
+        if (field.in === 'path') resolved = resolved.replaceAll(`{${field.name}}`, encodeURIComponent(value));
+        if (field.in === 'query') query.set(field.name, value);
+      }
+      const response = await fetch(`/v1${resolved}${query.size ? `?${query}` : ''}`, {
         method: method.toUpperCase(),
+        credentials: 'omit',
+        redirect: 'error',
+        signal: abort.signal,
         headers: {
           Authorization: `Bearer ${trimmed}`,
           'Content-Type': 'application/json',
@@ -80,8 +112,15 @@ export function TryIt({ method, path, sampleBody }) {
 
       setResult({ status: response.status, body: pretty });
     } catch (error) {
-      setResult({ status: 0, body: `Could not reach the API: ${error.message}` });
+      setResult({
+        status: 0,
+        body:
+          error.name === 'AbortError'
+            ? 'Request cancelled or timed out. No automatic retry was sent.'
+            : `Request failed: ${error.message}`,
+      });
     } finally {
+      clearTimeout(timeout);
       setRunning(false);
     }
   };
@@ -90,8 +129,11 @@ export function TryIt({ method, path, sampleBody }) {
     <div className="rounded-lg border border-line p-4" data-testid="try-it">
       <p className="text-sm font-medium text-ink">Try it</p>
       <p className="mt-1 text-xs text-ink-muted">
-        Runs against this deployment with a <strong>test</strong> key. The key is not saved
-        anywhere.
+        Runs against this deployment with a <strong>test</strong> key. The key is not saved anywhere.
+      </p>
+      <p className="mt-1 text-xs text-ink-muted">
+        Chat is simulated. Read requests return real workspace data allowed by this key. Requests use this
+        site’s /v1 API route.
       </p>
 
       <label className="mt-3 block text-sm">
@@ -115,6 +157,24 @@ export function TryIt({ method, path, sampleBody }) {
         </p>
       ) : null}
 
+      {fields.map((field) => (
+        <label key={`${field.in}-${field.name}`} className="mt-3 block text-sm text-ink">
+          <span className="mb-1 block">
+            {field.name} ({field.in}
+            {field.required ? ', required' : ', optional'})
+          </span>
+          <input
+            aria-label={`${field.name} ${field.in} parameter`}
+            value={values[field.name] ?? ''}
+            placeholder={
+              field.schema?.default !== undefined ? String(field.schema.default) : field.schema?.format
+            }
+            onChange={(event) => setValues({ ...values, [field.name]: event.target.value })}
+            className="w-full rounded-lg border border-line-strong bg-surface-raised px-3 py-2 text-sm"
+          />
+        </label>
+      ))}
+
       {method !== 'get' ? (
         <label className="mt-3 block text-sm">
           <span className="mb-1 block font-medium text-ink">Request body</span>
@@ -133,9 +193,14 @@ export function TryIt({ method, path, sampleBody }) {
         <Play className="h-4 w-4" />
         {running ? 'Running…' : `Send ${method.toUpperCase()} ${path}`}
       </Button>
+      {running ? (
+        <Button className="ml-2 mt-3" variant="secondary" onClick={() => controller.current?.abort()}>
+          Cancel request
+        </Button>
+      ) : null}
 
       {result ? (
-        <div className="mt-3">
+        <div className="mt-3" aria-live="polite">
           <p className="mb-1 text-xs font-medium text-ink-muted">
             {result.status === 0 ? 'No response' : `${result.status}`}
           </p>

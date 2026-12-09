@@ -18,7 +18,7 @@ import { REALM } from '@/lib/realms.js';
  */
 export function LoginPage({ realm }) {
   const isAdmin = realm === REALM.ADMIN;
-  const { status, realm: currentRealm, loginAdmin, loginTenant, verifyAdminTwoFactor } = useAuth();
+  const { status, realm: currentRealm, loginAdmin, loginTenant, verifyTwoFactor, resendTwoFactorCode } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -26,8 +26,12 @@ export function LoginPage({ realm }) {
   const [password, setPassword] = useState('');
   const [tenantSlug, setTenantSlug] = useState('');
   const [workspaces, setWorkspaces] = useState(null);
-  // Phase 40.4: the password was right and the account wants a code.
+  // Phase 40.4 / security phase: the password was right and the account wants
+  // a code — from the authenticator app, or emailed to the account's address.
   const [challenge, setChallenge] = useState(null);
+  const [method, setMethod] = useState(null); // 'app' | 'email'
+  const [sentTo, setSentTo] = useState(null);
+  const [resendNote, setResendNote] = useState(null);
   const [code, setCode] = useState('');
   const [error, setError] = useState(null);
   const [submitting, setSubmitting] = useState(false);
@@ -46,25 +50,24 @@ export function LoginPage({ realm }) {
     setSubmitting(true);
 
     try {
-      if (isAdmin && challenge) {
-        await verifyAdminTwoFactor({ challenge, code: code.trim() });
-      } else if (isAdmin) {
-        // A Login ID or the work email (Phase 40.3).
-        const second = await loginAdmin({ login: email, password });
-        if (second?.requiresTwoFactor) {
-          setChallenge(second.challenge);
-          setPassword('');
+      if (challenge) {
+        await verifyTwoFactor({ realm, challenge, code: code.trim() });
+      } else {
+        const next = isAdmin
+          ? // A Login ID or the work email (Phase 40.3).
+            await loginAdmin({ login: email, password })
+          : await loginTenant({ email, password, ...(tenantSlug ? { tenantSlug } : {}) });
+        if (next?.requiresTenantSelection) {
+          setWorkspaces(next.tenants);
           setSubmitting(false);
           return;
         }
-      } else {
-        const challenge = await loginTenant({
-          email,
-          password,
-          ...(tenantSlug ? { tenantSlug } : {}),
-        });
-        if (challenge?.requiresTenantSelection) {
-          setWorkspaces(challenge.tenants);
+        if (next?.requiresTwoFactor) {
+          setChallenge(next.challenge);
+          setMethod(next.method);
+          setSentTo(next.sentTo ?? null);
+          setResendNote(null);
+          setPassword('');
           setSubmitting(false);
           return;
         }
@@ -104,12 +107,14 @@ export function LoginPage({ realm }) {
             {challenge ? (
               <>
                 <p className="text-sm text-ink-muted">
-                  Enter the 6-digit code from your authenticator app, or one of your recovery codes.
+                  {method === 'email'
+                    ? `We emailed a 6-digit code to ${sentTo ?? 'your address'}. It works once and expires in a few minutes.`
+                    : 'Enter the 6-digit code from your authenticator app, or one of your recovery codes.'}
                 </p>
                 <Field
                   label="Code"
                   name="one-time-code"
-                  inputMode="text"
+                  inputMode={method === 'email' ? 'numeric' : 'text'}
                   autoComplete="one-time-code"
                   autoFocus
                   required
@@ -117,11 +122,36 @@ export function LoginPage({ realm }) {
                   onChange={(e) => setCode(e.target.value)}
                   placeholder="123456"
                 />
+                {method === 'email' ? (
+                  <div className="text-sm">
+                    <button
+                      type="button"
+                      className="text-link hover:underline"
+                      onClick={async () => {
+                        setError(null);
+                        try {
+                          const sent = await resendTwoFactorCode(challenge);
+                          setResendNote(
+                            sent?.sent
+                              ? 'A new code is on its way. Only the newest code works.'
+                              : `You can ask for another code in ${sent?.retryAfterSeconds ?? 60} seconds.`,
+                          );
+                        } catch (err) {
+                          setError(err.message);
+                        }
+                      }}
+                    >
+                      Send a new code
+                    </button>
+                    {resendNote ? <p className="mt-1 text-ink-muted">{resendNote}</p> : null}
+                  </div>
+                ) : null}
                 <button
                   type="button"
                   className="text-sm text-link hover:underline"
                   onClick={() => {
                     setChallenge(null);
+                    setMethod(null);
                     setCode('');
                     setError(null);
                   }}

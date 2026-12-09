@@ -9,6 +9,7 @@ import { DataTable } from '@/components/ui/DataTable.jsx';
 import { Dialog } from '@/components/ui/Dialog.jsx';
 import { useConfirm, useToast } from '@/components/ui/feedback.jsx';
 import { Field, FormError } from '@/components/ui/Field.jsx';
+import { api } from '@/lib/api-client.js';
 import { PageHeader } from '@/components/ui/PageHeader.jsx';
 import { Select } from '@/components/ui/Select.jsx';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/states.jsx';
@@ -397,6 +398,7 @@ export function AccessDialog({ member, onClose, onCredentials }) {
   const maySessions = can('staff:sessions');
   const sessions = useStaffSessions(maySessions ? member?.id : null);
   const [loginId, setLoginId] = useState(member?.loginId ?? '');
+  const [twoFactorReset, setTwoFactorReset] = useState(null);
 
   if (!member) return null;
   const name = `${member.firstName} ${member.lastName}`;
@@ -438,18 +440,22 @@ export function AccessDialog({ member, onClose, onCredentials }) {
     }
   };
 
-  const turnOffTwoFactor = async () => {
-    const ok = await confirm({
-      title: `Turn off two-step sign-in for ${name}?`,
-      description:
-        'For a lost or replaced phone. They are signed out everywhere and sign in with their password alone, then can set it up again.',
-      confirmLabel: 'Turn it off',
-      destructive: true,
-    });
-    if (!ok) return;
+  // Security phase: confirmed with a code emailed to *you*, the acting admin.
+  const askTwoFactorCode = async () => {
     try {
-      await resetTwoFactor.mutateAsync(member.id);
+      const sent = (await api.post('/auth/2fa/email-code', { purpose: 'staff.mfa_reset' })).data;
+      setTwoFactorReset({ code: '', note: `We emailed a code to ${sent.sentTo}.` });
+    } catch (error) {
+      fail(error);
+    }
+  };
+
+  const turnOffTwoFactor = async (event) => {
+    event.preventDefault();
+    try {
+      await resetTwoFactor.mutateAsync({ id: member.id, emailCode: twoFactorReset.code });
       toast.success(`Two-step sign-in is off for ${member.firstName}`);
+      setTwoFactorReset(null);
       onClose();
     } catch (error) {
       fail(error);
@@ -527,15 +533,41 @@ export function AccessDialog({ member, onClose, onCredentials }) {
                   Unlock sign-in
                 </Button>
               ) : null}
-              {member.twoFactorEnabled ? (
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  onClick={turnOffTwoFactor}
-                  disabled={resetTwoFactor.isPending}
-                >
+              {member.twoFactorEnabled && !twoFactorReset ? (
+                <Button size="sm" variant="secondary" onClick={askTwoFactorCode}>
                   Turn off two-step sign-in
                 </Button>
+              ) : null}
+              {twoFactorReset ? (
+                <form onSubmit={turnOffTwoFactor} className="w-full space-y-2 rounded-lg border border-line p-3">
+                  <p className="text-sm text-ink-muted">
+                    For a lost or replaced phone. {twoFactorReset.note} Enter it to confirm; {member.firstName} is
+                    signed out everywhere.
+                  </p>
+                  <Field
+                    label="Code from your email"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    value={twoFactorReset.code}
+                    onChange={(e) =>
+                      setTwoFactorReset({ ...twoFactorReset, code: e.target.value.replace(/\D/g, '').slice(0, 6) })
+                    }
+                    required
+                  />
+                  <div className="flex gap-2">
+                    <Button
+                      type="submit"
+                      size="sm"
+                      variant="danger"
+                      disabled={resetTwoFactor.isPending || twoFactorReset.code.length !== 6}
+                    >
+                      Turn it off
+                    </Button>
+                    <Button size="sm" variant="ghost" onClick={() => setTwoFactorReset(null)}>
+                      Cancel
+                    </Button>
+                  </div>
+                </form>
               ) : null}
               {member.status === 'ACTIVE' ? (
                 <Button size="sm" variant="secondary" onClick={resetPassword} disabled={reset.isPending}>

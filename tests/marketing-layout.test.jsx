@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
@@ -15,13 +16,17 @@ import { a11yViolations } from './a11y.js';
 
 const renderLayout = () =>
   render(
-    <MemoryRouter initialEntries={['/']}>
-      <Routes>
-        <Route element={<MarketingLayout />}>
-          <Route path="/" element={<p>Home</p>} />
-        </Route>
-      </Routes>
-    </MemoryRouter>,
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { retry: false, enabled: false } } })}
+    >
+      <MemoryRouter initialEntries={['/']}>
+        <Routes>
+          <Route element={<MarketingLayout />}>
+            <Route path="/" element={<p>Home</p>} />
+          </Route>
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>,
   );
 
 describe('the marketing header on a phone', () => {
@@ -34,7 +39,7 @@ describe('the marketing header on a phone', () => {
     await user.click(toggle);
 
     const menu = screen.getByRole('navigation', { name: 'Main menu' });
-    for (const label of ['Pricing', 'Product', 'Developers', 'Contact']) {
+    for (const label of ['Features', 'How it works', 'Pricing', 'Developers', 'Contact']) {
       expect(within(menu).getByRole('link', { name: label })).toBeInTheDocument();
     }
     expect(screen.getByRole('button', { name: 'Close menu' })).toHaveAttribute('aria-expanded', 'true');
@@ -43,5 +48,28 @@ describe('the marketing header on a phone', () => {
     within(menu).getByRole('link', { name: 'Pricing' }).focus();
     await user.keyboard('{Escape}');
     expect(screen.queryByRole('navigation', { name: 'Main menu' })).not.toBeInTheDocument();
+  });
+});
+
+describe('the footer (Phase 41)', () => {
+  it('says whose product it is, links the three legal pages, and how to reach us', () => {
+    renderLayout();
+    const footer = screen.getByRole('contentinfo');
+    expect(within(footer).getByText('A product by Nexatech Innovation')).toBeInTheDocument();
+    const legal = within(footer).getByRole('navigation', { name: 'Legal' });
+    for (const [name, href] of [
+      ['Privacy Policy', '/privacy'],
+      ['Terms and Conditions', '/terms'],
+      ['Refund Policy', '/refund'],
+    ]) {
+      expect(within(legal).getByRole('link', { name })).toHaveAttribute('href', href);
+    }
+    expect(within(footer).getByRole('link', { name: /info@nexatechinnovation\.in/ })).toHaveAttribute(
+      'href',
+      'mailto:info@nexatechinnovation.in',
+    );
+    expect(screen.getByRole('link', { name: 'Chat with us on WhatsApp' }).getAttribute('href')).toMatch(
+      /^https:\/\/wa\.me\/919540792427\?text=/,
+    );
   });
 });

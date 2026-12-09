@@ -7,6 +7,7 @@ import { App } from './App.jsx';
 import { FeedbackProvider } from './components/ui/feedback.jsx';
 import { ApiError } from './lib/api-client.js';
 import { AuthProvider } from './lib/auth-context.jsx';
+import { SiteTheme } from './lib/site.js';
 import './styles/index.css';
 
 const queryClient = new QueryClient({
@@ -33,6 +34,8 @@ createRoot(document.getElementById('root')).render(
         <AuthProvider>
           {/* Toasts and confirmations, available to every screen (Phase 34). */}
           <FeedbackProvider>
+            {/* Phase 41: the brand colour from Site Configuration, on every screen. */}
+            <SiteTheme />
             <App />
           </FeedbackProvider>
         </AuthProvider>

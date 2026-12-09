@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { safeHref } from '@/lib/safe-url.js';
 
 const VARIANTS = {
   primary: 'bg-brand-600 text-white hover:bg-brand-700 disabled:bg-brand-300',
@@ -36,7 +37,7 @@ export function Button({ variant = 'primary', size = 'md', to, href, className =
 
   if (href) {
     return (
-      <a href={href} className={classes} rel="noreferrer noopener" {...props}>
+      <a href={safeHref(href)} className={classes} rel="noreferrer noopener" {...props}>
         {children}
       </a>
     );

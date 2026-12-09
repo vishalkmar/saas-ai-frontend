@@ -37,11 +37,15 @@ export function UserMenu() {
         {initials}
       </span>
 
-      {realm === REALM.ADMIN ? (
-        <Button variant="ghost" size="sm" to="/admin/account" aria-label="Account and security">
-          <KeyRound className="size-4" aria-hidden="true" />
-        </Button>
-      ) : null}
+      {/* Security phase: workspace people manage their own two-step sign-in too. */}
+      <Button
+        variant="ghost"
+        size="sm"
+        to={realm === REALM.ADMIN ? '/admin/account' : '/app/account'}
+        aria-label="Account and security"
+      >
+        <KeyRound className="size-4" aria-hidden="true" />
+      </Button>
 
       <Button variant="ghost" size="sm" onClick={handleLogout} aria-label="Sign out">
         <LogOut className="size-4" aria-hidden="true" />

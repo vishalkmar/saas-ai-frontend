@@ -90,11 +90,14 @@ export function useStaffMember(id) {
   });
 }
 
-/** Turn off somebody's two-step sign-in (lost phone). Phase 40.4. */
+/**
+ * Turn off somebody's two-step sign-in (lost phone). Phase 40.4; since the
+ * security phase it needs a code emailed to the *acting* admin (`emailCode`).
+ */
 export function useResetStaffTwoFactor() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (id) => api.post(`/admin/console/staff/${id}/2fa/reset`, {}),
+    mutationFn: ({ id, emailCode }) => api.post(`/admin/console/staff/${id}/2fa/reset`, { emailCode }),
     onSuccess: () => client.invalidateQueries({ queryKey: keys.staff }),
   });
 }

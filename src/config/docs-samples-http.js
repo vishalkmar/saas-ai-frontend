@@ -410,12 +410,12 @@ export function verify(rawBody, header, secret) {
   const parts = Object.fromEntries(
     String(header ?? '').split(',').map((p) => p.split('=').map((s) => s.trim())),
   );
-  if (!parts.t || !parts.v1) return false;
+  if (!/^\\d{1,12}$/.test(parts.t ?? '') || !/^[a-f0-9]{64}$/.test(parts.v1 ?? '')) return false;
 
   // Refuse anything older than five minutes.
   if (Math.abs(Date.now() / 1000 - Number(parts.t)) > 300) return false;
 
-  const expected = crypto.createHmac('sha256', secret).update(\`\${parts.t}.\${rawBody}\`).digest('hex');
+  const expected = crypto.createHmac('sha256', secret).update(parts.t + '.').update(rawBody).digest('hex');
 
   // Constant-time. timingSafeEqual throws on unequal lengths, so check first.
   const a = Buffer.from(expected);
@@ -429,12 +429,13 @@ export function verify(rawBody, header, secret) {
     install: null,
     code: `import hashlib
 import hmac
+import re
 import time
 
 
 def verify(raw_body: bytes, header: str, secret: str) -> bool:
     parts = dict(p.strip().split("=", 1) for p in (header or "").split(",") if "=" in p)
-    if "t" not in parts or "v1" not in parts:
+    if not re.fullmatch(r"[0-9]{1,12}", parts.get("t", "")) or not re.fullmatch(r"[a-f0-9]{64}", parts.get("v1", "")):
         return False
 
     # Refuse anything older than five minutes.
@@ -458,7 +459,7 @@ def verify(raw_body: bytes, header: str, secret: str) -> bool:
         [$key, $value] = array_pad(explode('=', trim($part), 2), 2, null);
         $parts[$key] = $value;
     }
-    if (empty($parts['t']) || empty($parts['v1'])) {
+    if (!preg_match('/^[0-9]{1,12}$/D', $parts['t'] ?? '') || !preg_match('/^[a-f0-9]{64}$/D', $parts['v1'] ?? '')) {
         return false;
     }
 
@@ -480,7 +481,8 @@ $ok = verify(file_get_contents('php://input'), $_SERVER['HTTP_X_SIGNATURE'] ?? n
   java: {
     label: 'Java',
     install: null,
-    code: `import java.nio.charset.StandardCharsets;
+    code: `// Java 17+ (HexFormat).
+import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.HashMap;
 import java.util.HexFormat;
@@ -497,7 +499,7 @@ public final class WebhookSignature {
         }
         String t = parts.get("t");
         String v1 = parts.get("v1");
-        if (t == null || v1 == null) return false;
+        if (t == null || !t.matches("[0-9]{1,12}") || v1 == null || !v1.matches("[a-f0-9]{64}")) return false;
 
         // Refuse anything older than five minutes.
         if (Math.abs(System.currentTimeMillis() / 1000 - Long.parseLong(t)) > 300) return false;
@@ -517,7 +519,8 @@ public final class WebhookSignature {
   go: {
     label: 'Go',
     install: null,
-    code: `import (
+    code: `// Go 1.18+; place in your application's package.
+import (
 	"crypto/hmac"
 	"crypto/sha256"
 	"encoding/hex"
@@ -564,12 +567,14 @@ public static class WebhookSignature
 {
     public static bool Verify(byte[] rawBody, string? header, string secret)
     {
-        var parts = (header ?? "").Split(',')
-            .Select(p => p.Trim().Split('=', 2))
-            .Where(kv => kv.Length == 2)
-            .ToDictionary(kv => kv[0], kv => kv[1]);
+        var parts = new System.Collections.Generic.Dictionary<string, string>();
+        foreach (var part in (header ?? "").Split(','))
+        {
+            var kv = part.Trim().Split('=', 2);
+            if (kv.Length == 2) parts[kv[0]] = kv[1];
+        }
         if (!parts.TryGetValue("t", out var t) || !parts.TryGetValue("v1", out var v1)) return false;
-        if (!long.TryParse(t, out var seconds)) return false;
+        if (!System.Text.RegularExpressions.Regex.IsMatch(t, @"\\A[0-9]{1,12}\\z") || !long.TryParse(t, out var seconds)) return false;
 
         // Refuse anything older than five minutes.
         if (Math.Abs(DateTimeOffset.UtcNow.ToUnixTimeSeconds() - seconds) > 300) return false;
@@ -590,7 +595,7 @@ public static class WebhookSignature
 
 def verify(raw_body, header, secret)
   parts = header.to_s.split(",").map { |p| p.strip.split("=", 2) }.select { |kv| kv.size == 2 }.to_h
-  return false unless parts["t"] && parts["v1"]
+  return false unless parts["t"]&.match?(/\\A[0-9]{1,12}\\z/) && parts["v1"]&.match?(/\\A[a-f0-9]{64}\\z/)
 
   # Refuse anything older than five minutes.
   return false if (Time.now.to_i - parts["t"].to_i).abs > 300
@@ -605,10 +610,12 @@ end`,
   curl: {
     label: 'Shell',
     install: null,
-    code: `# Compute the signature yourself, to check a delivery by hand.
-t=$(date +%s)
-body='{"type":"agent.training_completed"}'
-printf '%s.%s' "$t" "$body" | openssl dgst -sha256 -hmac "$WEBHOOK_SECRET" | sed 's/^.* //'
-# Compare with the v1= part of the x-signature header.`,
+    code: `# Diagnostic only: save the EXACT request bytes as delivery.json.
+# Copy t from that delivery's x-signature header, not the current time.
+t='REPLACE_WITH_HEADER_TIMESTAMP'
+{ printf '%s.' "$t"; cat delivery.json; } | openssl dgst -sha256 -hmac "$WEBHOOK_SECRET"
+# Compare the hex digest with v1 from the same header.
+# A production receiver must also check the 5-minute timestamp tolerance,
+# compare in constant time, and deduplicate verified deliveries.`,
   },
 };

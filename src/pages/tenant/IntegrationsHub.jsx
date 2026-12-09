@@ -30,6 +30,7 @@ import { useTenantOverview } from '@/lib/api/tenant.js';
 import { useWebhookEndpoints } from '@/lib/api/webhooks.js';
 import { FeatureGate, useEntitlements } from '@/lib/entitlements.jsx';
 import { useCan } from '@/lib/permissions.js';
+import { safeHref } from '@/lib/safe-url.js';
 
 /**
  * The Integrations Hub, and the WhatsApp setup inside it (modules 22.06, 22.07).
@@ -489,7 +490,7 @@ function TelegramCard({ integration, agents }) {
             <Fact label="Bot">
               {config.link ? (
                 <a
-                  href={config.link}
+                  href={safeHref(config.link, { allow: ['https:'] })}
                   target="_blank"
                   rel="noreferrer noopener"
                   className="text-link underline"
@@ -570,7 +571,7 @@ function TelegramCard({ integration, agents }) {
                 Re-check
               </Button>
               {config.link ? (
-                <Button variant="secondary" href={config.link} target="_blank">
+                <Button variant="secondary" href={safeHref(config.link, { allow: ['https:'] })} target="_blank">
                   <Send className="size-4" aria-hidden="true" />
                   Open in Telegram
                 </Button>

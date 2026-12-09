@@ -60,7 +60,13 @@ export default defineConfig({
 
   build: {
     outDir: 'dist',
-    sourcemap: true,
+    /*
+     * Security phase: no source maps in a production build. With them the
+     * deployed site served the full original source — comments, structure and
+     * all — to anyone who opened DevTools. An error tracker that needs them
+     * should get them uploaded privately at build time, never served.
+     */
+    sourcemap: false,
     rollupOptions: {
       output: {
         // Keep the vendor core in its own long-cached chunk; the four route

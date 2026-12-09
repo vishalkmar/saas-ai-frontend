@@ -175,12 +175,18 @@ export function requestFor({ method, path, operation, spec }) {
 
   const schema = operation.requestBody?.content?.['application/json']?.schema;
   const body = schema ? exampleOf(schema, spec, { requiredOnly: true }) : undefined;
+  const declared = spec?.servers?.[0]?.url;
+  const base =
+    declared?.startsWith('/') && typeof window !== 'undefined'
+      ? `${window.location.origin}${declared}`
+      : declared || BASE_URL;
 
   return {
     method: method.toUpperCase(),
-    url: `${BASE_URL}${url}${query.length ? `?${query.join('&')}` : ''}`,
+    url: `${base.replace(/\/$/, '')}${url}${query.length ? `?${query.join('&')}` : ''}`,
     body: body && Object.keys(body).length === 0 && method === 'get' ? undefined : body,
     hasBody: Boolean(schema) || ['post', 'put', 'patch'].includes(method),
+    stream: Boolean(operation.responses?.[200]?.content?.['text/event-stream']),
   };
 }
 
@@ -249,7 +255,7 @@ const SYNTAX = {
     close: ']',
     pair: (k, v) => `${singleQuoted(k)} => ${v}`,
     list: ['[', ']'],
-    str: singleQuoted,
+    str: (value) => doubleQuoted(value).replace(/\$/g, '\\$'),
     t: 'true',
     f: 'false',
     nil: 'null',
@@ -277,9 +283,9 @@ const indentBlock = (text, spaces) =>
 //  The samples
 // =============================================================================
 
-function curl({ method, url, body }) {
+function curl({ method, url, body, stream }) {
   const lines = [
-    `curl${method === 'GET' ? '' : ` -X ${method}`} "${url}"`,
+    `curl${stream ? ' -N' : ''} --max-time 60${method === 'GET' ? '' : ` -X ${method}`} "${url}"`,
     `  -H "Authorization: Bearer $${KEY_VARIABLE}"`,
   ];
   if (body !== undefined) {
@@ -289,9 +295,10 @@ function curl({ method, url, body }) {
   return lines.join(' \\\n');
 }
 
-function node({ method, url, body }) {
+function node({ method, url, body, stream }) {
   const options = [
     `  method: '${method}',`,
+    '  signal: AbortSignal.timeout(60000),',
     '  headers: {',
     `    Authorization: \`Bearer \${process.env.${KEY_VARIABLE}}\`,`,
     ...(body !== undefined ? ["    'Content-Type': 'application/json',"] : []),
@@ -299,21 +306,30 @@ function node({ method, url, body }) {
     ...(body !== undefined ? [`  body: JSON.stringify(${indentBlock(literal(body, SYNTAX.js), 2)}),`] : []),
   ];
   return [
-    '// Node.js 18+ (built-in fetch). The official SDK: npm install @agentsaas/sdk',
+    '// Node.js 18+; save as example.mjs. Built-in fetch, no SDK required.',
     `const res = await fetch('${url}', {`,
     ...options,
     '});',
     '',
-    'const payload = await res.json();',
-    'if (!res.ok) throw new Error(`${payload.error.code}: ${payload.error.message}`);',
-    'console.log(payload.data);',
+    ...(stream
+      ? [
+          'if (!res.ok) throw new Error(`${res.status}: ${await res.text()}`);',
+          '// Print raw SSE as it arrives. See Streaming responses for event parsing.',
+          '// An event: error can arrive after HTTP 200; done is not the saved event.',
+          'for await (const chunk of res.body) process.stdout.write(chunk);',
+        ]
+      : [
+          'const payload = await res.json();',
+          'if (!res.ok) throw new Error(`${payload.error.code}: ${payload.error.message}`);',
+          'console.log(payload.data);',
+        ]),
   ].join('\n');
 }
 
-function python({ method, url, body }) {
+function python({ method, url, body, stream }) {
   const verb = method.toLowerCase();
   return [
-    '# pip install requests   (the official SDK: pip install agentsaas)',
+    '# python -m pip install requests; this example uses HTTP directly.',
     'import os',
     'import requests',
     '',
@@ -322,40 +338,72 @@ function python({ method, url, body }) {
     `    headers={"Authorization": f"Bearer {os.environ['${KEY_VARIABLE}']}"},`,
     ...(body !== undefined ? [`    json=${indentBlock(literal(body, SYNTAX.python), 4)},`] : []),
     '    timeout=30,',
+    ...(stream ? ['    stream=True,'] : []),
     ')',
     '',
-    'payload = res.json()',
-    'if not res.ok:',
-    "    raise RuntimeError(f\"{payload['error']['code']}: {payload['error']['message']}\")",
-    'print(payload["data"])',
+    ...(stream
+      ? [
+          'res.raise_for_status()',
+          '# Raw SSE lines; see Streaming responses for event parsing and error events.',
+          'try:',
+          '    for line in res.iter_lines(chunk_size=1, decode_unicode=True):',
+          '        print(line, flush=True)',
+          'finally:',
+          '    res.close()',
+        ]
+      : [
+          'payload = res.json()',
+          'if not res.ok:',
+          "    raise RuntimeError(f\"{payload['error']['code']}: {payload['error']['message']}\")",
+          'print(payload["data"])',
+        ]),
   ].join('\n');
 }
 
-function php({ method, url, body }) {
+function php({ method, url, body, stream }) {
   return [
     '<?php',
-    '// The official SDK: composer require agentsaas/sdk',
+    '// PHP 8+ with ext-curl. No SDK required.',
     `$ch = curl_init('${url}');`,
     'curl_setopt_array($ch, [',
     `    CURLOPT_CUSTOMREQUEST => '${method}',`,
-    '    CURLOPT_RETURNTRANSFER => true,',
+    `    CURLOPT_RETURNTRANSFER => ${stream ? 'false' : 'true'},`,
+    '    CURLOPT_TIMEOUT => 60,',
+    ...(stream
+      ? [
+          '    // Raw SSE chunks; see Streaming responses for event parsing and error events.',
+          '    CURLOPT_WRITEFUNCTION => function ($ch, $chunk) {',
+          '        echo $chunk;',
+          '        flush();',
+          '        return strlen($chunk);',
+          '    },',
+        ]
+      : []),
     '    CURLOPT_HTTPHEADER => [',
     `        'Authorization: Bearer ' . getenv('${KEY_VARIABLE}'),`,
     ...(body !== undefined ? ["        'Content-Type: application/json',"] : []),
     '    ],',
     ...(body !== undefined
-      ? [`    CURLOPT_POSTFIELDS => json_encode(${indentBlock(literal(body, SYNTAX.php), 4)}),`]
+      ? [
+          `    CURLOPT_POSTFIELDS => json_encode(${Object.keys(body).length === 0 ? '(object) []' : indentBlock(literal(body, SYNTAX.php), 4)}),`,
+        ]
       : []),
     ']);',
     '',
-    '$payload = json_decode(curl_exec($ch), true);',
+    '$raw = curl_exec($ch);',
+    'if ($raw === false) throw new RuntimeException(curl_error($ch));',
     '$status = curl_getinfo($ch, CURLINFO_RESPONSE_CODE);',
     'curl_close($ch);',
     '',
-    'if ($status >= 400) {',
-    "    throw new RuntimeException($payload['error']['code'] . ': ' . $payload['error']['message']);",
-    '}',
-    "print_r($payload['data']);",
+    ...(stream
+      ? ['if ($status >= 400) throw new RuntimeException("HTTP " . $status);']
+      : [
+          '$payload = json_decode($raw, true, 512, JSON_THROW_ON_ERROR);',
+          'if ($status >= 400) {',
+          "    throw new RuntimeException($payload['error']['code'] . ': ' . $payload['error']['message']);",
+          '}',
+          "print_r($payload['data']);",
+        ]),
   ].join('\n');
 }
 
@@ -366,10 +414,10 @@ function jsonBlock(body, spaces) {
     .join('\n');
 }
 
-function java({ method, url, body }) {
+function java({ method, url, body, stream }) {
   let publisher;
   if (body !== undefined) {
-    publisher = `HttpRequest.BodyPublishers.ofString("""\n${jsonBlock(body, 12)}\n            """)`;
+    publisher = `HttpRequest.BodyPublishers.ofString("""\n${jsonBlock(body, 12).replace(/\\/g, '\\\\')}\n            """)`;
   }
   const withBody = publisher ?? 'HttpRequest.BodyPublishers.noBody()';
   const verb =
@@ -397,26 +445,38 @@ function java({ method, url, body }) {
     `            ${verb}`,
     '            .build();',
     '',
-    '        HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());',
-    '',
-    '        // 2xx: {"data": ...}   4xx/5xx: {"error": {"code", "message", "requestId"}}',
-    '        System.out.println(response.statusCode() + " " + response.body());',
+    ...(stream
+      ? [
+          '        var response = client.send(request, HttpResponse.BodyHandlers.ofInputStream());',
+          '        try (var input = response.body()) {',
+          '            if (response.statusCode() >= 400) throw new RuntimeException("HTTP " + response.statusCode());',
+          '            // Raw SSE bytes; see Streaming responses for event parsing and error events.',
+          '            input.transferTo(System.out);',
+          '        }',
+        ]
+      : [
+          '        HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());',
+          '',
+          '        // 2xx: {"data": ...}   4xx/5xx: {"error": {"code", "message", "requestId"}}',
+          '        System.out.println(response.statusCode() + " " + response.body());',
+        ]),
     '    }',
     '}',
   ].join('\n');
 }
 
-function go({ method, url, body }) {
+function go({ method, url, body, stream }) {
   const hasBody = body !== undefined;
   const json = hasBody ? JSON.stringify(body, null, 2).replace(/`/g, '\\u0060') : '';
   return [
     'package main',
     '',
     'import (',
-    '\t"fmt"',
+    ...(!stream ? ['\t"fmt"'] : []),
     '\t"io"',
     '\t"net/http"',
     '\t"os"',
+    '\t"time"',
     ...(hasBody ? ['\t"strings"'] : []),
     ')',
     '',
@@ -429,20 +489,30 @@ function go({ method, url, body }) {
     `\treq.Header.Set("Authorization", "Bearer "+os.Getenv("${KEY_VARIABLE}"))`,
     ...(hasBody ? ['\treq.Header.Set("Content-Type", "application/json")'] : []),
     '',
-    '\tres, err := http.DefaultClient.Do(req)',
+    '\tclient := &http.Client{Timeout: 60 * time.Second}',
+    '\tres, err := client.Do(req)',
     '\tif err != nil {',
     '\t\tpanic(err)',
     '\t}',
     '\tdefer res.Body.Close()',
     '',
-    '\tout, _ := io.ReadAll(res.Body)',
-    '\t// 2xx: {"data": ...}   4xx/5xx: {"error": {"code", "message", "requestId"}}',
-    '\tfmt.Println(res.StatusCode, string(out))',
+    ...(stream
+      ? [
+          '\tif res.StatusCode >= 400 { panic(res.Status) }',
+          '\t// Raw SSE bytes; see Streaming responses for event parsing and error events.',
+          '\tif _, err := io.Copy(os.Stdout, res.Body); err != nil { panic(err) }',
+        ]
+      : [
+          '\tout, err := io.ReadAll(res.Body)',
+          '\tif err != nil { panic(err) }',
+          '\t// 2xx: {"data": ...}   4xx/5xx: {"error": {"code", "message", "requestId"}}',
+          '\tfmt.Println(res.StatusCode, string(out))',
+        ]),
     '}',
   ].join('\n');
 }
 
-function csharp({ method, url, body }) {
+function csharp({ method, url, body, stream }) {
   const hasBody = body !== undefined;
   const call = {
     GET: `await http.GetAsync("${url}")`,
@@ -457,7 +527,7 @@ function csharp({ method, url, body }) {
     'using System.Net.Http.Headers;',
     'using System.Text;',
     '',
-    'using var http = new HttpClient();',
+    'using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(60) };',
     'http.DefaultRequestHeaders.Authorization =',
     `    new AuthenticationHeaderValue("Bearer", Environment.GetEnvironmentVariable("${KEY_VARIABLE}"));`,
     '',
@@ -469,14 +539,26 @@ function csharp({ method, url, body }) {
           '',
         ]
       : []),
-    `var response = ${call};`,
-    '',
-    '// 2xx: {"data": ...}   4xx/5xx: {"error": {"code", "message", "requestId"}}',
-    'Console.WriteLine($"{(int)response.StatusCode} {await response.Content.ReadAsStringAsync()}");',
+    ...(stream
+      ? [
+          `using var request = new HttpRequestMessage(HttpMethod.${method.charAt(0) + method.slice(1).toLowerCase()}, "${url}") { Content = content };`,
+          'using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(60));',
+          'using var response = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, deadline.Token);',
+          'response.EnsureSuccessStatusCode();',
+          'using var input = await response.Content.ReadAsStreamAsync(deadline.Token);',
+          '// Raw SSE bytes; see Streaming responses for event parsing and error events.',
+          'await input.CopyToAsync(Console.OpenStandardOutput(), deadline.Token);',
+        ]
+      : [
+          `var response = ${call};`,
+          '',
+          '// 2xx: {"data": ...}   4xx/5xx: {"error": {"code", "message", "requestId"}}',
+          'Console.WriteLine($"{(int)response.StatusCode} {await response.Content.ReadAsStringAsync()}");',
+        ]),
   ].join('\n');
 }
 
-function ruby({ method, url, body }) {
+function ruby({ method, url, body, stream }) {
   const klass = method.charAt(0) + method.slice(1).toLowerCase();
   return [
     'require "net/http"',
@@ -492,11 +574,23 @@ function ruby({ method, url, body }) {
         ]
       : []),
     '',
-    'response = Net::HTTP.start(uri.hostname, uri.port, use_ssl: true) { |http| http.request(request) }',
-    'payload = JSON.parse(response.body)',
-    '',
-    'raise "#{payload["error"]["code"]}: #{payload["error"]["message"]}" unless response.is_a?(Net::HTTPSuccess)',
-    'pp payload["data"]',
+    ...(stream
+      ? [
+          'Net::HTTP.start(uri.hostname, uri.port, use_ssl: uri.scheme == "https", read_timeout: 60) do |http|',
+          '  http.request(request) do |response|',
+          '    raise "HTTP #{response.code}" unless response.is_a?(Net::HTTPSuccess)',
+          '    # Raw SSE chunks; see Streaming responses for event parsing and error events.',
+          '    response.read_body { |chunk| $stdout.write(chunk); $stdout.flush }',
+          '  end',
+          'end',
+        ]
+      : [
+          'response = Net::HTTP.start(uri.hostname, uri.port, use_ssl: uri.scheme == "https", read_timeout: 60) { |http| http.request(request) }',
+          'payload = JSON.parse(response.body)',
+          '',
+          'raise "#{payload["error"]["code"]}: #{payload["error"]["message"]}" unless response.is_a?(Net::HTTPSuccess)',
+          'pp payload["data"]',
+        ]),
   ].join('\n');
 }
 
@@ -520,7 +614,7 @@ export function samplesFor(operation) {
 const ERROR_CODES = {
   400: ['VALIDATION_ERROR', 'The request body is not valid JSON.'],
   401: ['UNAUTHORIZED', 'A valid API key is required.'],
-  402: ['FEATURE_NOT_IN_PLAN', 'Your plan does not include this feature.'],
+  402: ['QUOTA_EXCEEDED', 'You have used your plan allowance for this billing period.'],
   403: ['FORBIDDEN', 'This key does not have the scope this endpoint needs.'],
   404: ['NOT_FOUND', 'Conversation was not found.'],
   409: ['CONFLICT', 'A record with these details already exists.'],

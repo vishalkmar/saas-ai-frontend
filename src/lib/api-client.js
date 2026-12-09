@@ -7,6 +7,8 @@
  * hook into.
  */
 
+import { solveBotChallenge } from './bot-proof.js';
+
 const BASE_URL = '/v1';
 
 /**
@@ -120,6 +122,19 @@ export async function apiRequest(path, options = {}) {
   try {
     return await performRequest(path, options);
   } catch (error) {
+    // Security phase: the API asked this browser to prove it is one. Solve the
+    // puzzle in the background and send the same request again, once.
+    if (error instanceof ApiError && error.code === 'BOT_CHALLENGE' && !options._proved) {
+      const { challenge, difficulty } = error.details ?? {};
+      if (typeof challenge === 'string' && Number.isInteger(difficulty)) {
+        const proof = await solveBotChallenge(challenge, difficulty);
+        return apiRequest(path, {
+          ...options,
+          _proved: true,
+          headers: { ...(options.headers ?? {}), 'X-Bot-Proof': proof },
+        });
+      }
+    }
     // A 401 on a normal call means the short-lived access token aged out.
     // Refresh once, transparently, and replay — the user should never see a
     // login screen just because fifteen minutes passed while they were reading.

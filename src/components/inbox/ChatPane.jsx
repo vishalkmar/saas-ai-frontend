@@ -32,6 +32,7 @@ import {
 import { useCan } from '@/lib/permissions.js';
 
 import { avatarTone, clock, dayLabel, formatPhone, initials } from './inbox-format.js';
+import { safeHref } from '@/lib/safe-url.js';
 
 /**
  * The open conversation (Phase 39): who it is, who has it, the thread, and —
@@ -362,7 +363,7 @@ function Content({ message }) {
         {payload.mediaType === 'image' ? (
           <img src={payload.url} alt={payload.caption || 'Image sent by the bot'} className="max-h-60 rounded-md" />
         ) : (
-          <a href={payload.url} target="_blank" rel="noreferrer noopener" className="flex items-center gap-2 rounded-md bg-surface-raised/70 px-2 py-1.5 text-link">
+          <a href={safeHref(payload.url, { allow: ['https:', 'http:'] })} target="_blank" rel="noreferrer noopener" className="flex items-center gap-2 rounded-md bg-surface-raised/70 px-2 py-1.5 text-link">
             <FileText className="size-4" aria-hidden="true" />
             <span className="truncate">{payload.filename || payload.url.split('/').pop()}</span>
             <Download className="size-4" aria-hidden="true" />
@@ -376,7 +377,7 @@ function Content({ message }) {
     return (
       <div>
         <p className="whitespace-pre-wrap">{payload.body}</p>
-        <a href={payload.url} target="_blank" rel="noreferrer noopener" className="mt-1.5 flex items-center justify-center gap-1 border-t border-line pt-1.5 text-xs font-medium text-link">
+        <a href={safeHref(payload.url, { allow: ['https:', 'http:'] })} target="_blank" rel="noreferrer noopener" className="mt-1.5 flex items-center justify-center gap-1 border-t border-line pt-1.5 text-xs font-medium text-link">
           <ExternalLink className="size-3.5" aria-hidden="true" />
           {payload.buttonText}
         </a>

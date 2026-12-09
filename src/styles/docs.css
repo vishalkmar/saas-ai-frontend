@@ -1,0 +1,31 @@
+/* Documentation uses a reading scale instead of the console's compact desktop scale. */
+html:has(.docs-shell) {
+  font-size: 16px;
+}
+
+/* Small reference labels must meet text contrast, including on code/table surfaces. */
+.docs-shell .text-ink-subtle {
+  color: var(--color-ink-muted);
+}
+
+@media print {
+  .docs-shell > aside,
+  .docs-shell header,
+  .docs-shell article + aside,
+  .docs-shell nav,
+  .docs-shell button {
+    display: none !important;
+  }
+
+  .docs-shell,
+  .docs-shell article {
+    display: block;
+    color: black;
+    background: white;
+  }
+
+  .docs-shell pre {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+}

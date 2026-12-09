@@ -82,10 +82,14 @@ export const PACKAGES = {
 const QUICKSTART_SDK = {
   node: {
     label: 'Node.js',
-    install: 'npm install @agentsaas/sdk',
+    install: '# After registry publication; today use the source-install guide.\nnpm install @agentsaas/sdk',
     code: `import { AgentClient } from '@agentsaas/sdk';
 
-const client = new AgentClient({ apiKey: process.env.AGENT_API_KEY });
+const client = new AgentClient({
+  apiKey: process.env.AGENT_API_KEY,
+  baseUrl: process.env.AGENT_BASE_URL, // Your deployment URL, including /v1.
+  maxRetries: 0, // Avoid automatically repeating a chat after an HTTP 5xx.
+});
 
 const result = await client.ask('What is your returns policy?');
 
@@ -98,11 +102,12 @@ if (!result.answered) console.log('No answer:', result.reason);`,
 
   python: {
     label: 'Python',
-    install: 'pip install agentsaas',
+    install: '# After registry publication; today use the source-install guide.\npip install agentsaas',
     code: `import os
 from agentsaas import AgentClient
 
-client = AgentClient(api_key=os.environ["AGENT_API_KEY"])
+client = AgentClient(api_key=os.environ["AGENT_API_KEY"],
+                     base_url=os.environ["AGENT_BASE_URL"], max_retries=0)
 
 result = client.ask("What is your returns policy?")
 
@@ -116,10 +121,15 @@ if not result["answered"]:
 
   php: {
     label: 'PHP',
-    install: 'composer require agentsaas/sdk',
-    code: `use AgentSaas\\AgentClient;
+    install:
+      '# After registry publication; today use the source-install guide.\ncomposer require agentsaas/sdk',
+    code: `<?php
+require __DIR__ . '/vendor/autoload.php';
+use AgentSaas\\AgentClient;
 
-$client = new AgentClient(getenv('AGENT_API_KEY'));
+$client = new AgentClient(getenv('AGENT_API_KEY'), [
+    'base_url' => getenv('AGENT_BASE_URL'), 'max_retries' => 0,
+]);
 
 $result = $client->ask('What is your returns policy?');
 
@@ -216,11 +226,17 @@ const doc = await client.addDocument({
   content: '# Returns\\n\\nWe accept returns within 30 days.',
 });
 
-// Poll until it is ready.
-const ready = async () => {
-  const all = await client.documents();
-  return all.find((d) => d.id === doc.id)?.status === 'INDEXED';
-};`,
+// At most 30 checks; the list contains only the newest matching sources.
+let indexed = false;
+for (let attempt = 0; attempt < 30; attempt++) {
+  const current = (await client.documents({ limit: 100 })).find((d) => d.id === doc.id);
+  if (current?.status === 'INDEXED') { indexed = true; break; }
+  if (['FAILED', 'ARCHIVED'].includes(current?.status)) {
+    throw new Error(current.statusMessage || current.status);
+  }
+  await new Promise((resolve) => setTimeout(resolve, 2000));
+}
+if (!indexed) throw new Error('Polling deadline reached. Inspect the source; do not upload it again.');`,
   },
 
   python: {
@@ -232,12 +248,17 @@ doc = client.add_document(
     content="# Returns\\n\\nWe accept returns within 30 days.",
 )
 
-# Poll until it is ready.
-def ready():
-    return any(
-        d["id"] == doc["id"] and d["status"] == "INDEXED"
-        for d in client.documents()
-    )`,
+# At most 30 checks; each SDK request also has its own timeout.
+import time
+for attempt in range(30):
+    current = next((d for d in client.documents(limit=100) if d["id"] == doc["id"]), None)
+    if current and current["status"] == "INDEXED":
+        break
+    if current and current["status"] in ("FAILED", "ARCHIVED"):
+        raise RuntimeError(current.get("statusMessage") or current["status"])
+    time.sleep(2)
+else:
+    raise TimeoutError("Polling deadline reached. Inspect the source; do not upload it again.")`,
   },
 
   php: {
@@ -246,16 +267,19 @@ def ready():
     code: `// Accepted immediately; searchable a little later.
 $doc = $client->addDocument('Returns policy', "# Returns\\n\\nWe accept returns within 30 days.");
 
-// Poll until it is ready.
-$ready = function () use ($client, $doc) {
-    foreach ($client->documents() as $d) {
-        if ($d['id'] === $doc['id']) {
-            return $d['status'] === 'INDEXED';
+// At most 30 checks; the list contains only the newest matching sources.
+$indexed = false;
+for ($attempt = 0; $attempt < 30; $attempt++) {
+    foreach ($client->documents(['limit' => 100]) as $current) {
+        if ($current['id'] !== $doc['id']) continue;
+        if ($current['status'] === 'INDEXED') { $indexed = true; break 2; }
+        if (in_array($current['status'], ['FAILED', 'ARCHIVED'], true)) {
+            throw new RuntimeException($current['statusMessage'] ?? $current['status']);
         }
     }
-
-    return false;
-};`,
+    sleep(2);
+}
+if (!$indexed) throw new RuntimeException('Polling deadline reached. Inspect the source; do not upload it again.');`,
   },
 };
 

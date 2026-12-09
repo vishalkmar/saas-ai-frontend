@@ -266,7 +266,7 @@ describe('getting started', () => {
   it('says a refusal is not an error, because it is the first thing to get wrong', () => {
     renderPage(<DocsHome />);
 
-    expect(screen.getByText(/refusal is not an error/i)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /refusal is not an error/i })).toBeInTheDocument();
     expect(screen.getByText(/answered: false/)).toBeInTheDocument();
   });
 

@@ -23,16 +23,23 @@ export function Changelog() {
     <DocPage
       title="Changelog"
       intro="Changes to the public API. Nothing internal, nothing about the dashboard."
+      sections={CHANGELOG.map((release) => ({
+        id: release.id ?? `v${release.version}`,
+        title: release.version,
+      }))}
     >
       <Callout title="What will not appear here">
-        Inside v1 nothing is removed, renamed or retyped — so there are no breaking changes to
-        announce. If that ever has to change it happens at v2, with a deprecation notice at least
-        twelve months beforehand.
+        Inside v1 nothing is removed, renamed or retyped — so there are no breaking changes to announce. If
+        that ever has to change it happens at v2, with a deprecation notice at least twelve months beforehand.
       </Callout>
 
       <div className="space-y-10">
         {CHANGELOG.map((release) => (
-          <section key={release.version} id={`v${release.version}`} className="scroll-mt-20">
+          <section
+            key={release.id ?? release.version}
+            id={release.id ?? `v${release.version}`}
+            className="scroll-mt-20"
+          >
             <div className="flex flex-wrap items-baseline gap-3">
               <h2 className="text-lg font-semibold text-ink">{release.version}</h2>
               <time className="text-sm text-ink-subtle" dateTime={release.date}>
@@ -44,9 +51,7 @@ export function Changelog() {
               </time>
             </div>
 
-            {release.summary ? (
-              <p className="mt-1 text-sm text-ink-muted">{release.summary}</p>
-            ) : null}
+            {release.summary ? <p className="mt-1 text-sm text-ink-muted">{release.summary}</p> : null}
 
             <ul className="mt-4 space-y-3">
               {release.entries.map((entry) => (

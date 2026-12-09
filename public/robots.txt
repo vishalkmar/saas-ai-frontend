@@ -1,0 +1,17 @@
+# The marketing site is public; the consoles and account pages are not for indexing.
+User-agent: *
+Disallow: /admin
+Disallow: /app
+Disallow: /reset-password
+Disallow: /contracts/
+Disallow: /v1/
+
+# Known AI training / bulk-scraping crawlers: not welcome anywhere.
+User-agent: GPTBot
+User-agent: CCBot
+User-agent: Google-Extended
+User-agent: anthropic-ai
+User-agent: ClaudeBot
+User-agent: Bytespider
+User-agent: PerplexityBot
+Disallow: /
