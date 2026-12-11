@@ -765,6 +765,7 @@ export const DOC_GUIDES = [
           'Name the lookup and describe exactly when it should be used. Add an HTTPS URL with declared placeholders such as {{orderId}}.',
           'Declare each parameter, whether it is required and an example. Put credentials in headers, not in the URL.',
           'Set responsePath if only one part of the returned JSON is relevant. Test with known values and inspect the result before enabling.',
+          'A successful HTTP test does not enable the source. Click Enable for this agent or switch it On, then follow Ask this agent in Playground. Use that same agent in your SDK or channel integration.',
         ],
       },
       {
@@ -800,7 +801,21 @@ export const DOC_GUIDES = [
         paragraphs: [
           'The model selects a configured API name and parameter values. It does not define arbitrary URLs or HTTP methods. This feature uses GET; bot API Call steps are a separate feature that can perform writes.',
           'Your lookup service must authorize the data it returns. A visitor supplying an order number is not proof they own that order. Use a narrowly scoped service credential and expose only information appropriate for the channel; do not grant a broad customer database token and rely on the prompt for authorization.',
-          'Requests are checked against unsafe destinations. A response is reduced to at most 6,000 characters for the answer context. Return a small, relevant object instead of an entire dataset.',
+          'Requests are checked against unsafe destinations. Calls have a shared 10-second HTTP budget and a 256 KiB response limit. Only same-origin GET redirects are followed; configure the final HTTPS URL when your endpoint redirects to another origin.',
+          'Successful live evidence is fetched before document embeddings, so API-only agents do not depend on document search. Matching trained answers and restricted-topic rules still take precedence. Each answer selects at most one configured API; it does not crawl unrelated endpoints or automatically paginate.',
+          'Collection responses are ranked against the question and recent conversation before up to 30 complete records are selected within a 6,000-character context budget. The preview and Playground trace show received and included counts. Partial evidence is not a complete database search: absence from an excerpt is not proof a record does not exist. Use filtered endpoints for large datasets.',
+          'Credential-shaped response fields and literal configured header secrets are redacted before model context. This is not a general personal-data filter: restrict the upstream response and responsePath to information appropriate for your audience.',
+        ],
+      },
+      {
+        id: 'collection-example',
+        title: 'Example: questions about a user directory',
+        steps: [
+          'For public demonstration data, use https://jsonplaceholder.typicode.com/users with name User directory and no parameters, headers or responsePath.',
+          'Describe it as: Lists users with their names, emails and company details. Use for general user questions, a specific name, or follow-up questions. No parameters required.',
+          'Run a connection test. Enter Clementina DuBuque in Preview for a question to inspect relevant evidence without adding upstream query parameters.',
+          'Enable the source and ask the same agent: Tell me something about users. Then ask: Tell me about Clementina DuBuque, followed by: What is her email?',
+          'Check the Live API citation and What it did trace. Test an unknown name as well; the agent should describe the limits of the returned evidence instead of inventing a profile.',
         ],
       },
       {
@@ -818,7 +833,22 @@ export const DOC_GUIDES = [
               'Authentication failed',
               'Replace the stored header value and retest using a narrowly scoped credential.',
             ],
-            ['API not selected', 'Check enabled status, selected agent and the description’s use case.'],
+            [
+              'HTTP 200 but no Playground answer',
+              'Check that the source is On and Playground uses the same agent. A connection test does not enable an API or exercise AI routing. Inspect live_api and live_api_context in What it did.',
+            ],
+            [
+              'API not selected',
+              'Use a concrete resource description covering broad questions, named records and follow-ups. No-parameter list endpoints do not need an invented id parameter.',
+            ],
+            [
+              'Upstream error or timeout',
+              'The answer reports that live information could not be verified. Retest the connection; a 503 or invalid response path must not be treated as an empty successful lookup.',
+            ],
+            [
+              'Partial collection',
+              'Only the received response is searched. Use a filtered endpoint for exhaustive lookups; do not interpret included counts as the total number of records in your service.',
+            ],
             [
               'URL refused',
               'Use a public HTTPS endpoint; localhost and private destinations are not supported here.',

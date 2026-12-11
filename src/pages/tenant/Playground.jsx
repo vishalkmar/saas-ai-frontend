@@ -27,6 +27,8 @@ import {
 import { useTenantOverview } from '@/lib/api/tenant.js';
 import { useVoiceCapability } from '@/lib/api/voice.js';
 
+const EMPTY_AGENTS = [];
+
 /**
  * The playground (modules 20.04 and 20.05).
  *
@@ -47,7 +49,7 @@ export function Playground() {
   );
   const [mode, setMode] = useState('chat');
 
-  const agents = overview.data?.agents?.list ?? [];
+  const agents = overview.data?.agents?.list ?? EMPTY_AGENTS;
 
   useEffect(() => {
     if (agents.length > 0 && !agents.some((agent) => agent.id === agentId)) {
@@ -64,7 +66,7 @@ export function Playground() {
         <div>
           <h1 className="text-2xl font-semibold text-ink">Playground</h1>
           <p className="mt-1 text-sm text-ink-muted">
-            Talk to your agent the way your customers will, against your real documents.
+            Talk to your agent using its trained answers, documents and enabled live APIs.
           </p>
         </div>
 
@@ -663,9 +665,13 @@ function useSpeech() {
 function reasonText(reason) {
   switch (reason) {
     case 'no_context':
-      return 'Nothing in your documents was close enough to answer this.';
+      return 'No matching evidence was available from this agent’s configured sources.';
     case 'model_declined':
-      return 'Documents were found, but the agent judged they do not answer this.';
+      return 'Evidence was found, but the agent judged it did not answer this question.';
+    case 'live_api_unavailable':
+      return 'The selected live API could not be read. Check its connection test and credentials in Training Studio.';
+    case 'live_api_response_invalid':
+      return 'The live API returned a response that did not match its configured response path. Review its test preview.';
     case 'restricted_topic':
       return 'Blocked by one of your restricted topics.';
     case 'generation_failed':
@@ -676,7 +682,28 @@ function reasonText(reason) {
 }
 
 function stepDetail(entry) {
-  if (entry.step === 'retrieve') return `${entry.found} passage(s), ${entry.tookMs} ms`;
+  if (entry.step === 'retrieve') return entry.skipped ?? `${entry.found} passage(s), ${entry.tookMs} ms`;
+  if (entry.step === 'live_api') {
+    if (entry.why === 'no_enabled_apis') {
+      return 'No APIs enabled for this agent. Enable a tested API in Training Studio → Live API Integration.';
+    }
+    if (entry.why === 'no_matching_api') {
+      return `No matching API selected from ${entry.enabled} enabled source(s). Review the API descriptions.`;
+    }
+    if (entry.why === 'planner_unavailable' || entry.why === 'planner') {
+      return 'API selection could not complete. Check the model connection.';
+    }
+    if (entry.missing) return `${entry.api}: waiting for ${entry.missing}`;
+    if (entry.selection) return `${entry.api}: matched the requested collection`;
+    return `${entry.api ?? 'Live API'}: ${entry.status ? `HTTP ${entry.status}` : 'request failed'}${entry.tookMs != null ? `, ${entry.tookMs} ms` : ''}`;
+  }
+  if (entry.step === 'live_api_context') {
+    if (!entry.ready) return `${entry.api}: response path did not match`;
+    if (entry.recordsReceived != null) {
+      return `${entry.api}: ${entry.recordsIncluded} of ${entry.recordsReceived} returned records available${entry.partial ? ' (partial evidence)' : ''}`;
+    }
+    return `${entry.api}: evidence ready${entry.partial ? ' (partial evidence)' : ''}`;
+  }
   if (entry.step === 'decide') return entry.why ?? `${entry.passages} passage(s)`;
   if (entry.step === 'generate') return entry.failed ? entry.error : (entry.model ?? 'streamed');
   if (entry.step === 'guardrail') return entry.blocked ? `blocked · ${entry.topic}` : 'passed';

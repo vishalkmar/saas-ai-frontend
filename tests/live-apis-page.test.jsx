@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -24,7 +24,7 @@ vi.mock('@/lib/api/tenant.js', () => ({
 
 vi.mock('@/lib/api-client.js', () => ({
   api: {
-    get: vi.fn(async () => ({ data: { items: server.items } })),
+    get: vi.fn(async () => ({ data: { items: structuredClone(server.items) } })),
     post: vi.fn(async (path, body) => {
       server.posts.push({ path, body });
       if (path.endsWith('/test')) {
@@ -144,5 +144,41 @@ describe('Live API Integration', () => {
     mount();
     await screen.findByRole('heading', { name: 'Order status' });
     expect(await a11yViolations(document.body)).toEqual([]);
+  });
+
+  it('distinguishes a successful HTTP test from an enabled source', async () => {
+    server.items = [{ ...saved, lastStatus: 200 }];
+    mount();
+    expect(await screen.findByText('No APIs are enabled for this agent')).toBeInTheDocument();
+    expect(screen.getByText('Last HTTP status 200')).toBeInTheDocument();
+    expect(screen.getByText(/Disabled — Playground/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'ask this agent in Playground' })).toHaveAttribute(
+      'href',
+      '/app/playground?agent=agent-1',
+    );
+    expect(await a11yViolations(document.body)).toEqual([]);
+  });
+
+  it('previews a question and enables the API only after an explicit click', async () => {
+    const user = userEvent.setup();
+    server.items = [{ ...saved, params: [], name: 'Users' }];
+    mount();
+    await user.click(await screen.findByRole('button', { name: /Test/ }));
+    await user.type(screen.getByLabelText('Preview for a question (optional)'), 'Clementina DuBuque');
+    await user.click(screen.getByRole('button', { name: /Run test/ }));
+    await screen.findByText(/Connection succeeded. This API is still disabled/);
+    expect(server.posts.at(-1).body).toEqual({ values: {}, question: 'Clementina DuBuque' });
+    expect(server.patches).toHaveLength(0);
+    await user.click(screen.getByRole('button', { name: 'Enable for this agent' }));
+    expect(await screen.findByRole('link', { name: 'Ask this agent in Playground' })).toHaveAttribute(
+      'href',
+      '/app/playground?agent=agent-1',
+    );
+    expect(server.patches).toEqual([
+      { path: '/training/agents/agent-1/live-apis/l1', body: { enabled: true } },
+    ]);
+    await waitFor(() =>
+      expect(screen.queryByText('No APIs are enabled for this agent')).not.toBeInTheDocument(),
+    );
   });
 });

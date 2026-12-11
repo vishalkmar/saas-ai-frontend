@@ -75,6 +75,29 @@ export function Training() {
         </p>
       </DocSection>
 
+      <DocSection id="records" title="Keep it in sync with your platform">
+        <p>
+          For data that changes — products, prices, stock, articles, listings — send <strong>records</strong> instead
+          of documents. <code>PUT /knowledge/records</code> takes up to 200 records, each with <em>your</em> id, a
+          title, text, a link and any other fields. Send the same id again to update it: unchanged records are
+          skipped, changed ones are re-learned within seconds. <code>DELETE /knowledge/records</code> with{' '}
+          <code>ids</code> makes the agent forget them at once.
+        </p>
+        <pre className="overflow-x-auto rounded-lg bg-surface-sunken p-3 text-xs text-ink">{`PUT /v1/knowledge/records
+Authorization: Bearer <the agent's sync key>
+
+{ "records": [
+  { "id": "sku-123", "title": "Blue mug", "content": "A 350 ml ceramic mug.",
+    "url": "https://yourshop.com/p/sku-123", "fields": { "price": 499, "stock": 12 } }
+] }`}</pre>
+        <p>
+          Use the agent&apos;s <strong>sync key</strong> (Training Studio → Data Sync): it can only train that one
+          agent. Call it after a save, from a queue or on a cron. You can also let us fetch one JSON URL of yours, or
+          run a read-only query on your database (directly or through an SSH tunnel), on a schedule — set those up on
+          the same tab.
+        </p>
+      </DocSection>
+
       <DocSection id="removing" title="Removing a document">
         <p>
           <code>DELETE /documents/&#123;id&#125;</code> stops the agent answering from it and frees the

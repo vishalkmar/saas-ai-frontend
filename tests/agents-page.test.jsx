@@ -25,6 +25,8 @@ const agent = (id, name, extra = {}) => ({
   createdAt: '2026-12-07T10:00:00.000Z',
   counts: { documents: 3, answers: 1, liveApis: 0, conversations: 7 },
   keys: [{ id: `${id}-k`, name: 'k', type: 'LIVE', keyPrefix: 'sk_live_abcd1234', lastUsedAt: null }],
+  testKey: null,
+  liveKey: { id: `${id}-k`, name: 'k', type: 'LIVE', keyPrefix: 'sk_live_abcd1234', lastUsedAt: null, createdAt: '2026-12-07T10:00:00.000Z' },
   ...extra,
 });
 
@@ -33,7 +35,7 @@ vi.mock('@/lib/api-client.js', () => ({
     get: vi.fn(async () => ({ data: { agents: server.agents, limit: server.limit, max: 5 } })),
     post: vi.fn(async (path, body) => {
       server.posts.push({ path, body });
-      const made = agent('new-1', body.name, { keys: [] });
+      const made = agent('new-1', body.name, { keys: [], liveKey: null });
       server.agents.push(made);
       return {
         data: {
@@ -72,12 +74,16 @@ beforeEach(() => {
 });
 
 describe('My AI Agents', () => {
-  it('lists each AI with its id, keys, numbers and a Train button for it alone', async () => {
+  it('lists each AI as a table row with its id, one live and one test key, numbers and a Train button', async () => {
     mount();
-    const card = (await screen.findByRole('heading', { name: 'Support' })).closest('li');
+    const card = (await screen.findByText('Support')).closest('tr');
     expect(within(card).getByText('a1')).toBeInTheDocument();
     expect(within(card).getByText('sk_live_abcd1234…')).toBeInTheDocument();
     expect(within(card).getByText('7')).toBeInTheDocument();
+    // No test key yet: the row says so and offers to create one.
+    expect(within(card).getByText('None')).toBeInTheDocument();
+    expect(within(card).getByRole('button', { name: /create support's test key/i })).toBeInTheDocument();
+    expect(within(card).getByRole('button', { name: /replace support's live key/i })).toBeInTheDocument();
     expect(within(card).getByRole('link', { name: /train/i })).toHaveAttribute(
       'href',
       '/app/training?agent=a1',
@@ -110,7 +116,7 @@ describe('My AI Agents', () => {
 
   it('has no axe violations', async () => {
     const { container } = mount();
-    await screen.findByRole('heading', { name: 'Support' });
+    await screen.findByText('Support');
     expect(await a11yViolations(container)).toEqual([]);
   });
 });

@@ -281,11 +281,11 @@ describe('the snippets', () => {
     const user = userEvent.setup();
     renderPage();
 
-    expect(screen.getByText(/npm install @agentsaas\/sdk/)).toBeInTheDocument();
+    expect(screen.getByText(/npm install nexatechinnovationagent/)).toBeInTheDocument();
 
     await user.click(screen.getByRole('tab', { name: 'Python' }));
 
-    expect(screen.getByText(/pip install agentsaas/)).toBeInTheDocument();
+    expect(screen.getByText(/pip install nexatechinnovationagent/)).toBeInTheDocument();
     expect(screen.queryByText(/npm install/)).not.toBeInTheDocument();
   });
 

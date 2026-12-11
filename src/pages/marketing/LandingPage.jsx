@@ -445,7 +445,7 @@ function FlowShowcase() {
   );
 }
 
-const SNIPPET = `import { AgentClient } from '@agentsaas/sdk';
+const SNIPPET = `import { AgentClient } from 'nexatechinnovationagent';
 
 const client = new AgentClient({ apiKey: process.env.AGENT_API_KEY });
 

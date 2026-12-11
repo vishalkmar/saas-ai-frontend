@@ -61,6 +61,7 @@ const existing = [
       ['add', 'Add text'],
       ['status', 'Indexing states'],
       ['websites', 'Add a website'],
+      ['records', 'Keep it in sync with your platform'],
       ['removing', 'Delete a source'],
       ['limits', 'Quotas and limits'],
     ],

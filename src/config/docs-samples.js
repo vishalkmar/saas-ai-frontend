@@ -74,16 +74,16 @@ export const SDK_METHODS = {
 };
 
 export const PACKAGES = {
-  node: '@agentsaas/sdk',
-  python: 'agentsaas',
-  php: 'agentsaas/sdk',
+  node: 'nexatechinnovationagent',
+  python: 'nexatechinnovationagent',
+  php: 'nexatechinnovationagent/sdk',
 };
 
 const QUICKSTART_SDK = {
   node: {
     label: 'Node.js',
-    install: '# After registry publication; today use the source-install guide.\nnpm install @agentsaas/sdk',
-    code: `import { AgentClient } from '@agentsaas/sdk';
+    install: '# After registry publication; today use the source-install guide.\nnpm install nexatechinnovationagent',
+    code: `import { AgentClient } from 'nexatechinnovationagent';
 
 const client = new AgentClient({
   apiKey: process.env.AGENT_API_KEY,
@@ -102,9 +102,9 @@ if (!result.answered) console.log('No answer:', result.reason);`,
 
   python: {
     label: 'Python',
-    install: '# After registry publication; today use the source-install guide.\npip install agentsaas',
+    install: '# After registry publication; today use the source-install guide.\npip install nexatechinnovationagent',
     code: `import os
-from agentsaas import AgentClient
+from nexatechinnovationagent import AgentClient
 
 client = AgentClient(api_key=os.environ["AGENT_API_KEY"],
                      base_url=os.environ["AGENT_BASE_URL"], max_retries=0)
@@ -122,10 +122,10 @@ if not result["answered"]:
   php: {
     label: 'PHP',
     install:
-      '# After registry publication; today use the source-install guide.\ncomposer require agentsaas/sdk',
+      '# After registry publication; today use the source-install guide.\ncomposer require nexatechinnovationagent/sdk',
     code: `<?php
 require __DIR__ . '/vendor/autoload.php';
-use AgentSaas\\AgentClient;
+use NexatechInnovationAgent\\AgentClient;
 
 $client = new AgentClient(getenv('AGENT_API_KEY'), [
     'base_url' => getenv('AGENT_BASE_URL'), 'max_retries' => 0,
@@ -287,7 +287,7 @@ const ERRORS_SDK = {
   node: {
     label: 'Node.js',
     install: null,
-    code: `import { AgentError } from '@agentsaas/sdk';
+    code: `import { AgentError } from 'nexatechinnovationagent';
 
 try {
   await client.ask('What is your returns policy?');
@@ -302,7 +302,7 @@ try {
   python: {
     label: 'Python',
     install: null,
-    code: `from agentsaas import AgentError
+    code: `from nexatechinnovationagent import AgentError
 
 try:
     client.ask("What is your returns policy?")
@@ -314,7 +314,7 @@ except AgentError as error:
   php: {
     label: 'PHP',
     install: null,
-    code: `use AgentSaas\\AgentError;
+    code: `use NexatechInnovationAgent\\AgentError;
 
 try {
     $client->ask('What is your returns policy?');

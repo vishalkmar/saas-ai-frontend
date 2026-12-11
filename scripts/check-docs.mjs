@@ -85,7 +85,7 @@ const requestSchemas = {
   'post /conversations/{id}/close': schemas.closeConversationSchema,
 };
 const router = readFileSync(new URL('backend/src/routes/public-api.routes.js', workspace), 'utf8');
-const realRoutes = [...router.matchAll(/router\.(get|post|delete)\(\s*'([^']+)'/g)]
+const realRoutes = [...router.matchAll(/router\.(get|post|put|patch|delete)\(\s*'([^']+)'/g)]
   .map(([, method, path]) => `${method} ${path.replace(/:(\w+)/g, '{$1}')}`)
   .filter((route) => route !== 'get /openapi.json');
 const documented = [];
@@ -101,7 +101,7 @@ for (const [path, operations] of Object.entries(spec.paths)) {
 }
 assert.deepEqual(documented.sort(), realRoutes.sort(), 'Public router and reference drifted');
 const nodeSdk = readFileSync(new URL('backend/sdks/node/src/index.js', workspace), 'utf8');
-const pythonSdk = readFileSync(new URL('backend/sdks/python/agentsaas/client.py', workspace), 'utf8');
+const pythonSdk = readFileSync(new URL('backend/sdks/python/nexatechinnovationagent/client.py', workspace), 'utf8');
 const phpSdk = readFileSync(new URL('backend/sdks/php/src/AgentClient.php', workspace), 'utf8');
 for (const method of SDK_METHODS.node)
   assert(new RegExp(`\\b${method}\\(`).test(nodeSdk), `Missing Node method ${method}`);

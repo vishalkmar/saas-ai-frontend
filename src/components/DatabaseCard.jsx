@@ -54,7 +54,16 @@ export function DatabaseCard({ integration, agents }) {
     database: stored.database ?? '',
     user: stored.user ?? '',
     password: '',
+    // 2026-12-11: through an SSH tunnel, for a database that is not on the internet.
+    sshEnabled: Boolean(stored.sshHost),
+    sshHost: stored.sshHost ?? '',
+    sshPort: stored.sshPort ?? '22',
+    sshUser: stored.sshUser ?? '',
+    sshPrivateKey: '',
+    sshPassword: '',
+    sshPassphrase: '',
   });
+  const SECRET = new Set(['password', 'sshPrivateKey', 'sshPassword', 'sshPassphrase']);
 
   const set = (field) => (event) => setForm({ ...form, [field]: event.target.value });
   const errors = fieldErrors(connect.error);
@@ -63,13 +72,16 @@ export function DatabaseCard({ integration, agents }) {
     const credentials = {};
 
     for (const [field, value] of Object.entries(form)) {
-      if (field === 'agentId') continue;
-      // A blank password means "leave the stored one alone" — sending an empty
+      if (field === 'agentId' || field === 'sshEnabled') continue;
+      if (field.startsWith('ssh') && !form.sshEnabled) continue;
+      // A blank secret means "leave the stored one alone" — sending an empty
       // string would break a working connection with something the customer
       // cannot retype.
-      if (field === 'password' && !String(value).trim()) continue;
-      if (String(value).trim()) credentials[field] = String(value).trim();
+      if (SECRET.has(field) && !String(value).trim()) continue;
+      if (String(value).trim()) credentials[field] = field === 'sshPrivateKey' ? String(value) : String(value).trim();
     }
+    // Turning the tunnel off clears its host, which is what switches it off.
+    if (!form.sshEnabled && stored.sshHost) credentials.sshHost = '';
 
     connect.mutate(
       { type: 'DATABASE', agentId: form.agentId, credentials },
@@ -162,6 +174,8 @@ export function DatabaseCard({ integration, agents }) {
             error={errors.password}
           />
         </div>
+
+        <SshFields form={form} set={set} setForm={setForm} stored={stored} pinned={integration?.config?.sshHostKey} errors={errors} />
 
         {errors.form ? <FormError>{errors.form}</FormError> : null}
 
@@ -473,4 +487,81 @@ function fieldErrors(error) {
 
   byField.form ??= details.length > 0 ? undefined : error.message;
   return byField;
+}
+
+/**
+ * Connecting through SSH (2026-12-11): for a database only reachable from the
+ * customer's own server. The database host above is then as that server sees
+ * it — often `localhost`. The server's host key is pinned on the first check.
+ */
+function SshFields({ form, set, setForm, stored, pinned, errors }) {
+  return (
+    <fieldset className="space-y-3 rounded-lg border border-line p-4">
+      <legend className="px-1 text-sm font-medium text-ink">
+        <label className="flex items-center gap-2">
+          <input
+            type="checkbox"
+            checked={form.sshEnabled}
+            onChange={(event) => setForm({ ...form, sshEnabled: event.target.checked })}
+          />
+          Connect through an SSH tunnel
+        </label>
+      </legend>
+      {form.sshEnabled ? (
+        <>
+          <p className="text-sm text-ink-muted">
+            We connect to your SSH server and reach the database from there, so the database never has to be on the
+            internet. Use a dedicated SSH user that can only forward the database port. With a tunnel, the database host
+            above is as your server sees it — often <code>localhost</code>.
+          </p>
+          <div className="grid gap-4 sm:grid-cols-3">
+            <Field label="SSH host" value={form.sshHost} onChange={set('sshHost')} placeholder="bastion.example.com" error={errors.sshHost} />
+            <Field label="SSH port" value={form.sshPort} onChange={set('sshPort')} />
+            <Field label="SSH user" value={form.sshUser} onChange={set('sshUser')} placeholder="tunnel" />
+          </div>
+          <div>
+            <label htmlFor="ssh-key" className="block text-sm font-medium text-ink">
+              Private key
+            </label>
+            <textarea
+              id="ssh-key"
+              rows={4}
+              spellCheck={false}
+              autoComplete="off"
+              value={form.sshPrivateKey}
+              onChange={set('sshPrivateKey')}
+              placeholder={stored.sshPrivateKey ? 'Stored — leave blank to keep it' : 'Paste the whole private key file (OpenSSH or PEM)'}
+              className="mt-1.5 block w-full rounded-lg border border-line-strong bg-surface-raised px-3 py-2 font-mono text-xs text-ink focus:outline-none focus:ring-2 focus:ring-brand-500/40"
+            />
+            <p className="mt-1.5 text-sm text-ink-muted">Encrypted before it is stored, and never shown again.</p>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field
+              label="Key passphrase (if any)"
+              type="password"
+              autoComplete="off"
+              value={form.sshPassphrase}
+              onChange={set('sshPassphrase')}
+            />
+            <Field
+              label="Or SSH password"
+              type="password"
+              autoComplete="off"
+              value={form.sshPassword}
+              onChange={set('sshPassword')}
+              hint="A key is safer than a password."
+            />
+          </div>
+          {pinned ? (
+            <p className="text-sm text-ink-muted">
+              Trusted server key: <code className="break-all text-xs">{pinned}</code>. If it ever changes, the connection
+              is refused until you reconnect.
+            </p>
+          ) : (
+            <p className="text-sm text-ink-muted">The server&apos;s key is remembered on the first successful check.</p>
+          )}
+        </>
+      ) : null}
+    </fieldset>
+  );
 }

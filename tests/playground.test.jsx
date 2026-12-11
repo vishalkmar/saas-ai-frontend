@@ -230,9 +230,7 @@ describe('when the agent does not answer', () => {
 
     // A fallback with no explanation reads as a broken agent rather than as an
     // agent correctly declining to guess.
-    expect(
-      await screen.findByText(/nothing in your documents was close enough/i),
-    ).toBeInTheDocument();
+    expect(await screen.findByText(/no matching evidence was available/i)).toBeInTheDocument();
   });
 
   it('surfaces a failure that arrives mid-stream', async () => {
@@ -362,6 +360,40 @@ describe('the typed call simulation', () => {
 });
 
 describe('the trace', () => {
+  it('explains why a tested but disabled API was not called', async () => {
+    state.events = answered('I cannot verify that.', {
+      answered: false,
+      reason: 'no_context',
+      trace: [{ step: 'live_api', used: false, why: 'no_enabled_apis' }],
+    });
+    renderPlayground();
+    await ask(userEvent.setup(), 'Tell me about users');
+    expect(await screen.findByText(/No APIs enabled for this agent/)).toBeInTheDocument();
+  });
+
+  it('shows the API result, bounded evidence and an actionable upstream failure', async () => {
+    state.events = answered('Unable to verify the live data.', {
+      answered: false,
+      reason: 'live_api_unavailable',
+      trace: [
+        { step: 'live_api', api: 'Users', status: 503, tookMs: 24 },
+        {
+          step: 'live_api_context',
+          api: 'Users',
+          ready: true,
+          recordsReceived: 100,
+          recordsIncluded: 12,
+          partial: true,
+        },
+      ],
+    });
+    renderPlayground();
+    await ask(userEvent.setup(), 'Tell me about users');
+    expect(await screen.findByText(/Users: HTTP 503/)).toBeInTheDocument();
+    expect(screen.getByText(/12 of 100 returned records available \(partial evidence\)/)).toBeInTheDocument();
+    expect(screen.getByText(/Check its connection test and credentials/)).toBeInTheDocument();
+  });
+
   it('shows what the agent did', async () => {
     const user = userEvent.setup();
     renderPlayground();
@@ -436,7 +468,10 @@ describe('reading the event stream', () => {
     const whole = frame('delta', { text: 'Refunds take thirty days.' });
     const cut = Math.floor(whole.length / 2);
 
-    vi.stubGlobal('fetch', vi.fn(async () => bodyOf([whole.slice(0, cut), whole.slice(cut)])));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => bodyOf([whole.slice(0, cut), whole.slice(cut)])),
+    );
 
     const seen = [];
     await real({ agentId: 'a', question: 'q', onEvent: (event) => seen.push(event) });

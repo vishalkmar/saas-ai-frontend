@@ -6,6 +6,7 @@ import { WebSourceForm } from '@/components/WebSourceForm.jsx';
 import { Card, CardBody, CardHeader } from '@/components/ui/Card.jsx';
 import { Tabs } from '@/components/ui/Tabs.jsx';
 import { AnswersPage } from './AnswersPage.jsx';
+import { DataSyncTab } from './DataSyncTab.jsx';
 import { LiveApisPage } from './LiveApisPage.jsx';
 import { PersonaStudio } from './PersonaStudio.jsx';
 import { EmptyState, ErrorState, SkeletonRows } from '@/components/ui/states.jsx';
@@ -25,6 +26,8 @@ export const TRAINING_TABS = [
   { id: 'documents', label: 'Documents' },
   { id: 'answers', label: 'AI Questions Training' },
   { id: 'live-apis', label: 'Live API Integration' },
+  // 2026-12-11: stay in step with the customer's own platform.
+  { id: 'data-sync', label: 'Data Sync' },
   { id: 'prompt', label: 'System Prompt' },
 ];
 
@@ -89,6 +92,7 @@ export function TrainingStudio() {
           {tab === 'documents' ? <DocumentsTab /> : null}
           {tab === 'answers' ? <AnswersPage embedded /> : null}
           {tab === 'live-apis' ? <LiveApisPage embedded /> : null}
+          {tab === 'data-sync' ? <DataSyncTab /> : null}
           {tab === 'prompt' ? <PersonaStudio embedded /> : null}
         </div>
       </Tabs>

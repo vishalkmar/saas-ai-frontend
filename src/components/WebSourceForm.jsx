@@ -27,8 +27,10 @@ import { useAddHtml, useAddWebsite } from '@/lib/api/training.js';
 
 const DEPTHS = [
   { value: 0, label: 'Just this page', hint: 'Nothing it links to' },
-  { value: 1, label: 'This page and its links', hint: 'One level down — usually right' },
-  { value: 2, label: 'The whole section', hint: 'Two levels down; slower, and more of the site' },
+  { value: 1, label: 'This page and its links', hint: 'One level down' },
+  { value: 2, label: 'The whole section', hint: 'Two levels down' },
+  // 2026-12-10: the site's sitemap plus every link, five levels deep.
+  { value: 5, label: 'The entire website', hint: 'Every page and route — best answers, takes longest' },
 ];
 
 const REFRESH = [
@@ -85,7 +87,7 @@ export function WebSourceForm({ agentId, disabled, disabledReason }) {
 function WebsiteFields({ agentId }) {
   const add = useAddWebsite();
   const [url, setUrl] = useState('');
-  const [depth, setDepth] = useState(1);
+  const [depth, setDepth] = useState(5);
   const [refreshInterval, setRefreshInterval] = useState(null);
   const [failure, setFailure] = useState(null);
   const [added, setAdded] = useState(null);
@@ -129,14 +131,14 @@ function WebsiteFields({ agentId }) {
         onChange={(event) => setUrl(event.target.value)}
         placeholder="https://docs.example.com/"
         required
-        hint="Only pages on the same site are read."
+        hint="Only pages on the same site are read. Each page's text, links, buttons, forms and HTML source are saved, so the AI can list the site's pages and routes and give a page's code."
       />
 
       <fieldset>
         <legend className="mb-2 text-sm font-medium text-ink">
           How much to read
         </legend>
-        <div className="grid gap-2 sm:grid-cols-3">
+        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
           {DEPTHS.map((option) => (
             <label
               key={option.value}

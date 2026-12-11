@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Bot, Check, Copy, GraduationCap, KeyRound, MessageSquare, Pencil, Plus, Trash2 } from 'lucide-react';
+import { Bot, Check, Copy, GraduationCap, MessageSquare, Pencil, Plus, RefreshCw, Trash2 } from 'lucide-react';
 
 import { Badge } from '@/components/ui/Badge.jsx';
 import { Button } from '@/components/ui/Button.jsx';
 import { Card, CardBody } from '@/components/ui/Card.jsx';
+import { DataTable } from '@/components/ui/DataTable.jsx';
 import { Dialog } from '@/components/ui/Dialog.jsx';
 import { Field, FormError } from '@/components/ui/Field.jsx';
 import { PageHeader } from '@/components/ui/PageHeader.jsx';
@@ -86,17 +87,13 @@ export function AgentsPage() {
           </CardBody>
         </Card>
       ) : (
-        <ul className="grid gap-4 md:grid-cols-2">
-          {list.map((agent) => (
-            <li key={agent.id}>
-              <AgentCard
-                agent={agent}
-                onRename={() => setRenaming(agent)}
-                onKey={(issued) => setCredentials({ agent, secrets: [issued] })}
-              />
-            </li>
-          ))}
-        </ul>
+        <Card>
+          <AgentsTable
+            agents={list}
+            onRename={(agent) => setRenaming(agent)}
+            onKey={(agent, issued) => setCredentials({ agent, secrets: [issued] })}
+          />
+        </Card>
       )}
 
       {creating ? (
@@ -130,34 +127,42 @@ function Shell({ meta, action, children }) {
   );
 }
 
-const KEY_LABELS = { LIVE: 'Live', TEST: 'Test', PUBLIC_WIDGET: 'Widget' };
 
 // =============================================================================
 
-function AgentCard({ agent, onRename, onKey }) {
+/**
+ * The agents as a table (owner request, 2026-12-10): one row per AI, with its
+ * one test key and one live key. Making a new key replaces the old one of that
+ * type, so the row always shows the key that works.
+ */
+function AgentsTable({ agents, onRename, onKey }) {
   const can = useCan();
   const confirm = useConfirm();
   const toast = useToast();
   const remove = useDeleteAgent();
   const issue = useIssueAgentKey();
 
-  const stats = [
-    { label: 'Documents', value: agent.counts.documents },
-    { label: 'Trained answers', value: agent.counts.answers },
-    { label: 'Live APIs', value: agent.counts.liveApis },
-    { label: 'Conversations', value: agent.counts.conversations },
-  ];
-
-  const newKey = (type) =>
+  const newKey = async (agent, type) => {
+    const current = type === 'LIVE' ? agent.liveKey : agent.testKey;
+    if (current) {
+      const ok = await confirm({
+        title: `Replace ${agent.name}'s ${type === 'LIVE' ? 'live' : 'test'} key?`,
+        description: `The current key (${current.keyPrefix}…) stops working immediately. Update every website and app that uses it with the new key.`,
+        confirmLabel: 'Make a new key',
+        destructive: type === 'LIVE',
+      });
+      if (!ok) return;
+    }
     issue.mutate(
       { id: agent.id, type },
       {
-        onSuccess: onKey,
+        onSuccess: (issued) => onKey(agent, issued),
         onError: (error) => toast.error('Could not create the key', { description: error.message }),
       },
     );
+  };
 
-  const deleteAgent = async () => {
+  const deleteAgent = async (agent) => {
     const ok = await confirm({
       title: `Delete ${agent.name}?`,
       description:
@@ -172,96 +177,114 @@ function AgentCard({ agent, onRename, onKey }) {
     });
   };
 
-  return (
-    <Card className="flex h-full flex-col">
-      <CardBody className="flex flex-1 flex-col gap-4">
-        <div className="flex items-start gap-3">
-          <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-brand-50 text-link">
-            <Bot className="size-5" aria-hidden />
+  const keyCell = (agent, type) => {
+    const key = type === 'LIVE' ? agent.liveKey : agent.testKey;
+    return (
+      <div className="flex min-w-0 items-center gap-2">
+        {key ? (
+          <code className="truncate text-xs text-ink-muted" title={`Created ${new Date(key.createdAt).toLocaleString()}`}>
+            {key.keyPrefix}…
+          </code>
+        ) : (
+          <span className="text-xs text-ink-subtle">None</span>
+        )}
+        {can('agents:manage_keys') ? (
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => newKey(agent, type)}
+            disabled={issue.isPending}
+            aria-label={`${key ? 'Replace' : 'Create'} ${agent.name}'s ${type === 'LIVE' ? 'live' : 'test'} key`}
+            title={key ? 'Make a new key (replaces this one)' : 'Create a key'}
+          >
+            {key ? <RefreshCw className="size-3.5" aria-hidden /> : <Plus className="size-3.5" aria-hidden />}
+          </Button>
+        ) : null}
+      </div>
+    );
+  };
+
+  const columns = [
+    {
+      key: 'name',
+      header: 'AI',
+      sortValue: (agent) => agent.name.toLowerCase(),
+      render: (agent) => (
+        <div className="flex min-w-0 items-start gap-3">
+          <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-brand-50 text-link">
+            <Bot className="size-4" aria-hidden />
           </span>
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 className="truncate text-base font-semibold text-ink">{agent.name}</h2>
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="font-semibold text-ink">{agent.name}</span>
               {agent.isDefault ? <Badge tone="brand">Default</Badge> : null}
-              <Badge>{agent.status}</Badge>
+              <Badge tone={agent.status === 'LIVE' ? 'success' : 'neutral'}>{agent.status}</Badge>
             </div>
-            <CopyLine label="Agent ID" value={agent.id} />
+            <CopyLine label="ID" value={agent.id} />
           </div>
-          {can('agents:update') ? (
-            <Button variant="ghost" size="sm" onClick={onRename} aria-label={`Rename ${agent.name}`}>
-              <Pencil className="size-4" aria-hidden />
-            </Button>
-          ) : null}
         </div>
-
-        <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-          {stats.map((stat) => (
-            <div key={stat.label} className="rounded-lg bg-surface-sunken px-3 py-2">
-              <dt className="text-xs text-ink-muted">{stat.label}</dt>
-              <dd className="text-lg font-semibold tabular-nums text-ink">{stat.value}</dd>
-            </div>
-          ))}
-        </dl>
-
-        <div>
-          <p className="mb-1.5 flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-ink-subtle">
-            <KeyRound className="size-3.5" aria-hidden />
-            API keys
-          </p>
-          {agent.keys.length === 0 ? (
-            <p className="text-sm text-ink-muted">No active keys. Create one to integrate this AI.</p>
-          ) : (
-            <ul className="space-y-1 text-sm">
-              {agent.keys.map((key) => (
-                <li key={key.id} className="flex items-center gap-2">
-                  <Badge tone={key.type === 'LIVE' ? 'success' : 'neutral'}>
-                    {KEY_LABELS[key.type] ?? key.type}
-                  </Badge>
-                  <code className="text-ink-muted">{key.keyPrefix}…</code>
-                </li>
-              ))}
-            </ul>
-          )}
-          {can('agents:manage_keys') ? (
-            <div className="mt-2 flex flex-wrap gap-2">
-              <Button variant="secondary" size="sm" onClick={() => newKey('TEST')} disabled={issue.isPending}>
-                New test key
-              </Button>
-              <Button variant="secondary" size="sm" onClick={() => newKey('LIVE')} disabled={issue.isPending}>
-                New live key
-              </Button>
-            </div>
-          ) : null}
-        </div>
-
-        <div className="mt-auto flex flex-wrap items-center gap-2 border-t border-line pt-4">
+      ),
+    },
+    {
+      key: 'training',
+      header: 'Training',
+      sortValue: (agent) => agent.counts.documents + agent.counts.answers + agent.counts.liveApis,
+      render: (agent) => (
+        <span className="whitespace-nowrap text-sm text-ink-muted">
+          {agent.counts.documents} docs · {agent.counts.answers} answers · {agent.counts.liveApis} APIs
+        </span>
+      ),
+    },
+    {
+      key: 'conversations',
+      header: 'Chats',
+      align: 'right',
+      sortValue: (agent) => agent.counts.conversations,
+      render: (agent) => <span className="tabular-nums">{agent.counts.conversations}</span>,
+    },
+    { key: 'testKey', header: 'Test key', render: (agent) => keyCell(agent, 'TEST') },
+    { key: 'liveKey', header: 'Live key', render: (agent) => keyCell(agent, 'LIVE') },
+    {
+      key: 'actions',
+      header: <span className="sr-only">Actions</span>,
+      align: 'right',
+      render: (agent) => (
+        <div className="flex items-center justify-end gap-1">
           {can('answers:read') ? (
-            <Button to={`/app/training?agent=${agent.id}`}>
+            <Button size="sm" to={`/app/training?agent=${agent.id}`}>
               <GraduationCap className="size-4" aria-hidden />
               Train
             </Button>
           ) : null}
           {can('playground:use') ? (
-            <Button variant="secondary" to={`/app/playground?agent=${agent.id}`}>
+            <Button size="sm" variant="secondary" to={`/app/playground?agent=${agent.id}`}>
               <MessageSquare className="size-4" aria-hidden />
-              Try it
+              Try
+            </Button>
+          ) : null}
+          {can('agents:update') ? (
+            <Button variant="ghost" size="sm" onClick={() => onRename(agent)} aria-label={`Rename ${agent.name}`}>
+              <Pencil className="size-4" aria-hidden />
             </Button>
           ) : null}
           {can('agents:delete') ? (
             <Button
               variant="ghost"
-              className="ml-auto text-danger"
-              onClick={deleteAgent}
+              size="sm"
+              className="text-danger"
+              onClick={() => deleteAgent(agent)}
               disabled={remove.isPending}
+              aria-label={`Delete ${agent.name}`}
             >
               <Trash2 className="size-4" aria-hidden />
-              Delete
             </Button>
           ) : null}
         </div>
-      </CardBody>
-    </Card>
-  );
+      ),
+    },
+  ];
+
+  return <DataTable columns={columns} rows={agents} rowKey={(agent) => agent.id} caption="Your AI agents" />;
 }
 
 function CopyLine({ label, value }) {
@@ -420,7 +443,7 @@ function CredentialsDialog({ credentials, onClose }) {
         <div>
           <p className="mb-1 text-xs font-medium uppercase tracking-wide text-ink-subtle">Use it (Node.js)</p>
           <pre className="overflow-x-auto rounded-lg bg-surface-sunken p-3 text-xs text-ink">
-            {`import { AgentClient } from '@agentsaas/sdk';
+            {`import { AgentClient } from 'nexatechinnovationagent';
 
 const client = new AgentClient({
   apiKey: process.env.AGENT_API_KEY, // ${sample.key.slice(0, 12)}…

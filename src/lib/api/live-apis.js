@@ -40,8 +40,10 @@ export const useDeleteLiveApi = (agentId) =>
 
 /** One real call with typed values; refreshes the "last tested" status. */
 export const useTestLiveApi = (agentId) =>
-  useLiveMutation(agentId, ({ id, values }) =>
-    api.post(`${base(agentId)}/${id}/test`, { values }).then((r) => r.data),
+  useLiveMutation(agentId, ({ id, values, question }) =>
+    api
+      .post(`${base(agentId)}/${id}/test`, { values, ...(question ? { question } : {}) })
+      .then((r) => r.data),
   );
 
 /** `{{name}}` placeholders in a URL, so the form can offer them as parameters. */

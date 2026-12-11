@@ -310,8 +310,8 @@ function Snippets() {
   const samples = {
     node: {
       label: 'Node.js',
-      install: 'npm install @agentsaas/sdk',
-      code: `import { AgentClient } from '@agentsaas/sdk';
+      install: 'npm install nexatechinnovationagent',
+      code: `import { AgentClient } from 'nexatechinnovationagent';
 
 const client = new AgentClient({
   apiKey: process.env.AGENT_API_KEY,
@@ -327,9 +327,9 @@ if (!result.answered) console.log('No answer:', result.reason);`,
     },
     python: {
       label: 'Python',
-      install: 'pip install agentsaas',
+      install: 'pip install nexatechinnovationagent',
       code: `import os
-from agentsaas import AgentClient
+from nexatechinnovationagent import AgentClient
 
 client = AgentClient(
     api_key=os.environ["AGENT_API_KEY"],
@@ -346,8 +346,8 @@ if not result["answered"]:
     },
     php: {
       label: 'PHP',
-      install: 'composer require agentsaas/sdk',
-      code: `use AgentSaas\\AgentClient;
+      install: 'composer require nexatechinnovationagent/sdk',
+      code: `use NexatechInnovationAgent\\AgentClient;
 
 $client = new AgentClient(getenv('AGENT_API_KEY'), [
     'base_url' => '${base}',

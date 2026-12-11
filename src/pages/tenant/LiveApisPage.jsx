@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { CircleCheck, CircleX, Eye, KeyRound, Lock, Pencil, Play, Plus, PlugZap, Trash2 } from 'lucide-react';
 
 import { Badge } from '@/components/ui/Badge.jsx';
@@ -81,6 +82,28 @@ export function LiveApisPage({ embedded = false }) {
           </li>
         ))}
       </ul>
+
+      {items.length > 0 && !items.some((item) => item.enabled) ? (
+        <div
+          role="status"
+          className="rounded-xl border border-warning/40 bg-warning-soft p-4 text-sm text-ink"
+        >
+          <p className="font-semibold">No APIs are enabled for this agent</p>
+          <p className="mt-1">
+            A successful connection test does not switch an API on. Enable the API before asking this agent in
+            Playground or through your integration.
+          </p>
+        </div>
+      ) : null}
+      {agentId ? (
+        <p className="text-sm text-ink-muted">
+          Test the connection, review what the agent reads, switch it on, then{' '}
+          <Link className="text-link underline" to={`/app/playground?agent=${encodeURIComponent(agentId)}`}>
+            ask this agent in Playground
+          </Link>
+          .
+        </p>
+      ) : null}
 
       {list.isPending && agentId ? <SkeletonRows rows={3} /> : null}
       {list.error ? <ErrorState error={list.error} onRetry={list.refetch} /> : null}
@@ -166,12 +189,17 @@ function LiveApiRow({ agentId, item, onEdit, onTest }) {
             <h3 className="font-medium text-ink">{item.name}</h3>
             <Badge tone="info">GET</Badge>
             {tested ? (
-              <Badge tone={healthy ? 'success' : 'danger'}>Last test {item.lastStatus}</Badge>
+              <Badge tone={healthy ? 'success' : 'danger'}>Last HTTP status {item.lastStatus}</Badge>
             ) : (
               <Badge>Not tested</Badge>
             )}
           </div>
           <p className="text-sm text-ink-muted">{item.description}</p>
+          {!item.enabled ? (
+            <p className="text-sm font-medium text-ink-muted">
+              Disabled — Playground and customer conversations cannot use this API.
+            </p>
+          ) : null}
           <p className="truncate font-mono text-xs text-ink-subtle" title={item.url}>
             {item.url}
           </p>
@@ -332,7 +360,9 @@ function LiveApiDialog({ agentId, item, onClose }) {
             className="mt-1.5 block w-full rounded-lg border border-line-strong bg-surface-raised px-3 py-2 text-sm text-ink placeholder:text-ink-subtle focus:outline-none focus:ring-2 focus:ring-brand-500/40"
           />
           <p className="mt-1 text-xs text-ink-muted">
-            The agent reads this to decide. Say what it returns and what it needs.
+            The agent reads this to decide. Say what it returns and what it needs. For a users list: “Lists
+            users with their names, emails and company details. Use for general user questions, a specific
+            name, or follow-up questions. No parameters required.”
           </p>
         </div>
         <Field
@@ -476,6 +506,9 @@ function LiveApiDialog({ agentId, item, onClose }) {
 
 function TestDialog({ agentId, item, onClose }) {
   const test = useTestLiveApi(agentId);
+  const update = useUpdateLiveApi(agentId);
+  const [enabled, setEnabled] = useState(item.enabled);
+  const [question, setQuestion] = useState('');
   const [values, setValues] = useState(() =>
     Object.fromEntries(item.params.map((param) => [param.name, param.example ?? ''])),
   );
@@ -488,19 +521,27 @@ function TestDialog({ agentId, item, onClose }) {
       scrollBody
       onClose={onClose}
       title={`Test ${item.name}`}
-      description="Makes one real GET request, and shows what the agent would read."
+      description="Checks the connection and previews the evidence. This test does not enable the API or test AI routing."
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>
             Close
           </Button>
-          <Button disabled={test.isPending} onClick={() => test.mutate({ id: item.id, values })}>
+          <Button disabled={test.isPending} onClick={() => test.mutate({ id: item.id, values, question })}>
             <Play className="size-4" aria-hidden="true" /> {test.isPending ? 'Calling…' : 'Run test'}
           </Button>
         </>
       }
     >
       <div className="space-y-4">
+        <Field
+          label="Preview for a question (optional)"
+          value={question}
+          maxLength={2000}
+          onChange={(event) => setQuestion(event.target.value)}
+          placeholder="Tell me about Clementina DuBuque"
+          hint="For list responses, previews the records relevant to your question. It does not add query parameters to the API."
+        />
         {item.params.length ? (
           <div className="grid gap-3 sm:grid-cols-2">
             {item.params.map((param) => (
@@ -518,6 +559,7 @@ function TestDialog({ agentId, item, onClose }) {
           <p className="text-sm text-ink-muted">This API takes no parameters.</p>
         )}
         {test.error ? <FormError>{test.error.message}</FormError> : null}
+        {update.error ? <FormError>{update.error.message}</FormError> : null}
         {result ? (
           <div className="space-y-3" aria-live="polite">
             <p className="flex flex-wrap items-center gap-2 text-sm">
@@ -531,6 +573,43 @@ function TestDialog({ agentId, item, onClose }) {
               {result.error ? <span className="text-danger">{result.error}</span> : null}
             </p>
             <p className="break-all font-mono text-xs text-ink-subtle">{result.request?.url}</p>
+            {result.ok ? (
+              <div className="rounded-lg border border-line p-3 text-sm text-ink">
+                <p>
+                  {enabled
+                    ? 'Enabled for this agent. Next, verify the complete answer in Playground.'
+                    : 'Connection succeeded. This API is still disabled for Playground and customer conversations.'}
+                </p>
+                {!enabled ? (
+                  <Button
+                    className="mt-3"
+                    disabled={update.isPending}
+                    onClick={() =>
+                      update.mutate({ id: item.id, enabled: true }, { onSuccess: () => setEnabled(true) })
+                    }
+                  >
+                    Enable for this agent
+                  </Button>
+                ) : null}
+                {enabled ? (
+                  <Link
+                    className="mt-2 block text-link underline"
+                    to={`/app/playground?agent=${encodeURIComponent(agentId)}`}
+                  >
+                    Ask this agent in Playground
+                  </Link>
+                ) : null}
+              </div>
+            ) : null}
+            {result.context?.recordsReceived !== undefined ? (
+              <p className="text-xs text-ink-muted">
+                Showing {result.context.recordsIncluded} of {result.context.recordsReceived} records received
+                in this response.
+                {result.context.partial
+                  ? ' Partial evidence: narrow the question or configure a filtered endpoint for larger datasets.'
+                  : ''}
+              </p>
+            ) : null}
             {result.text ? (
               <div>
                 <p className="text-xs font-medium text-ink">What the agent reads</p>

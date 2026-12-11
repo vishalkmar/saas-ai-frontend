@@ -33,9 +33,9 @@ export function SdkInstall() {
         <DocTable
           head={['SDK', 'Package', 'Requires']}
           rows={[
-            ['Node.js', <code key="n">@agentsaas/sdk</code>, 'Node 18 or later'],
-            ['Python', <code key="p">agentsaas</code>, 'Python 3.9 or later'],
-            ['PHP', <code key="h">agentsaas/sdk</code>, 'PHP 8.0, ext-curl'],
+            ['Node.js', <code key="n">nexatechinnovationagent</code>, 'Node 18 or later'],
+            ['Python', <code key="p">nexatechinnovationagent</code>, 'Python 3.9 or later'],
+            ['PHP', <code key="h">nexatechinnovationagent/sdk</code>, 'PHP 8.0, ext-curl'],
           ]}
         />
       </DocSection>
@@ -49,7 +49,7 @@ export function SdkInstall() {
         <CodeBlock
           language="shell"
           code={
-            '# Run from your application directory; replace the paths.\nnpm install /path/to/saas-system/backend/sdks/node\npython -m pip install /path/to/saas-system/backend/sdks/python\n\n# PHP: register the supplied SDK as a Composer path repository.\ncomposer config repositories.agentsaas path /path/to/saas-system/backend/sdks/php\ncomposer require "agentsaas/sdk:@dev"'
+            '# Run from your application directory; replace the paths.\nnpm install /path/to/saas-system/backend/sdks/node\npython -m pip install /path/to/saas-system/backend/sdks/python\n\n# PHP: register the supplied SDK as a Composer path repository.\ncomposer config repositories.nexatechinnovationagent path /path/to/saas-system/backend/sdks/php\ncomposer require "nexatechinnovationagent/sdk:@dev"'
           }
         />
         <p>
