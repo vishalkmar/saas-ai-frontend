@@ -31,7 +31,7 @@ export function StaffDetail() {
   if (member.isLoading) return <LoadingState label="Loading…" />;
   if (isForbidden(member.error)) {
     return (
-      <div className="mx-auto max-w-5xl p-6">
+      <div>
         <EmptyState title="You cannot view staff" description="Ask a Super Admin for access." />
       </div>
     );
@@ -49,7 +49,7 @@ function Person({ member }) {
   const self = member.id === user?.id;
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6 p-6">
+    <div className="space-y-6">
       <div>
         <Link
           to="/admin/staff"

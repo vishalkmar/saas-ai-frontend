@@ -94,7 +94,7 @@ export function AdminOverview() {
 
   if (today.isLoading) {
     return (
-      <div className="mx-auto max-w-6xl p-6">
+      <div>
         {header}
         <SkeletonRows rows={6} />
       </div>
@@ -102,7 +102,7 @@ export function AdminOverview() {
   }
   if (today.error) {
     return (
-      <div className="mx-auto max-w-6xl p-6">
+      <div>
         {header}
         <ErrorState error={today.error} onRetry={today.refetch} />
       </div>
@@ -113,7 +113,7 @@ export function AdminOverview() {
   const allClear = sections.every((section) => section.items.every((item) => item.count === 0));
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6 p-6">
+    <div className="space-y-6">
       {header}
 
       {allClear ? (

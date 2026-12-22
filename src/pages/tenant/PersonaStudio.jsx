@@ -93,7 +93,7 @@ export function PersonaStudio({ embedded = false }) {
 
   return (
     <div className="space-y-6">
-      <header className="flex flex-wrap items-end justify-between gap-4">
+      <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <Heading className={`${embedded ? 'text-xl' : 'text-2xl'} font-semibold text-ink`}>
             System Prompt
@@ -258,12 +258,30 @@ function PersonaEditor({ agentId }) {
                 />
               </div>
 
+              {/* 2026-12-22: the platform's tested instructions, one click away. */}
+              {persona.data?.recommended && form.systemPrompt !== persona.data.recommended ? (
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line bg-surface-sunken p-3 text-sm">
+                  <p className="min-w-0 flex-1 basis-64 text-ink-muted">
+                    <strong className="text-ink">Recommended instructions</strong> — about 500 lines that teach the agent to
+                    read every source, list everything asked for, and answer in clean, structured form in the asker’s
+                    language. Replaces the prompt below; review, then publish.
+                  </p>
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => setForm({ ...form, systemPrompt: persona.data.recommended })}
+                  >
+                    Use the recommended instructions
+                  </Button>
+                </div>
+              ) : null}
+
               <TextArea
                 label="Prompt"
                 value={form.systemPrompt}
                 onChange={set('systemPrompt')}
-                rows={7}
-                maxLength={8000}
+                rows={form.systemPrompt.length > 2000 ? 18 : 7}
+                maxLength={40000}
                 placeholder="You are the support assistant for Northwind Tools, a UK supplier of workshop machinery. Most people asking are trade customers who already own the equipment."
                 hint="Say who the agent works for and who is asking. That is what changes its answers."
                 error={saveError.systemPrompt}

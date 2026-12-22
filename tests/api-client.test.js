@@ -142,3 +142,38 @@ describe('api-client: error decoding', () => {
     await expect(api.get('/health')).rejects.toThrow('aborted');
   });
 });
+
+describe('api-client: keeping the session', () => {
+  it('sends one refresh however many ask at once: a second use of the token ends the session', async () => {
+    const fetchSpy = mockFetch(jsonResponse({ accessToken: 'next' }));
+    const both = await Promise.all([api.post('/auth/refresh', {}), api.post('/auth/refresh', {})]);
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+    expect(both).toEqual([{ accessToken: 'next' }, { accessToken: 'next' }]);
+    // Later is a new refresh, not the old answer.
+    await api.post('/auth/refresh', {});
+    expect(fetchSpy).toHaveBeenCalledTimes(2);
+  });
+
+  it('says so when there is no session', async () => {
+    mockFetch(jsonResponse({ error: { code: 'UNAUTHORIZED' } }, { status: 401 }));
+    await expect(api.post('/auth/refresh', {})).rejects.toMatchObject({ status: 401 });
+  });
+});
+
+it('says why a form was refused, instead of the catch-all', async () => {
+  mockFetch(
+    jsonResponse(
+      {
+        error: {
+          code: 'VALIDATION_ERROR',
+          message: 'The request payload failed validation.',
+          details: [{ path: 'pricing.monthlyPriceMinor', message: 'Number must be less than or equal to 100000000000' }],
+        },
+      },
+      { status: 422 },
+    ),
+  );
+  const error = await api.post('/x', {}).catch((e) => e);
+  expect(error.message).toBe('Please check the form: Number must be less than or equal to 100000000000');
+  expect(error.details).toHaveLength(1);
+});

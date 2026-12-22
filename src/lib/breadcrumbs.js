@@ -7,6 +7,8 @@
  * so the two can never disagree.
  */
 
+const HEADER_PAGES = { account: 'Account & security', 'my-notifications': 'Notifications' };
+
 /**
  * Resolve a pathname to a trail of crumbs.
  *
@@ -48,6 +50,10 @@ export function resolveCrumbs(nav, pathname, homeTo) {
   if (best.section && (!home || normalise(best.to) !== normalise(home.to))) {
     crumbs.push({ label: best.section, to: null });
   }
+
+  // Pages opened from the header, under no sidebar entry.
+  const own = HEADER_PAGES[path.split('/').pop()];
+  if (own && home && best === home) return [{ label: home.label, to: home.to }, { label: own, to: null }];
 
   const isDetail = path !== normalise(best.to);
   crumbs.push({ label: best.label, to: isDetail ? best.to : null });

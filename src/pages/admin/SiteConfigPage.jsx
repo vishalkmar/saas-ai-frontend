@@ -66,7 +66,7 @@ export function SiteConfigPage() {
   if (site.isLoading || !site.data) return <LoadingState label="Loading the site settings…" />;
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6 p-6">
+    <div className="space-y-6">
       <PageHeader
         title="Site Configuration"
         description="What the public website shows: who you are, how to reach you, your logo, your legal pages and your brand colour."

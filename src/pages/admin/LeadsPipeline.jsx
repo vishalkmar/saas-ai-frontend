@@ -59,7 +59,7 @@ export function LeadsPipeline() {
 
   return (
     <div className="flex h-full min-w-0 flex-col">
-      <header className="border-b border-line px-6 py-5">
+      <header className="mb-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="text-2xl font-semibold text-ink">Leads &amp; Onboarding</h1>
@@ -116,7 +116,7 @@ export function LeadsPipeline() {
       {pipeline.isError ? <ErrorState error={pipeline.error} onRetry={() => pipeline.refetch()} /> : null}
 
       {pipeline.data ? (
-        <div className="flex-1 overflow-x-auto p-6">
+        <div className="flex-1 overflow-x-auto pb-2">
           <div className="flex min-h-full gap-4">
             {STAGES.map((stage) => {
               const leads = pipeline.data.columns[stage.key] ?? [];
@@ -142,7 +142,7 @@ export function LeadsPipeline() {
                     if (lead) moveTo(lead, stage.key);
                     setDraggingId(null);
                   }}
-                  className={`flex w-72 shrink-0 flex-col rounded-card border transition-colors ${
+                  className={`flex min-w-[14.5rem] flex-1 flex-col rounded-card border transition-colors ${
                     dropTarget === stage.key
                       ? 'border-brand-500 bg-brand-50'
                       : 'border-line bg-surface-sunken'

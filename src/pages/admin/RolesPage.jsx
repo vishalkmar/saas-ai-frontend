@@ -30,7 +30,7 @@ export function RolesPage({ kit = ADMIN_ROLE_KIT }) {
 
   if (isForbidden(roles.error)) {
     return (
-      <div className="mx-auto max-w-6xl p-6">
+      <div>
         <PageHeader title={kit.title} />
         <Card>
           <EmptyState
@@ -44,7 +44,7 @@ export function RolesPage({ kit = ADMIN_ROLE_KIT }) {
   }
 
   return (
-    <div className="mx-auto max-w-6xl p-6">
+    <div>
       <PageHeader
         title={kit.title}
         description={kit.description}

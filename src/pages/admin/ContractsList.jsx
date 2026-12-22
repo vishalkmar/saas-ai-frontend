@@ -15,7 +15,7 @@ export function ContractsList() {
   const contracts = useContracts(filters);
 
   return (
-    <div className="mx-auto max-w-6xl px-6 py-6">
+    <div>
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold text-ink">Contracts</h1>

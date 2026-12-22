@@ -42,7 +42,7 @@ export function PlansConfig() {
   const groups = [...new Set(features.map((f) => f.group))];
 
   return (
-    <div className="mx-auto max-w-6xl px-6 py-6">
+    <div>
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold text-ink">Plans &amp; Pricing</h1>
@@ -225,6 +225,7 @@ function PlanPricingCard({ plan }) {
       yearlyPriceMinor: current?.pricing.yearlyPriceMinor ?? 0,
       setupFeeMinor: current?.pricing.setupFeeMinor ?? 0,
       overagePer1kMessagesMinor: current?.pricing.overagePer1kMessagesMinor ?? 0,
+      overagePerCallMinuteMinor: current?.pricing.overagePerCallMinuteMinor ?? 0,
     }),
     [current],
   );
@@ -252,6 +253,8 @@ function PlanPricingCard({ plan }) {
           ['yearlyPriceMinor', 'Yearly'],
           ['setupFeeMinor', 'Setup fee'],
           ['overagePer1kMessagesMinor', 'Overage / 1k msgs'],
+          // 2026-12-21: 0 means the calling agent stops when the plan's minutes are used.
+          ['overagePerCallMinuteMinor', 'Extra call minute'],
         ].map(([key, label]) => (
           <label key={key} className="flex items-center justify-between gap-3 text-sm">
             <span className="text-ink-muted">{label}</span>
@@ -260,14 +263,25 @@ function PlanPricingCard({ plan }) {
               <input
                 type="number"
                 min="0"
-                step="1"
+                step={key === 'overagePerCallMinuteMinor' ? '0.01' : '1'}
                 // Entered in rupees, stored in paise. The conversion happens
                 // here and nowhere else, because getting it wrong is a
                 // hundred-fold pricing error.
-                value={Math.round((draft[key] ?? 0) / 100)}
+                // A minute costs a few rupees, so its paise matter.
+                value={
+                  draft[key] === ''
+                    ? ''
+                    : key === 'overagePerCallMinuteMinor'
+                      ? (draft[key] ?? 0) / 100
+                      : Math.round((draft[key] ?? 0) / 100)
+                }
                 readOnly={!mayEdit}
+                // Empty while being retyped, not a stubborn 0 in front of every digit.
                 onChange={(e) =>
-                  setDraft((d) => ({ ...d, [key]: Math.round(Number(e.target.value || 0) * 100) }))
+                  setDraft((d) => ({
+                    ...d,
+                    [key]: e.target.value === '' ? '' : Math.round(Number(e.target.value) * 100),
+                  }))
                 }
                 className="h-8 w-28 rounded border border-line-strong bg-surface-raised px-2 text-right text-sm tabular-nums text-ink focus:outline-none focus:ring-2 focus:ring-brand-500/40"
               />
@@ -278,7 +292,15 @@ function PlanPricingCard({ plan }) {
 
       {dirty && mayEdit ? (
         <div className="mt-4 flex items-center gap-2">
-          <Button size="sm" disabled={update.isPending} onClick={() => update.mutate({ pricing: draft })}>
+          <Button
+            size="sm"
+            disabled={update.isPending}
+            onClick={() =>
+              update.mutate({
+                pricing: Object.fromEntries(Object.entries(draft).map(([k, v]) => [k, Number(v) || 0])),
+              })
+            }
+          >
             {update.isPending ? <Spinner className="size-4" /> : <Save className="size-4" />}
             Save
           </Button>

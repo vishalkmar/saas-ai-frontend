@@ -1,16 +1,20 @@
-import { Lock, Menu, X } from 'lucide-react';
-import { useState } from 'react';
+import { ArrowLeftRight, Lock, Menu, X } from 'lucide-react';
+import { Suspense, useState } from 'react';
 import { Link, Navigate, NavLink, Outlet, useLocation } from 'react-router-dom';
 
 import { Breadcrumb } from '@/components/Breadcrumb.jsx';
+import { ErrorBoundary } from '@/components/ErrorBoundary.jsx';
 import { GlobalSearch } from '@/components/GlobalSearch.jsx';
 import { NotificationBell } from '@/components/NotificationBell.jsx';
 import { Button } from '@/components/ui/Button.jsx';
-import { EmptyState } from '@/components/ui/states.jsx';
+import { EmptyState, LoadingState } from '@/components/ui/states.jsx';
 import { ThemeToggle } from '@/components/ui/ThemeToggle.jsx';
 import { ImpersonationBanner, UserMenu } from '@/components/UserMenu.jsx';
 import { FeatureLock } from '@/lib/entitlements.jsx';
 import { pagePermission, useCan, visibleNav } from '@/lib/permissions.js';
+
+/** Screens that are their own workspace, edge to edge: the inbox and the bot canvas. */
+const FULL_BLEED = /^\/app\/(inbox|bots\/[^/]+)\/?$/;
 
 /**
  * The shared chrome behind the Admin Console and the Tenant Dashboard.
@@ -19,7 +23,7 @@ import { pagePermission, useCan, visibleNav } from '@/lib/permissions.js';
  * bar, scrolling content — so they share one layout rather than two that drift.
  * What differs (nav items, brand label, realm colour) arrives as props.
  */
-export function ConsoleLayout({ nav, brand, homeTo, realm, actions = null, showUserMenu = true }) {
+export function ConsoleLayout({ nav, brand, homeTo, realm, actions = null, showUserMenu = true, switchTo = null }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const can = useCan();
   const { pathname } = useLocation();
@@ -32,8 +36,18 @@ export function ConsoleLayout({ nav, brand, homeTo, realm, actions = null, showU
   const shown = visibleNav(nav, can);
   const homeNeeds = pagePermission(nav, homeTo, homeTo);
   const startTo = !homeNeeds || can(homeNeeds) ? homeTo : (shown[0]?.items[0]?.to ?? homeTo);
+  const fullBleed = FULL_BLEED.test(pathname);
   const atHome = (pathname.replace(/\/$/, '') || '/') === homeTo;
   const owner = realm === 'Admin Console' ? 'a Super Admin' : 'an Owner of this workspace';
+
+  // The sidebar stays while a page downloads, and when a page breaks.
+  const page = (
+    <ErrorBoundary resetKey={pathname}>
+      <Suspense fallback={<LoadingState />}>
+        <Outlet />
+      </Suspense>
+    </ErrorBoundary>
+  );
 
   const sidebar = (
     <nav className="flex h-full flex-col gap-6 overflow-y-auto px-3 py-5" aria-label={`${realm} navigation`}>
@@ -55,6 +69,18 @@ export function ConsoleLayout({ nav, brand, homeTo, realm, actions = null, showU
       <div className="px-2 sm:hidden">
         <ThemeToggle />
       </div>
+
+      {/* 2026-12-21: from one console of the workspace to the other. */}
+      {switchTo ? (
+        <Link
+          to={switchTo.to}
+          className="-mt-3 flex items-center gap-2.5 rounded-lg border border-line px-3 py-2 text-sm text-ink-muted hover:bg-surface-sunken hover:text-ink"
+          onClick={() => setMobileOpen(false)}
+        >
+          <ArrowLeftRight className="size-4 shrink-0 text-ink-subtle" aria-hidden="true" />
+          {switchTo.label}
+        </Link>
+      ) : null}
 
       {shown.map((group) => (
         <div key={group.section}>
@@ -147,7 +173,9 @@ export function ConsoleLayout({ nav, brand, homeTo, realm, actions = null, showU
             {mobileOpen ? <X className="size-5" /> : <Menu className="size-5" />}
           </button>
           <div className="flex min-w-0 flex-1 items-center gap-4">
-            <Breadcrumb nav={nav} homeTo={homeTo} />
+            <div className="hidden min-w-0 sm:block">
+              <Breadcrumb nav={nav} homeTo={homeTo} />
+            </div>
             <div className="ml-auto">{homeTo === '/app' ? <GlobalSearch /> : null}</div>
           </div>
           {actions}
@@ -161,7 +189,11 @@ export function ConsoleLayout({ nav, brand, homeTo, realm, actions = null, showU
             sending somebody from their own bell to a global config screen is
             the obvious wrong turn.
           */}
-          <ThemeToggle className="hidden sm:inline-flex" />
+          {/* Wrapped: the toggle's own display class beat a `hidden` on it, and
+              on a phone it sat on top of the search. */}
+          <div className="hidden sm:block">
+            <ThemeToggle />
+          </div>
           {showUserMenu ? (
             <NotificationBell
               allTo={homeTo === '/admin' ? '/admin/my-notifications' : '/app/notifications'}
@@ -171,10 +203,17 @@ export function ConsoleLayout({ nav, brand, homeTo, realm, actions = null, showU
         </header>
 
         <main className="min-w-0 flex-1">
-          {allowed ? <Outlet /> : null}
+          {allowed && fullBleed ? page : null}
+          {/* The one place a page gets its margins (2026-12-22): every title
+              starts on the same line, and no page can forget its padding. */}
+          {allowed && !fullBleed ? (
+            <div className="mx-auto w-full max-w-[1800px] px-4 py-6 sm:px-6">
+              {page}
+            </div>
+          ) : null}
           {!allowed && atHome && startTo !== homeTo ? <Navigate to={startTo} replace /> : null}
           {!allowed && !(atHome && startTo !== homeTo) ? (
-            <div className="mx-auto max-w-3xl p-6">
+            <div className="max-w-3xl">
               <EmptyState
                 icon={Lock}
                 title="You do not have access to this page"

@@ -130,7 +130,7 @@ export function BotsPage() {
   );
 
   return (
-    <div className="space-y-5 px-4 py-6 sm:px-6">
+    <div className="space-y-5">
       <PageHeader
         title="Bots"
         description="Flows that answer on a channel before the AI agent does — started by a trigger phrase, or by any message."
@@ -354,7 +354,7 @@ function RowMenu({ bot }) {
               confirmLabel: 'Unpublish',
             });
             if (ok)
-              unpublish.mutate(bot.id, { onSuccess: () => toast.success('Unpublished'), onError: fail });
+              {unpublish.mutate(bot.id, { onSuccess: () => toast.success('Unpublished'), onError: fail });}
           },
         }
       : {

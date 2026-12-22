@@ -115,7 +115,7 @@ export function AgentsPage() {
 
 function Shell({ meta, action, children }) {
   return (
-    <div className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-6">
+    <div className="space-y-6">
       <PageHeader
         title="My AI Agents"
         description="Create up to 5 AI agents. Each one has its own name, its own training and its own API keys — integrate each wherever you like, and they never answer for each other."

@@ -69,7 +69,7 @@ export function AnswersPage({ embedded = false }) {
   const counts = list.data?.counts ?? { DRAFT: 0, PUBLISHED: 0 };
 
   return (
-    <div className={embedded ? 'space-y-6' : 'mx-auto max-w-5xl space-y-6 px-4 py-6 sm:px-6'}>
+    <div className="space-y-6">
       <PageHeader
         level={embedded ? 2 : 1}
         title="AI Questions Training"

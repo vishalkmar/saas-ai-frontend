@@ -18,7 +18,7 @@ export function CustomerDirectory() {
   const pendingCount = tenants.data?.data?.filter((t) => t.status === 'PENDING').length ?? 0;
 
   return (
-    <div className="mx-auto max-w-6xl px-6 py-6">
+    <div>
       <PageHeader
         title="Customer Directory"
         description="Every workspace on the platform: its plan, what it is worth, and who looks after it."

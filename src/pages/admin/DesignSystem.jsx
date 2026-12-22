@@ -57,7 +57,7 @@ export function DesignSystem() {
   const toast = useToast();
 
   return (
-    <div className="mx-auto max-w-6xl p-6">
+    <div>
       <PageHeader
         title="Design System"
         description="Every colour token and shared component, rendered live. Change the theme to see both."

@@ -7,6 +7,7 @@ import { Card, CardBody, CardHeader } from '@/components/ui/Card.jsx';
 import { Tabs } from '@/components/ui/Tabs.jsx';
 import { AnswersPage } from './AnswersPage.jsx';
 import { DataSyncTab } from './DataSyncTab.jsx';
+import { DatabasesTab } from './DatabasesTab.jsx';
 import { LiveApisPage } from './LiveApisPage.jsx';
 import { PersonaStudio } from './PersonaStudio.jsx';
 import { EmptyState, ErrorState, SkeletonRows } from '@/components/ui/states.jsx';
@@ -28,6 +29,8 @@ export const TRAINING_TABS = [
   { id: 'live-apis', label: 'Live API Integration' },
   // 2026-12-11: stay in step with the customer's own platform.
   { id: 'data-sync', label: 'Data Sync' },
+  // 2026-12-22: the customer's own databases, learned table by table.
+  { id: 'databases', label: 'Databases' },
   { id: 'prompt', label: 'System Prompt' },
 ];
 
@@ -37,25 +40,10 @@ export const TRAINING_TABS = [
  * The tab is in the URL (`?tab=answers`) so a link can open it directly.
  */
 export function TrainingStudio() {
-  const [params, setParams] = useSearchParams();
-  const asked = params.get('tab');
-  const tab = TRAINING_TABS.some((entry) => entry.id === asked) ? asked : 'documents';
   const { agent, agents, setAgentId } = useAgentChoice();
 
-  // Switching tab keeps the agent being trained.
-  const showTab = (id) =>
-    setParams(
-      (previous) => {
-        const next = new URLSearchParams(previous);
-        if (id === 'documents') next.delete('tab');
-        else next.set('tab', id);
-        return next;
-      },
-      { replace: true },
-    );
-
   return (
-    <div className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-6">
+    <div className="space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <Link to="/app/agents" className="mb-2 inline-flex items-center gap-1 text-sm text-link">
@@ -87,16 +75,44 @@ export function TrainingStudio() {
           </label>
         ) : null}
       </header>
-      <Tabs label="Training" value={tab} onChange={showTab} tabs={TRAINING_TABS}>
-        <div className="pt-6">
-          {tab === 'documents' ? <DocumentsTab /> : null}
-          {tab === 'answers' ? <AnswersPage embedded /> : null}
-          {tab === 'live-apis' ? <LiveApisPage embedded /> : null}
-          {tab === 'data-sync' ? <DataSyncTab /> : null}
-          {tab === 'prompt' ? <PersonaStudio embedded /> : null}
-        </div>
-      </Tabs>
+      <TrainingTabs />
     </div>
+  );
+}
+
+/**
+ * The tabs themselves, for the agent named in the URL. The calling agent's
+ * console shows the same ones, minus those a phone call does not use.
+ */
+export function TrainingTabs({ tabs = TRAINING_TABS, documentsExtra = null }) {
+  const [params, setParams] = useSearchParams();
+  const asked = params.get('tab');
+  const tab = tabs.some((entry) => entry.id === asked) ? asked : 'documents';
+
+  // Switching tab keeps the agent being trained.
+  const showTab = (id) =>
+    setParams(
+      (previous) => {
+        const next = new URLSearchParams(previous);
+        if (id === 'documents') next.delete('tab');
+        else next.set('tab', id);
+        return next;
+      },
+      { replace: true },
+    );
+
+  return (
+    <Tabs label="Training" value={tab} onChange={showTab} tabs={tabs}>
+      <div className="pt-6">
+        {tab === 'documents' ? <DocumentsTab /> : null}
+        {tab === 'documents' ? documentsExtra : null}
+        {tab === 'answers' ? <AnswersPage embedded /> : null}
+        {tab === 'live-apis' ? <LiveApisPage embedded /> : null}
+        {tab === 'data-sync' ? <DataSyncTab /> : null}
+        {tab === 'databases' ? <DatabasesTab /> : null}
+        {tab === 'prompt' ? <PersonaStudio embedded /> : null}
+      </div>
+    </Tabs>
   );
 }
 

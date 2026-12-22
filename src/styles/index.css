@@ -249,3 +249,21 @@
   background-image: radial-gradient(var(--color-line) 1px, transparent 1px);
   background-size: 16px 16px;
 }
+
+/* A table that fills its card starts and ends on the same lines as the card's
+   heading, whatever padding its cells use (2026-12-22). */
+[data-flush] :is(th, td):first-child {
+  padding-left: 1.25rem;
+}
+[data-flush] :is(th, td):last-child {
+  padding-right: 1.25rem;
+}
+
+/* Screen-reader-only text is absolutely placed. Inside a sideways-scrolling
+   table it needs an anchor there, or the part scrolled out of sight widens
+   the whole page on a phone. */
+@layer base {
+  .overflow-x-auto {
+    position: relative;
+  }
+}

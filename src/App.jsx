@@ -1,10 +1,11 @@
 import { lazy, Suspense } from 'react';
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 
+import { ErrorBoundary } from '@/components/ErrorBoundary.jsx';
 import { PhasePlaceholder } from '@/components/PhasePlaceholder.jsx';
 import { ProtectedRoute } from '@/components/ProtectedRoute.jsx';
 import { LoadingState } from '@/components/ui/states.jsx';
-import { adminNav, tenantNav } from '@/config/navigation.js';
+import { adminNav, callingNav, tenantNav } from '@/config/navigation.js';
 import { ConsoleLayout } from '@/layouts/ConsoleLayout.jsx';
 import { MarketingLayout } from '@/layouts/MarketingLayout.jsx';
 import { REALM } from '@/lib/realms.js';
@@ -159,6 +160,33 @@ const SystemSettingsPage = lazy(() =>
 const DesignSystem = lazy(() =>
   import('@/pages/admin/DesignSystem.jsx').then((m) => ({ default: m.DesignSystem })),
 );
+const CallingDashboard = lazy(() =>
+  import('@/pages/calling/CallingDashboard.jsx').then((m) => ({ default: m.CallingDashboard })),
+);
+const CallsPage = lazy(() =>
+  import('@/pages/calling/CallsPage.jsx').then((m) => ({ default: m.CallsPage })),
+);
+const CallingSetup = lazy(() =>
+  import('@/pages/calling/CallingSetup.jsx').then((m) => ({ default: m.CallingSetup })),
+);
+const CallingTraining = lazy(() =>
+  import('@/pages/calling/CallingTraining.jsx').then((m) => ({ default: m.CallingTraining })),
+);
+const CallingTest = lazy(() =>
+  import('@/pages/calling/CallingTest.jsx').then((m) => ({ default: m.CallingTest })),
+);
+const CallingPhone = lazy(() =>
+  import('@/pages/calling/CallingPhone.jsx').then((m) => ({ default: m.CallingPhone })),
+);
+const CampaignsPage = lazy(() =>
+  import('@/pages/calling/CampaignsPage.jsx').then((m) => ({ default: m.CampaignsPage })),
+);
+const CampaignDetail = lazy(() =>
+  import('@/pages/calling/CampaignDetail.jsx').then((m) => ({ default: m.CampaignDetail })),
+);
+const AdminCallingPage = lazy(() =>
+  import('@/pages/admin/AdminCallingPage.jsx').then((m) => ({ default: m.AdminCallingPage })),
+);
 const SignContractPage = lazy(() =>
   import('@/pages/public/SignContractPage.jsx').then((m) => ({ default: m.SignContractPage })),
 );
@@ -184,7 +212,9 @@ function placeholderRoutes(nav, { skip = [] } = {}) {
 }
 
 export function App() {
+  const { pathname } = useLocation();
   return (
+    <ErrorBoundary resetKey={pathname}>
     <Suspense fallback={<LoadingState className="min-h-dvh" />}>
       <Routes>
         {/* ---------------- Marketing / public ---------------- */}
@@ -198,7 +228,7 @@ export function App() {
           {/* Reads the same source the Admin config writes — the site cannot
               advertise a feature the plan does not grant. */}
           <Route path="pricing" element={<PricingPage />} />
-          <Route path="product" element={<PhasePlaceholder title="Product tour" phase={12} />} />
+          <Route path="product" element={<Navigate to="/#features" replace />} />
           {/* The only way an account can begin — posts into the Lead pipeline. */}
           <Route path="contact" element={<ContactPage />} />
         </Route>
@@ -257,6 +287,7 @@ export function App() {
             <Route path="audit" element={<AuditLogPage />} />
             <Route path="settings" element={<SystemSettingsPage />} />
             <Route path="site" element={<SiteConfigPage />} />
+            <Route path="calling" element={<AdminCallingPage />} />
             {placeholderRoutes(adminNav, {
               skip: [
                 '/admin',
@@ -276,6 +307,7 @@ export function App() {
                 '/admin/audit',
                 '/admin/settings',
                 '/admin/site',
+                '/admin/calling',
               ],
             })}
           </Route>
@@ -321,6 +353,7 @@ export function App() {
                 '/app',
                 '/app/inbox',
                 '/app/bots',
+                '/app/calling',
                 '/app/invoices',
                 '/app/notifications',
                 '/app/settings',
@@ -338,6 +371,30 @@ export function App() {
                 '/app/support',
               ],
             })}
+          </Route>
+
+          {/* 2026-12-21: the calling agent's own console. Same sign-in and
+              header, its own sidebar. */}
+          <Route
+            path="app"
+            element={
+              <ConsoleLayout
+                nav={callingNav}
+                brand="Calling Agent"
+                realm="Calling console"
+                homeTo="/app/calling"
+                switchTo={{ to: '/app', label: 'Chat AI workspace' }}
+              />
+            }
+          >
+            <Route path="calling" element={<CallingDashboard />} />
+            <Route path="calling/calls" element={<CallsPage />} />
+            <Route path="calling/setup" element={<CallingSetup />} />
+            <Route path="calling/training" element={<CallingTraining />} />
+            <Route path="calling/test" element={<CallingTest />} />
+            <Route path="calling/phone" element={<CallingPhone />} />
+            <Route path="calling/campaigns" element={<CampaignsPage />} />
+            <Route path="calling/campaigns/:id" element={<CampaignDetail />} />
           </Route>
         </Route>
 
@@ -361,5 +418,6 @@ export function App() {
         <Route path="*" element={<NotFoundPage />} />
       </Routes>
     </Suspense>
+    </ErrorBoundary>
   );
 }

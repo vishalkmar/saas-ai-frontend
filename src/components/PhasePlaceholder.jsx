@@ -13,7 +13,7 @@ import { Card } from './ui/Card.jsx';
  */
 export function PhasePlaceholder({ title, phase, description, modules = [] }) {
   return (
-    <div className="mx-auto max-w-3xl px-6 py-10">
+    <div className="max-w-3xl">
       <Card className="p-8">
         <div className="flex items-start gap-4">
           <div className="rounded-full bg-warning-soft p-3">

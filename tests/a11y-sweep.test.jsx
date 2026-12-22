@@ -53,6 +53,7 @@ const stubHooks = vi.hoisted(() => (actual) => {
 
 vi.mock('@/lib/api/api-keys.js', async (original) => stubHooks(await original()));
 vi.mock('@/lib/api/billing.js', async (original) => stubHooks(await original()));
+vi.mock('@/lib/api/calling.js', async (original) => stubHooks(await original()));
 vi.mock('@/lib/api/chat.js', async (original) => stubHooks(await original()));
 vi.mock('@/lib/api/console.js', async (original) => stubHooks(await original()));
 vi.mock('@/lib/api/contracts.js', async (original) => stubHooks(await original()));

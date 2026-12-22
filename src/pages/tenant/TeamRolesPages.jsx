@@ -34,7 +34,7 @@ function BackToTeam() {
 export function TeamRolesPage() {
   return (
     <div>
-      <div className="mx-auto max-w-6xl px-6 pt-6">
+      <div>
         <BackToTeam />
       </div>
       <RolesPage kit={TENANT_ROLE_KIT} />
@@ -77,7 +77,7 @@ export function TeamMemberPage() {
   if (access.isLoading) return <LoadingState label="Loading…" />;
   if (isForbidden(access.error)) {
     return (
-      <div className="mx-auto max-w-5xl p-6">
+      <div>
         <EmptyState icon={Lock} title="You cannot view the team" description="Ask an Owner for access." />
       </div>
     );
@@ -87,7 +87,7 @@ export function TeamMemberPage() {
   const member = access.data;
   const first = member.name.split(' ')[0] || member.name;
   return (
-    <div className="mx-auto max-w-5xl space-y-6 p-6">
+    <div className="space-y-6">
       <div>
         <BackToTeam />
         <h1 className="mt-3 text-2xl font-semibold text-ink">{member.name}</h1>

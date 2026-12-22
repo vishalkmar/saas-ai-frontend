@@ -37,7 +37,7 @@ export function ContractDetail() {
   const customer = contract.lead?.companyName ?? contract.tenant?.name ?? '—';
 
   return (
-    <div className="mx-auto max-w-4xl px-6 py-6">
+    <div>
       <Link
         to="/admin/contracts"
         className="inline-flex items-center gap-1.5 text-sm text-ink-muted hover:text-ink"

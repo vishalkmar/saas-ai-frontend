@@ -25,11 +25,17 @@ const base = (agentId) => `/training/agents/${agentId}/answers`;
 export function useAgentChoice() {
   const overview = useTenantOverview(30);
   const list = overview.data?.agents?.list;
-  const agents = useMemo(() => list ?? [], [list]);
+  const calling = overview.data?.agents?.calling;
   // The agent lives in the URL (`?agent=<id>`), so "Train" on My AI Agents opens
   // the studio on that agent, and every tab of the studio agrees on which one.
   const [params, setParams] = useSearchParams();
   const asked = params.get('agent');
+  // 2026-12-21: the calling agent is trained with the same tabs, but only when
+  // its own console names it — it is never offered beside the chat agents.
+  const agents = useMemo(
+    () => (calling && asked === calling.id ? [calling] : (list ?? [])),
+    [list, calling, asked],
+  );
   const agentId = agents.some((agent) => agent.id === asked)
     ? asked
     : ((agents.find((agent) => agent.isDefault) ?? agents[0])?.id ?? '');

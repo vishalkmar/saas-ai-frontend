@@ -673,7 +673,7 @@ export function StaffPage() {
   const forbidden = isForbidden(staff.error);
 
   return (
-    <div className="mx-auto max-w-6xl p-6">
+    <div>
       <PageHeader
         title="Staff"
         description={

@@ -45,7 +45,7 @@ export function LeadDetail() {
   }
 
   return (
-    <div className="mx-auto max-w-5xl px-6 py-6">
+    <div>
       <Link
         to="/admin/leads"
         className="inline-flex items-center gap-1.5 text-sm text-ink-muted hover:text-ink"

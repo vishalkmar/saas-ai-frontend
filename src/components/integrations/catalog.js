@@ -106,6 +106,21 @@ export const INTEGRATIONS = [
     ],
   },
   {
+    key: 'calling',
+    group: 'channels',
+    name: 'Phone calls',
+    icon: Phone,
+    tone: 'bg-success-soft text-success',
+    to: '/app/calling',
+    description: 'Your calling agent phones people, and answers when they call.',
+    needs: 'A phone number: your own Twilio account, or one from us.',
+    how: [
+      'Create the agent in its own console: language, voice, script and training.',
+      'Talk to it in your browser until you like what it says.',
+      'Connect a number, add people, and it calls them in the hours you set.',
+    ],
+  },
+  {
     key: 'database',
     group: 'data',
     name: 'Your database',
@@ -156,12 +171,6 @@ export const COMING_SOON = [
     name: 'Slack',
     icon: Slack,
     description: 'Hand a conversation to your team in a Slack channel.',
-  },
-  {
-    key: 'phone',
-    name: 'Phone calls',
-    icon: Phone,
-    description: 'Your agent answers a phone number by voice.',
   },
 ];
 

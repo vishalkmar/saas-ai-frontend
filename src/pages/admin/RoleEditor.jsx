@@ -48,7 +48,7 @@ export function RoleEditor({ kit = ADMIN_ROLE_KIT }) {
   }
   if (isForbidden(catalogue.error) || isForbidden(existing.error)) {
     return (
-      <div className="mx-auto max-w-6xl p-6">
+      <div>
         <EmptyState icon={Lock} title="You cannot view roles" description={`Ask ${kit.askWho} for access.`} />
       </div>
     );
@@ -175,7 +175,7 @@ function RoleForm({ kit, resources, role, template }) {
   ).length;
 
   return (
-    <form onSubmit={save} className="mx-auto max-w-6xl space-y-6 p-6">
+    <form onSubmit={save} className="space-y-6">
       <div>
         <Link to={kit.base} className="inline-flex items-center gap-1.5 text-sm text-ink-muted hover:text-ink">
           <ArrowLeft className="size-4" aria-hidden="true" />

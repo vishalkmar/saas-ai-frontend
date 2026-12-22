@@ -14,6 +14,7 @@ import {
 
 import { CallPanel } from '@/components/CallPanel.jsx';
 import { Badge } from '@/components/ui/Badge.jsx';
+import { ChatMarkdown } from '@/components/ChatMarkdown.jsx';
 import { Button } from '@/components/ui/Button.jsx';
 import { Card, CardBody, CardHeader } from '@/components/ui/Card.jsx';
 import { FormError } from '@/components/ui/Field.jsx';
@@ -62,7 +63,7 @@ export function Playground() {
 
   return (
     <div className="space-y-6">
-      <header className="flex flex-wrap items-end justify-between gap-4">
+      <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold text-ink">Playground</h1>
           <p className="mt-1 text-sm text-ink-muted">
@@ -301,7 +302,7 @@ function Conversation({ agentId, mode }) {
 
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
-      <Card className="flex min-h-[32rem] flex-col">
+      <Card className="flex min-h-[32rem] flex-col lg:h-[calc(100dvh-13rem)]">
         <CardHeader
           title={mode === 'call' ? 'Call simulation' : 'Chat'}
           description={
@@ -322,7 +323,7 @@ function Conversation({ agentId, mode }) {
           }
         />
 
-        <CardBody className="flex flex-1 flex-col gap-4">
+        <CardBody className="flex min-h-0 flex-1 flex-col gap-4">
           {mode === 'call' && callState === 'idle' ? (
             <div className="flex flex-1 flex-col items-center justify-center gap-4">
               <p className="max-w-sm text-center text-sm text-ink-muted">
@@ -336,7 +337,7 @@ function Conversation({ agentId, mode }) {
             </div>
           ) : (
             <>
-              <div className="flex-1 space-y-4 overflow-y-auto" aria-live="polite" aria-atomic="false">
+              <div className="min-h-0 flex-1 space-y-4 overflow-y-auto pr-1" aria-live="polite" aria-atomic="false">
                 {turns.length === 0 ? (
                   <p className="py-12 text-center text-sm text-ink-muted">
                     Ask the question your customers ask most.
@@ -387,7 +388,7 @@ function Turn({ turn, onRate }) {
   if (turn.role === 'user') {
     return (
       <div className="flex justify-end">
-        <p className="max-w-[80%] rounded-2xl rounded-br-sm bg-brand-50 px-3.5 py-2 text-sm text-brand-900">
+        <p className="max-w-[80%] whitespace-pre-line break-words rounded-2xl rounded-br-sm bg-brand-50 px-3.5 py-2 text-sm text-brand-900">
           {turn.text}
         </p>
       </div>
@@ -397,13 +398,14 @@ function Turn({ turn, onRate }) {
   return (
     <div className="space-y-1.5">
       <div
-        className={`max-w-[85%] rounded-2xl rounded-bl-sm border px-3.5 py-2 text-sm ${
+        className={`min-w-0 max-w-[92%] rounded-2xl rounded-bl-sm border px-4 py-3 text-sm ${
           turn.answered === false || turn.failed
             ? 'border-warning/30 bg-warning-soft text-ink'
             : 'border-line bg-surface text-ink'
         }`}
       >
-        {turn.text || (turn.streaming ? <TypingDots /> : '—')}
+        {/* Formatted as it arrives: headings, lists, tables and code, never raw `**`. */}
+        {turn.text ? <ChatMarkdown source={turn.text} /> : turn.streaming ? <TypingDots /> : '—'}
         {/* A caret while text is arriving: the difference between "thinking"
             and "frozen", which is the whole reason to stream at all. */}
         {turn.streaming && turn.text ? <span className="ml-0.5 animate-pulse">▌</span> : null}
@@ -534,7 +536,20 @@ function Composer({ mode, draft, setDraft, busy, speech, onSend, onStop, onHangU
 
 /** What the agent did on the most recent answer. */
 function Inspector({ turn }) {
-  if (!turn || turn.streaming) return null;
+  if (turn?.streaming) return null;
+  if (!turn) {
+    return (
+      <Card>
+        <CardHeader title="What it did" />
+        <CardBody>
+          <p className="text-sm text-ink-muted">
+            Ask something. The steps it took and how long it needed appear here, so you can see why it answered that
+            way.
+          </p>
+        </CardBody>
+      </Card>
+    );
+  }
 
   return (
     <Card>

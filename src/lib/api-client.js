@@ -81,15 +81,21 @@ export function setSessionExpiredHandler(handler) {
  */
 let refreshPromise = null;
 
+const sendRefresh = () =>
+  fetch(`${BASE_URL}/auth/refresh`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: '{}',
+  });
+
 async function refreshAccessToken() {
   refreshPromise ??= (async () => {
     try {
-      const res = await fetch(`${BASE_URL}/auth/refresh`, {
-        method: 'POST',
-        credentials: 'include',
-        headers: { 'Content-Type': 'application/json' },
-        body: '{}',
-      });
+      // One at a time across tabs as well: they share the cookie, and two tabs
+      // reopened together would each present the same token (2026-12-21).
+      const locks = globalThis.navigator?.locks;
+      const res = await (locks ? locks.request('auth-refresh', sendRefresh) : sendRefresh());
 
       if (!res.ok) return null;
 
@@ -119,6 +125,13 @@ async function refreshAccessToken() {
  * @param {AbortSignal} [options.signal]
  */
 export async function apiRequest(path, options = {}) {
+  // The first load asks for a refresh too, twice under React's StrictMode:
+  // it joins the one in flight instead of signing the person out.
+  if (path === '/auth/refresh') {
+    const payload = await refreshAccessToken();
+    if (payload) return payload;
+    throw new ApiError({ status: 401, code: 'UNAUTHORIZED', message: 'You are not signed in.' });
+  }
   try {
     return await performRequest(path, options);
   } catch (error) {
@@ -203,13 +216,26 @@ async function performRequest(
     throw new ApiError({
       status: response.status,
       code: payload?.error?.code ?? 'UNKNOWN_ERROR',
-      message: payload?.error?.message ?? `Request failed with status ${response.status}.`,
+      message: readableMessage(payload?.error) ?? `Request failed with status ${response.status}.`,
       details: payload?.error?.details,
       requestId: payload?.error?.requestId ?? response.headers.get('x-request-id'),
     });
   }
 
   return payload;
+}
+
+/**
+ * The server's own words, except its catch-all for a form it refused: "The
+ * request payload failed validation." tells a person nothing they can fix, so
+ * the first reasons it gave are said instead (2026-12-22).
+ */
+function readableMessage(error) {
+  const reasons = Array.isArray(error?.details) ? error.details.map((entry) => entry?.message).filter(Boolean) : [];
+  if (error?.code === 'VALIDATION_ERROR' && /payload failed validation/.test(error.message ?? '') && reasons.length) {
+    return `Please check the form: ${reasons.slice(0, 2).join(' ')}`;
+  }
+  return error?.message;
 }
 
 export const api = {

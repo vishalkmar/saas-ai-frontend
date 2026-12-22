@@ -169,7 +169,7 @@ export function SystemSettingsPage() {
 
   if (isForbidden(system.error)) {
     return (
-      <div className="mx-auto max-w-6xl p-6">
+      <div>
         {header}
         <SuperAdminOnly what="see the system settings" />
       </div>
@@ -177,7 +177,7 @@ export function SystemSettingsPage() {
   }
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6 p-6">
+    <div className="space-y-6">
       {header}
 
       {system.isLoading ? <SkeletonRows rows={4} /> : null}
@@ -185,7 +185,7 @@ export function SystemSettingsPage() {
 
       {system.data ? (
         <>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
             <StatTile
               label="Release"
               value={system.data.release?.slice(0, 8) ?? 'unset'}

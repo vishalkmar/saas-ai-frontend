@@ -86,7 +86,9 @@ export function MarketingLayout() {
           </nav>
 
           <div className="ml-auto flex items-center gap-2 md:ml-0">
-            <ThemeToggle className="hidden sm:inline-flex" />
+            <div className="hidden sm:block">
+              <ThemeToggle />
+            </div>
             <Link
               to="/login"
               className="hidden rounded-full px-3 py-2 text-sm font-medium text-ink-muted hover:text-ink sm:inline-flex"

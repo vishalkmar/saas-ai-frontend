@@ -73,7 +73,7 @@ export function DataTable({
     );
 
   return (
-    <div className={`overflow-x-auto ${className}`}>
+    <div className={`overflow-x-auto ${className}`} data-flush>
       <table className="w-full min-w-max text-left text-sm">
         <caption className="sr-only">{caption}</caption>
         <thead className="border-b border-line bg-surface-sunken/60 text-xs uppercase tracking-wide text-ink-muted">

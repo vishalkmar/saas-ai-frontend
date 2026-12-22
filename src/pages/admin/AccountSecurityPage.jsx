@@ -37,7 +37,7 @@ export function AccountSecurityPage() {
   const { user, realm } = useAuth();
   const isAdmin = realm === REALM.ADMIN;
   return (
-    <div className="mx-auto max-w-3xl space-y-6 p-6">
+    <div className="max-w-3xl space-y-6">
       <PageHeader title="Account & security" description="Your password and how you sign in." />
       <Card>
         <CardHeader

@@ -18,6 +18,12 @@ import {
   Activity,
   Globe,
   Palette,
+  ClipboardList,
+  Megaphone,
+  Mic,
+  PhoneCall,
+  PhoneOutgoing,
+  SlidersHorizontal,
   BadgeIndianRupee,
   Bell,
   Blocks,
@@ -78,6 +84,7 @@ export const adminNav = [
         phase: 6,
         permission: 'customers:read',
       },
+      { to: '/admin/calling', label: 'Calling Agents', icon: PhoneCall, phase: 44, permission: 'calling:read' },
       {
         to: '/admin/tickets',
         label: 'Support Tickets',
@@ -185,6 +192,7 @@ export const tenantNav = [
     items: [
       { to: '/app/inbox', label: 'Inbox', icon: Inbox, phase: 39, permission: 'inbox:read' },
       { to: '/app/bots', label: 'Bots', icon: Workflow, phase: 38, permission: 'bots:read' },
+      { to: '/app/calling', label: 'Calling Agent', icon: PhoneCall, phase: 44, permission: 'calling:read' },
     ],
   },
   {
@@ -257,6 +265,67 @@ export const tenantNav = [
       { to: '/app/notifications', label: 'Notifications', icon: Bell, phase: 11 },
       { to: '/app/support', label: 'Support', icon: LifeBuoy, phase: 31, permission: 'support:read' },
       { to: '/app/settings', label: 'Settings', icon: Settings, phase: 12 },
+    ],
+  },
+];
+
+/**
+ * 2026-12-21: the calling agent is its own console, the way a cloud provider
+ * gives each service one: opening it swaps the whole sidebar, and one link at
+ * the top goes back to the workspace.
+ */
+export const callingNav = [
+  {
+    section: 'Monitor',
+    items: [
+      {
+        to: '/app/calling',
+        label: 'Calling Agent',
+        icon: LayoutDashboard,
+        phase: 44,
+        end: true,
+        permission: 'calling:read',
+      },
+      { to: '/app/calling/calls', label: 'Calls', icon: ClipboardList, phase: 44, permission: 'calling:read' },
+    ],
+  },
+  {
+    section: 'Set up',
+    items: [
+      {
+        to: '/app/calling/setup',
+        label: 'Voice & Script',
+        icon: SlidersHorizontal,
+        phase: 44,
+        permission: 'calling:read',
+      },
+      {
+        to: '/app/calling/training',
+        label: 'Training Centre',
+        icon: GraduationCap,
+        phase: 44,
+        permission: 'answers:read',
+      },
+      { to: '/app/calling/test', label: 'Test Call', icon: Mic, phase: 44, permission: 'calling:operate' },
+      {
+        to: '/app/calling/phone',
+        label: 'Phone & Go Live',
+        icon: PhoneOutgoing,
+        phase: 44,
+        permission: 'calling:read',
+      },
+    ],
+  },
+  {
+    section: 'Call people',
+    items: [
+      {
+        to: '/app/calling/campaigns',
+        label: 'Campaigns',
+        icon: Megaphone,
+        phase: 44,
+        permission: 'calling:read',
+      },
     ],
   },
 ];

@@ -19,7 +19,7 @@ const SIZES = {
 };
 
 export function SiteButton({ to, href, variant = 'solid', size = 'md', className = '', children, ...props }) {
-  const classes = `inline-flex items-center justify-center gap-2 rounded-full font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 disabled:opacity-60 ${VARIANTS[variant]} ${SIZES[size]} ${className}`;
+  const classes = `inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 disabled:opacity-60 ${VARIANTS[variant]} ${SIZES[size]} ${className}`;
   if (to) {
     return (
       <Link to={to} className={classes} {...props}>

@@ -28,7 +28,7 @@ export function WorkspaceSettings() {
   return (
     /* Narrower than the overview: these are forms, and a text field stretched
        to 1400px is one nobody can read the label of. */
-    <div className="mx-auto max-w-4xl space-y-6 px-4 py-6 sm:px-6">
+    <div className="max-w-4xl space-y-6">
       <header>
         <h1 className="text-2xl font-semibold text-ink">Settings</h1>
         <p className="mt-1 text-sm text-ink-muted">

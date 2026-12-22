@@ -226,10 +226,12 @@ function KeyList({ keys, mayRevoke }) {
 
   if (keys.length === 0) {
     return (
-      <EmptyState
-        title="No keys yet"
-        description="Create one above to start calling the API from your own code."
-      />
+      <Card>
+        <EmptyState
+          title="No keys yet"
+          description="Create one above to start calling the API from your own code."
+        />
+      </Card>
     );
   }
 

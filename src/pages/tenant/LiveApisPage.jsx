@@ -43,7 +43,7 @@ export function LiveApisPage({ embedded = false }) {
   const items = list.data?.items ?? [];
 
   return (
-    <div className={embedded ? 'space-y-6' : 'mx-auto max-w-5xl space-y-6 px-4 py-6 sm:px-6'}>
+    <div className="space-y-6">
       <PageHeader
         level={embedded ? 2 : 1}
         title="Live API Integration"

@@ -114,7 +114,7 @@ export function AuditLogPage() {
 
   if (isForbidden(log.error)) {
     return (
-      <div className="mx-auto max-w-6xl p-6">
+      <div>
         <PageHeader title="Security & Audit Log" description="Every consequential action on the platform." />
         <SuperAdminOnly what="read the audit log" />
       </div>
@@ -122,7 +122,7 @@ export function AuditLogPage() {
   }
 
   return (
-    <div className="mx-auto max-w-6xl space-y-4 p-6">
+    <div className="space-y-4">
       <PageHeader
         className="mb-2"
         title="Security & Audit Log"

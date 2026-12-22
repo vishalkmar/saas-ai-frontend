@@ -81,7 +81,7 @@ export function SetupChecklist({ setup }) {
             return (
               <li
                 key={step.key}
-                className={`flex items-start gap-3 rounded-lg p-3 ${isNext ? 'bg-brand-50' : ''}`}
+                className={`flex flex-wrap items-start gap-3 rounded-lg p-3 sm:flex-nowrap ${isNext ? 'bg-brand-50' : ''}`}
                 aria-current={isNext ? 'step' : undefined}
               >
                 <span
@@ -92,7 +92,7 @@ export function SetupChecklist({ setup }) {
                 >
                   {step.done ? <Check className="size-3.5" /> : index + 1}
                 </span>
-                <div className="min-w-0 flex-1">
+                <div className="min-w-0 flex-1 basis-3/4 sm:basis-0">
                   <p
                     className={`text-sm font-medium ${step.done ? 'text-ink-muted line-through' : 'text-ink'}`}
                   >
@@ -120,7 +120,7 @@ export function SetupChecklist({ setup }) {
                   ) : null}
                 </div>
                 {!step.done ? (
-                  <Button to={copy.to} size="sm" variant={isNext ? 'primary' : 'secondary'}>
+                  <Button to={copy.to} size="sm" className="ml-9 sm:ml-0" variant={isNext ? 'primary' : 'secondary'}>
                     {copy.cta}
                   </Button>
                 ) : null}

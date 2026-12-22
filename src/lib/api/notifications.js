@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
-import { api } from '../api-client.js';
+import { api, getAccessToken } from '../api-client.js';
 
 export const notificationKeys = {
   all: ['notifications'],
@@ -126,7 +126,8 @@ export function useNotificationStream({ enabled = true } = {}) {
         const response = await fetch('/v1/notifications/stream', {
           signal: controller.signal,
           credentials: 'include',
-          headers: { Accept: 'text/event-stream' },
+          // Read on every connect: the token changes every few minutes.
+          headers: { Accept: 'text/event-stream', Authorization: `Bearer ${getAccessToken()}` },
         });
 
         if (!response.ok || !response.body) throw new Error(`Stream failed: ${response.status}`);
@@ -137,7 +138,8 @@ export function useNotificationStream({ enabled = true } = {}) {
         let buffer = '';
         for (;;) {
           const { value, done } = await reader.read();
-          if (done) break;
+          // Closed by the server or a proxy: come back, rather than go quiet.
+          if (done) throw new Error('Stream closed');
 
           buffer += value;
           // SSE frames are separated by a blank line. Anything after the last

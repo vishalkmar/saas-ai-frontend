@@ -38,7 +38,7 @@ export function CustomerDetail() {
   if (isError) return <ErrorState error={error} onRetry={refetch} />;
 
   return (
-    <div className="mx-auto max-w-5xl px-6 py-6">
+    <div>
       <Link
         to="/admin/customers"
         className="inline-flex items-center gap-1.5 text-sm text-ink-muted hover:text-ink"
@@ -121,7 +121,7 @@ export function CustomerDetail() {
       ) : null}
       {panel === 'offboard' ? <OffboardPanel tenant={tenant} onDone={() => setPanel(null)} /> : null}
 
-      <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mt-6 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <StatTile label="Users" value={tenant.counts.users} />
         <StatTile label="Agents" value={tenant.counts.agents} />
         <StatTile label="Data sources" value={tenant.counts.dataSources} />
@@ -139,7 +139,7 @@ export function CustomerDetail() {
             <CardBody>
               {tenant.subscription ? (
                 <>
-                  <div className="grid gap-2 text-sm sm:grid-cols-2">
+                  <div className="grid gap-x-10 gap-y-2 text-sm sm:grid-cols-2">
                     <Row
                       label="Plan"
                       value={`${tenant.subscription.planName} v${tenant.subscription.planVersion}`}
@@ -170,7 +170,7 @@ export function CustomerDetail() {
                   <h3 className="mt-5 text-xs font-semibold uppercase tracking-wide text-ink-subtle">
                     Allowances
                   </h3>
-                  <dl className="mt-2 grid gap-1.5 text-sm sm:grid-cols-2">
+                  <dl className="mt-2 grid gap-x-10 gap-y-1.5 text-sm sm:grid-cols-2">
                     {Object.entries(tenant.subscription.quotas).map(([key, value]) => (
                       <Row
                         key={key}

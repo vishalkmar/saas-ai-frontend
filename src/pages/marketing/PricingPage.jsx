@@ -1,5 +1,5 @@
 import { Check, Minus } from 'lucide-react';
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 
 import { Badge } from '@/components/ui/Badge.jsx';
 import { Button } from '@/components/ui/Button.jsx';
@@ -134,8 +134,8 @@ export function PricingPage() {
 
             <tbody className="divide-y divide-line">
               {groups.map((group) => (
-                <>
-                  <tr key={group} className="bg-surface-sunken">
+                <Fragment key={group}>
+                  <tr className="bg-surface-sunken">
                     <td
                       colSpan={plans.length + 1}
                       className="px-1 py-2 text-xs font-semibold uppercase tracking-wide text-ink-subtle"
@@ -170,7 +170,7 @@ export function PricingPage() {
                         ))}
                       </tr>
                     ))}
-                </>
+                </Fragment>
               ))}
 
               <tr className="bg-surface-sunken">
