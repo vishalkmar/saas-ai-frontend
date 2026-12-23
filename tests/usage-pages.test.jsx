@@ -5,8 +5,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { a11yViolations } from './a11y.js';
 
 /**
- * Phase 29 — the tenant's Usage & Billing screen (29.06) and the Admin
- * Usage & AI Cost monitor (29.05).
+ * Phase 29 — the Admin Usage & AI Cost monitor (29.05). The tenant's Usage &
+ * Billing pages moved to the Phase 48.9 hub (tests/usage-hub.test.jsx).
  *
  * Tenant side: every quota shows used against included, and says what happens
  * at the limit — "billed", "stops" or "warned" are three different surprises.
@@ -22,7 +22,6 @@ vi.mock('@/lib/api/usage.js', () => ({
   useTenantCost: () => ({ isLoading: false, isError: false, data: state.detail }),
 }));
 
-const { UsagePage } = await import('@/pages/tenant/UsagePage.jsx');
 const { UsageCostMonitor } = await import('@/pages/admin/UsageCostMonitor.jsx');
 
 const days = Array.from({ length: 30 }, (_, i) => ({
@@ -136,38 +135,6 @@ beforeEach(() => {
   };
 });
 
-describe('the tenant’s usage screen', () => {
-  it('shows each quota used against included, and what happens at the limit', () => {
-    renderIn(<UsagePage />);
-
-    const messages = screen.getByRole('region', { name: 'messages' });
-    expect(within(messages).getByText(/950/)).toBeInTheDocument();
-    expect(within(messages).getByRole('progressbar')).toHaveAttribute('aria-valuenow', '95');
-    expect(within(messages).getByText('At the limit this stops until the next period.')).toBeInTheDocument();
-
-    const minutes = screen.getByRole('region', { name: 'call minutes' });
-    expect(within(minutes).getByText(/Limit reached\./)).toBeInTheDocument();
-    expect(within(minutes).getByText(/billed at your plan’s overage rate/)).toBeInTheDocument();
-
-    const reports = screen.getByRole('region', { name: 'reports' });
-    expect(within(reports).getByText(/unlimited/)).toBeInTheDocument();
-    expect(within(reports).queryByRole('progressbar')).not.toBeInTheDocument();
-  });
-
-  it('shows overage so far', () => {
-    renderIn(<UsagePage />);
-    const overage = screen.getByRole('region', { name: 'Overage so far' });
-    expect(within(overage).getByText(/30 call minutes over the plan/)).toBeInTheDocument();
-    expect(within(overage).getAllByText('₹300.00')).toHaveLength(2);
-  });
-
-  it('says so when there is no plan to measure against', () => {
-    state.mine = { plan: null, period: null, meters: [], overage: { totalMinor: 0, lines: [] }, series: [] };
-    renderIn(<UsagePage />);
-    expect(screen.getByText('No active plan')).toBeInTheDocument();
-  });
-});
-
 describe('the Admin cost monitor', () => {
   it('marks customers below the margin threshold and shows the totals', () => {
     renderIn(<UsageCostMonitor />);
@@ -198,7 +165,6 @@ describe('the Admin cost monitor', () => {
 
 describe('accessibility (Phase 34)', () => {
   it.each([
-    ['the usage screen', () => renderIn(<UsagePage />)],
     ['the cost monitor', () => renderIn(<UsageCostMonitor />)],
   ])('%s has no axe violations as rendered with data', async (_, renderScreen) => {
     const { container } = renderScreen();

@@ -110,7 +110,7 @@ function useSaver(successMessage) {
   const run = (args) =>
     save.mutate(args, {
       onSuccess: () => toast.success(successMessage),
-      onError: (error) => toast.error(error.message),
+      onError: (error) => toast.error(error.message, { error }),
     });
   const fieldError = (path) =>
     Array.isArray(save.error?.details)

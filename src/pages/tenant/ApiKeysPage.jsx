@@ -8,6 +8,8 @@ import { Field, FormError } from '@/components/ui/Field.jsx';
 import { Select } from '@/components/ui/Select.jsx';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/states.jsx';
 import { useApiKeys, useCreateApiKey, useRevokeApiKey } from '@/lib/api/api-keys.js';
+import { useApiUsage } from '@/lib/api/usage.js';
+import { formatCount } from '@/lib/format-usage.js';
 import { useTenantOverview } from '@/lib/api/tenant.js';
 import { useCan } from '@/lib/permissions.js';
 
@@ -221,6 +223,9 @@ function CreateKey({ agents, onIssued }) {
 }
 
 function KeyList({ keys, mayRevoke }) {
+  // Calls per key (Phase 48.18), from the same totals as Usage → API usage.
+  const usage = useApiUsage();
+  const calls = usage.data ? new Map(usage.data.byKey.map((row) => [row.id, row])) : null;
   const revoke = useRevokeApiKey();
   const [confirming, setConfirming] = useState(null);
 
@@ -254,6 +259,13 @@ function KeyList({ keys, mayRevoke }) {
                 <code>{key.keyPrefix}…</code> · {key.scopes.join(', ')} ·{' '}
                 {key.lastUsedAt ? `last used ${new Date(key.lastUsedAt).toLocaleDateString()}` : 'never used'}
               </p>
+              {calls ? (
+                <p className="mt-0.5 text-xs text-ink-muted">
+                  {formatCount(calls.get(key.id)?.callsThisMonth ?? 0)} calls this month ·{' '}
+                  {formatCount(calls.get(key.id)?.callsThisWeek ?? 0)} in the last 7 days
+                  {calls.get(key.id)?.errorsThisWeek ? ` · ${formatCount(calls.get(key.id).errorsThisWeek)} errors` : ''}
+                </p>
+              ) : null}
             </div>
 
             {mayRevoke &&

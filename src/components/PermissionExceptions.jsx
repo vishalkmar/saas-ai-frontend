@@ -81,7 +81,7 @@ export function PermissionExceptions({
         toast.success(`Permissions for ${name} saved`);
         setDraft(null);
       },
-      onError: (error) => toast.error(error.message),
+      onError: (error) => toast.error(error.message, { error }),
     });
   };
 

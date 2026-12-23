@@ -3,6 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 
 import { Button } from './Button.jsx';
 import { Dialog } from './Dialog.jsx';
+import { safeHref } from '../../lib/safe-url.js';
 
 /**
  * Confirmations and toasts (Phase 34, module 34.01), behind one provider
@@ -49,6 +50,11 @@ function Toast({ toast, onDismiss }) {
       <div className="min-w-0 flex-1">
         <p className="text-sm font-medium text-ink">{toast.message}</p>
         {toast.description ? <p className="mt-0.5 text-sm text-ink-muted">{toast.description}</p> : null}
+        {toast.action ? (
+          <a href={safeHref(toast.action.href)} className="mt-1 inline-block text-sm font-medium text-link hover:underline">
+            {toast.action.label}
+          </a>
+        ) : null}
       </div>
       <button
         type="button"
@@ -73,7 +79,10 @@ export function FeedbackProvider({ children }) {
     counter.current += 1;
     const id = counter.current;
     // At most three on screen: a fourth would cover what someone is doing.
-    setToasts((all) => [...all.slice(-2), { id, tone, message, description: options.description }]);
+    // A plan limit was reached (Phase 48.5): say what to do about it, with a way there.
+    const quota = options.error?.code === 'QUOTA_EXCEEDED';
+    const action = options.action ?? (quota ? { label: 'See your plan and limits', href: '/app/usage' } : null);
+    setToasts((all) => [...all.slice(-2), { id, tone, message, description: options.description, action }]);
     return id;
   }, []);
 

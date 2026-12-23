@@ -71,13 +71,13 @@ export function MarketingLayout() {
             <BrandMark site={site} />
           </Link>
 
-          <nav className="hidden flex-1 items-center gap-1 md:flex" aria-label="Main">
+          <nav className="hidden flex-1 items-center gap-1 lg:flex" aria-label="Main">
             {links.map((link) => (
               <NavItem
                 key={link.to}
                 link={link}
                 className={({ isActive }) =>
-                  `rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+                  `whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
                     isActive ? 'text-ink' : 'text-ink-muted hover:text-ink'
                   }`
                 }
@@ -85,23 +85,23 @@ export function MarketingLayout() {
             ))}
           </nav>
 
-          <div className="ml-auto flex items-center gap-2 md:ml-0">
+          <div className="ml-auto flex items-center gap-2 lg:ml-0">
             <div className="hidden sm:block">
               <ThemeToggle />
             </div>
             <Link
               to="/login"
-              className="hidden rounded-full px-3 py-2 text-sm font-medium text-ink-muted hover:text-ink sm:inline-flex"
+              className="hidden whitespace-nowrap rounded-full px-3 py-2 text-sm font-medium text-ink-muted hover:text-ink sm:inline-flex"
             >
               Sign in
             </Link>
-            {/* No self-serve sign-up: accounts start from a conversation (spec §7). */}
-            <SiteButton to="/contact" size="sm">
-              Book a demo
+            {/* Phase 48.7: anyone can start on the Free plan; custom plans still start with a call. */}
+            <SiteButton to="/signup" size="sm">
+              Start free
             </SiteButton>
             <button
               type="button"
-              className="rounded-lg p-2 text-ink-muted hover:bg-surface-sunken md:hidden"
+              className="rounded-lg p-2 text-ink-muted hover:bg-surface-sunken lg:hidden"
               aria-label={menuOpen ? 'Close menu' : 'Open menu'}
               aria-expanded={menuOpen}
               aria-controls="marketing-menu"
@@ -120,7 +120,7 @@ export function MarketingLayout() {
           <nav
             id="marketing-menu"
             aria-label="Main menu"
-            className="border-t border-line px-6 pb-4 pt-2 md:hidden"
+            className="border-t border-line px-6 pb-4 pt-2 lg:hidden"
             onKeyDown={(event) => {
               if (event.key === 'Escape') setMenuOpen(false);
             }}
@@ -169,6 +169,7 @@ export function MarketingLayout() {
 
           <FooterColumn title="Resources">
             <FooterLink to="/docs">Developer docs</FooterLink>
+            <FooterLink to="/signup">Start free</FooterLink>
             <FooterLink to="/contact">Book a demo</FooterLink>
             <FooterLink to="/login">Customer sign in</FooterLink>
           </FooterColumn>

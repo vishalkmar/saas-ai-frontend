@@ -1,15 +1,14 @@
-import { AlertTriangle, Check, Minus, Plus, Save } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { Check, Minus, Pencil, Plus } from 'lucide-react';
+import { Link } from 'react-router-dom';
 
+import { AddOnsCard } from '@/components/plans/AddOnsCard.jsx';
 import { Badge } from '@/components/ui/Badge.jsx';
 import { Button } from '@/components/ui/Button.jsx';
-import { Card, CardBody, CardHeader } from '@/components/ui/Card.jsx';
-import { Field, FormError } from '@/components/ui/Field.jsx';
+import { Card, CardHeader } from '@/components/ui/Card.jsx';
 import { EmptyState, ErrorState, SkeletonRows, Spinner } from '@/components/ui/states.jsx';
 import {
   useAdminPlans,
   useCashfreeStatus,
-  useCreatePlan,
   useFeatureRegistry,
   useUpdatePlanPricing,
 } from '@/lib/api/plans.js';
@@ -31,7 +30,6 @@ export function PlansConfig() {
   const plans = useAdminPlans();
   const registry = useFeatureRegistry();
   const cashfree = useCashfreeStatus();
-  const [creating, setCreating] = useState(false);
   const can = useCan();
 
   if (plans.isPending || registry.isPending) return <SkeletonRows rows={6} />;
@@ -58,7 +56,7 @@ export function PlansConfig() {
             </Badge>
           ) : null}
           {can('plans:create') ? (
-            <Button size="sm" onClick={() => setCreating((open) => !open)}>
+            <Button size="sm" to="/admin/plans/new">
               <Plus className="size-4" aria-hidden="true" />
               New plan
             </Button>
@@ -66,7 +64,6 @@ export function PlansConfig() {
         </div>
       </header>
 
-      {creating ? <NewPlanForm onDone={() => setCreating(false)} /> : null}
 
       {plans.data.length === 0 ? (
         <Card className="mt-6">
@@ -140,6 +137,8 @@ export function PlansConfig() {
           </Card>
         </>
       )}
+
+      <AddOnsCard />
     </div>
   );
 }
@@ -215,177 +214,49 @@ function PricingRow({ plans }) {
 }
 
 function PlanPricingCard({ plan }) {
-  const update = useUpdatePlanPricing(plan.id);
   const mayEdit = useCan()('plans:update_pricing');
   const current = plan.currentVersion;
-
-  const initial = useMemo(
-    () => ({
-      monthlyPriceMinor: current?.pricing.monthlyPriceMinor ?? 0,
-      yearlyPriceMinor: current?.pricing.yearlyPriceMinor ?? 0,
-      setupFeeMinor: current?.pricing.setupFeeMinor ?? 0,
-      overagePer1kMessagesMinor: current?.pricing.overagePer1kMessagesMinor ?? 0,
-      overagePerCallMinuteMinor: current?.pricing.overagePerCallMinuteMinor ?? 0,
-    }),
-    [current],
-  );
-
-  const [draft, setDraft] = useState(initial);
-  useEffect(() => setDraft(initial), [initial]);
-
-  const dirty = Object.keys(initial).some((k) => Number(draft[k]) !== Number(initial[k]));
+  const monthly = current?.pricing.monthlyPriceMinor ?? 0;
 
   return (
-    <Card className="p-5">
+    <Card className="flex flex-col p-5">
       <div className="flex items-start justify-between gap-2">
-        <div>
+        <div className="min-w-0">
           <h2 className="text-sm font-semibold text-ink">{plan.name}</h2>
           <p className="text-xs text-ink-subtle">
             <code>{plan.key}</code> · v{current?.version ?? '—'}
+            {plan.isPublic ? '' : ' · private'}
           </p>
         </div>
         {plan.isEnterprise ? <Badge tone="brand">Enterprise</Badge> : null}
       </div>
 
-      <div className="mt-4 space-y-3">
-        {[
-          ['monthlyPriceMinor', 'Monthly'],
-          ['yearlyPriceMinor', 'Yearly'],
-          ['setupFeeMinor', 'Setup fee'],
-          ['overagePer1kMessagesMinor', 'Overage / 1k msgs'],
-          // 2026-12-21: 0 means the calling agent stops when the plan's minutes are used.
-          ['overagePerCallMinuteMinor', 'Extra call minute'],
-        ].map(([key, label]) => (
-          <label key={key} className="flex items-center justify-between gap-3 text-sm">
-            <span className="text-ink-muted">{label}</span>
-            <span className="flex items-center gap-1.5">
-              <span className="text-xs text-ink-subtle">₹</span>
-              <input
-                type="number"
-                min="0"
-                step={key === 'overagePerCallMinuteMinor' ? '0.01' : '1'}
-                // Entered in rupees, stored in paise. The conversion happens
-                // here and nowhere else, because getting it wrong is a
-                // hundred-fold pricing error.
-                // A minute costs a few rupees, so its paise matter.
-                value={
-                  draft[key] === ''
-                    ? ''
-                    : key === 'overagePerCallMinuteMinor'
-                      ? (draft[key] ?? 0) / 100
-                      : Math.round((draft[key] ?? 0) / 100)
-                }
-                readOnly={!mayEdit}
-                // Empty while being retyped, not a stubborn 0 in front of every digit.
-                onChange={(e) =>
-                  setDraft((d) => ({
-                    ...d,
-                    [key]: e.target.value === '' ? '' : Math.round(Number(e.target.value) * 100),
-                  }))
-                }
-                className="h-8 w-28 rounded border border-line-strong bg-surface-raised px-2 text-right text-sm tabular-nums text-ink focus:outline-none focus:ring-2 focus:ring-brand-500/40"
-              />
-            </span>
-          </label>
-        ))}
-      </div>
+      <p className="mt-4 text-2xl font-semibold text-ink">
+        {monthly === 0 && !plan.isEnterprise ? 'Free' : money(monthly, plan.currency)}
+        {monthly > 0 ? <span className="text-sm font-normal text-ink-muted"> / month</span> : null}
+      </p>
 
-      {dirty && mayEdit ? (
-        <div className="mt-4 flex items-center gap-2">
-          <Button
-            size="sm"
-            disabled={update.isPending}
-            onClick={() =>
-              update.mutate({
-                pricing: Object.fromEntries(Object.entries(draft).map(([k, v]) => [k, Number(v) || 0])),
-              })
-            }
-          >
-            {update.isPending ? <Spinner className="size-4" /> : <Save className="size-4" />}
-            Save
-          </Button>
-          <Button size="sm" variant="ghost" onClick={() => setDraft(initial)}>
-            Reset
-          </Button>
+      <dl className="mt-3 grid grid-cols-2 gap-2 text-sm">
+        <div>
+          <dt className="text-xs text-ink-subtle">Subscribers</dt>
+          <dd className="font-medium text-ink">{(plan.subscribers ?? 0).toLocaleString('en-IN')}</dd>
         </div>
-      ) : (
-        <p className="mt-4 text-xs text-ink-subtle">
-          {money(current?.pricing.monthlyPriceMinor ?? 0, plan.currency)} / month
-        </p>
-      )}
-
-      {update.isError ? (
-        <div className="mt-3">
-          <FormError>{update.error.message}</FormError>
+        <div>
+          <dt className="text-xs text-ink-subtle">Monthly revenue</dt>
+          <dd className="font-medium text-ink">{money(plan.mrrMinor ?? 0, plan.currency)}</dd>
         </div>
-      ) : null}
-    </Card>
-  );
-}
+      </dl>
 
-function NewPlanForm({ onDone }) {
-  const create = useCreatePlan();
-  const [form, setForm] = useState({ key: '', name: '', monthly: '', yearly: '', setup: '' });
-
-  const set = (field) => (e) => setForm((f) => ({ ...f, [field]: e.target.value }));
-
-  return (
-    <Card className="mt-5 p-5">
-      <CardHeader
-        title="New plan"
-        description="Every flag starts off. Turn on what this tier includes from the matrix below."
-      />
-      <CardBody className="px-0 pb-0">
-        <form
-          className="grid gap-4 sm:grid-cols-2"
-          onSubmit={async (event) => {
-            event.preventDefault();
-            await create.mutateAsync({
-              key: form.key,
-              name: form.name,
-              pricing: {
-                monthlyPriceMinor: Math.round(Number(form.monthly || 0) * 100),
-                yearlyPriceMinor: Math.round(Number(form.yearly || 0) * 100),
-                setupFeeMinor: Math.round(Number(form.setup || 0) * 100),
-              },
-            });
-            onDone();
-          }}
+      <div className="mt-auto pt-4">
+        <Link
+          to={`/admin/plans/${plan.id}`}
+          className="inline-flex items-center gap-1.5 text-sm font-medium text-link hover:underline"
         >
-          <div className="sm:col-span-2">
-            <FormError>{create.error?.message}</FormError>
-          </div>
-
-          <Field
-            label="Key"
-            required
-            value={form.key}
-            onChange={set('key')}
-            placeholder="growth"
-            hint="Permanent. Used by code and by Cashfree — renaming it later is a migration."
-          />
-          <Field label="Name" required value={form.name} onChange={set('name')} placeholder="Growth" />
-          <Field label="Monthly price (₹)" type="number" value={form.monthly} onChange={set('monthly')} />
-          <Field label="Yearly price (₹)" type="number" value={form.yearly} onChange={set('yearly')} />
-          <Field label="Setup fee (₹)" type="number" value={form.setup} onChange={set('setup')} />
-
-          <div className="flex items-end gap-2">
-            <Button type="submit" disabled={create.isPending || !form.key || !form.name}>
-              {create.isPending ? <Spinner className="size-4" /> : null}
-              Create plan
-            </Button>
-            <Button type="button" variant="ghost" onClick={onDone}>
-              Cancel
-            </Button>
-          </div>
-        </form>
-
-        <p className="mt-4 flex items-start gap-2 text-xs text-ink-subtle">
-          <AlertTriangle className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
-          Creating a plan mirrors it into Cashfree. If the gateway is unreachable the plan is still saved —
-          the sync is retried on the next edit.
-        </p>
-      </CardBody>
+          <Pencil className="size-4" aria-hidden="true" />
+          {mayEdit ? 'Edit plan' : 'View plan'}
+        </Link>
+      </div>
     </Card>
   );
 }
+

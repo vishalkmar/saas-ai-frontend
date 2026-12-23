@@ -12,6 +12,7 @@ import { REALM } from '@/lib/realms.js';
 import { ChangePasswordPage } from '@/pages/auth/ChangePasswordPage.jsx';
 import { ForgotPasswordPage, ResetPasswordPage } from '@/pages/auth/ForgotPasswordPage.jsx';
 import { LoginPage } from '@/pages/auth/LoginPage.jsx';
+import { SignupPage } from '@/pages/auth/SignupPage.jsx';
 import { ContactPage } from '@/pages/marketing/ContactPage.jsx';
 import { LandingPage } from '@/pages/marketing/LandingPage.jsx';
 import { PricingPage } from '@/pages/marketing/PricingPage.jsx';
@@ -59,6 +60,15 @@ const CustomerDetail = lazy(() =>
 const PlansConfig = lazy(() =>
   import('@/pages/admin/PlansConfig.jsx').then((m) => ({ default: m.PlansConfig })),
 );
+const PlatformUsagePage = lazy(() =>
+  import('@/pages/admin/PlatformUsagePage.jsx').then((m) => ({ default: m.PlatformUsagePage })),
+);
+const QuotaRequestsPage = lazy(() =>
+  import('@/pages/admin/QuotaRequestsPage.jsx').then((m) => ({ default: m.QuotaRequestsPage })),
+);
+const PlanBuilder = lazy(() =>
+  import('@/pages/admin/PlanBuilder.jsx').then((m) => ({ default: m.PlanBuilder })),
+);
 const PaymentsInvoices = lazy(() =>
   import('@/pages/admin/PaymentsInvoices.jsx').then((m) => ({ default: m.PaymentsInvoices })),
 );
@@ -90,7 +100,29 @@ const TeamMemberPage = lazy(() =>
 const IntegrationsHub = lazy(() =>
   import('@/pages/tenant/IntegrationsHub.jsx').then((m) => ({ default: m.IntegrationsHub })),
 );
-const UsagePage = lazy(() => import('@/pages/tenant/UsagePage.jsx').then((m) => ({ default: m.UsagePage })));
+const UsageHubLayout = lazy(() =>
+  import('@/components/usage/UsageHubLayout.jsx').then((m) => ({ default: m.UsageHubLayout })),
+);
+const UsageOverviewPage = lazy(() =>
+  import('@/pages/tenant/usage/UsageOverviewPage.jsx').then((m) => ({ default: m.UsageOverviewPage })),
+);
+const MyPlanPage = lazy(() => import('@/pages/tenant/usage/MyPlanPage.jsx').then((m) => ({ default: m.MyPlanPage })));
+const StoragePage = lazy(() => import('@/pages/tenant/usage/StoragePage.jsx').then((m) => ({ default: m.StoragePage })));
+const ExplorerPage = lazy(() => import('@/pages/tenant/usage/ExplorerPage.jsx').then((m) => ({ default: m.ExplorerPage })));
+const AgentsUsagePage = lazy(() =>
+  import('@/pages/tenant/usage/AgentsUsagePage.jsx').then((m) => ({ default: m.AgentsUsagePage })),
+);
+const ActivityPage = lazy(() => import('@/pages/tenant/usage/ActivityPage.jsx').then((m) => ({ default: m.ActivityPage })));
+const ApiUsagePage = lazy(() => import('@/pages/tenant/usage/ApiUsagePage.jsx').then((m) => ({ default: m.ApiUsagePage })));
+const RequestsPage = lazy(() => import('@/pages/tenant/usage/RequestsPage.jsx').then((m) => ({ default: m.RequestsPage })));
+const UsageHelpPage = lazy(() => import('@/pages/tenant/usage/UsageHelpPage.jsx').then((m) => ({ default: m.UsageHelpPage })));
+const MonitoringPage = lazy(() =>
+  import('@/pages/tenant/usage/MonitoringPage.jsx').then((m) => ({ default: m.MonitoringPage })),
+);
+const PlansPage = lazy(() => import('@/pages/tenant/PlansPage.jsx').then((m) => ({ default: m.PlansPage })));
+const CheckoutReturnPage = lazy(() =>
+  import('@/pages/tenant/CheckoutReturnPage.jsx').then((m) => ({ default: m.CheckoutReturnPage })),
+);
 const UsageCostMonitor = lazy(() =>
   import('@/pages/admin/UsageCostMonitor.jsx').then((m) => ({ default: m.UsageCostMonitor })),
 );
@@ -235,6 +267,8 @@ export function App() {
 
         {/* ---------------- Auth (public, outside every shell) ---------------- */}
         <Route path="login" element={<LoginPage realm={REALM.TENANT} />} />
+        {/* Phase 48.7: start free from the website. */}
+        <Route path="signup" element={<SignupPage />} />
         <Route path="forgot-password" element={<ForgotPasswordPage realm={REALM.TENANT} />} />
         <Route path="reset-password" element={<ResetPasswordPage />} />
         {/* Where the activation email lands. Same single-use-token flow as a
@@ -265,6 +299,10 @@ export function App() {
             <Route path="contracts" element={<ContractsList />} />
             <Route path="contracts/:id" element={<ContractDetail />} />
             <Route path="plans" element={<PlansConfig />} />
+            <Route path="plans/new" element={<PlanBuilder />} />
+            <Route path="plans/:id" element={<PlanBuilder />} />
+            <Route path="quota-requests" element={<QuotaRequestsPage />} />
+            <Route path="platform-usage" element={<PlatformUsagePage />} />
             <Route path="customers" element={<CustomerDirectory />} />
             <Route path="customers/:id" element={<CustomerDetail />} />
             <Route path="payments" element={<PaymentsInvoices />} />
@@ -298,6 +336,8 @@ export function App() {
                 '/admin/payments',
                 '/admin/revenue',
                 '/admin/usage',
+                '/admin/quota-requests',
+                '/admin/platform-usage',
                 '/admin/tickets',
                 '/admin/email-templates',
                 '/admin/notifications',
@@ -341,7 +381,23 @@ export function App() {
             <Route path="integrations" element={<IntegrationsHub />} />
             <Route path="api-keys" element={<ApiKeysPage />} />
             <Route path="reports" element={<ReportsPage />} />
-            <Route path="usage" element={<UsagePage />} />
+            {/* Phase 48.9: the Usage & Billing hub, with its own navigation. */}
+            <Route path="usage" element={<UsageHubLayout />}>
+              <Route index element={<UsageOverviewPage />} />
+              <Route path="plan" element={<MyPlanPage />} />
+              <Route path="storage" element={<StoragePage />} />
+              <Route path="explorer" element={<ExplorerPage />} />
+              <Route path="agents" element={<AgentsUsagePage />} />
+              <Route path="agents/:id" element={<AgentsUsagePage />} />
+              <Route path="activity" element={<ActivityPage />} />
+              <Route path="api" element={<ApiUsagePage />} />
+              <Route path="monitoring" element={<MonitoringPage />} />
+              <Route path="requests" element={<RequestsPage />} />
+              <Route path="help" element={<UsageHelpPage />} />
+              <Route path="plans" element={<PlansPage />} />
+              <Route path="checkout/:id" element={<CheckoutReturnPage />} />
+              <Route path="invoices" element={<InvoicesPage />} />
+            </Route>
             <Route path="support" element={<SupportPage />} />
             <Route path="support/:id" element={<TicketPage />} />
             <Route path="inbox" element={<InboxPage />} />

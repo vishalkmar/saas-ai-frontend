@@ -90,7 +90,7 @@ function ChatHeader({ conversation, onBack }) {
   const release = useRelease(conversation.id);
   const [menu, setMenu] = useState(false);
   const [tagging, setTagging] = useState(false);
-  const fail = (error) => toast.error(error.message);
+  const fail = (error) => toast.error(error.message, { error });
 
   const actions = [
     {
@@ -439,7 +439,7 @@ function Composer({ conversation }) {
   if (!conversation.humanTakeover) {
     return (
       <footer className="flex flex-col items-center gap-1 border-t border-line bg-surface-raised px-4 py-3">
-        <Button size="sm" onClick={() => intervene.mutate(undefined, { onError: (error) => toast.error(error.message) })} disabled={intervene.isPending}>
+        <Button size="sm" onClick={() => intervene.mutate(undefined, { onError: (error) => toast.error(error.message, { error }) })} disabled={intervene.isPending}>
           {intervene.isPending ? 'Taking over…' : 'Intervene'}
         </Button>
         <p className="text-xs text-ink-muted">Bots and the AI agent stop answering while you handle it.</p>
@@ -452,7 +452,7 @@ function Composer({ conversation }) {
     event.preventDefault();
     const value = text.trim();
     if (!value) return;
-    send.mutate(value, { onSuccess: () => setText(''), onError: (error) => toast.error(error.message) });
+    send.mutate(value, { onSuccess: () => setText(''), onError: (error) => toast.error(error.message, { error }) });
   };
 
   return (

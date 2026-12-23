@@ -98,3 +98,29 @@ export function useArchivePlan(id) {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: planKeys.all }),
   });
 }
+
+// --- Phase 48.6: add-ons -----------------------------------------------------
+
+export function useAddOns() {
+  return useQuery({
+    queryKey: ['plans', 'add-ons'],
+    queryFn: ({ signal }) => api.get('/admin/add-ons', { signal }),
+    select: (payload) => payload.data,
+  });
+}
+
+export function useCreateAddOn() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body) => api.post('/admin/add-ons', body),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['plans', 'add-ons'] }),
+  });
+}
+
+export function useUpdateAddOn() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, ...patch }) => api.patch(`/admin/add-ons/${id}`, patch),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['plans', 'add-ons'] }),
+  });
+}

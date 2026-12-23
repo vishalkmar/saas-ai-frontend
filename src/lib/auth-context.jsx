@@ -149,6 +149,20 @@ export function AuthProvider({ children }) {
     [applySession],
   );
 
+  /**
+   * Phase 48.7: website sign-up. `signup` emails a code and returns
+   * `{ signupId, sentTo }`; `verifySignup` takes the code, creates the
+   * workspace on the Free plan and signs the owner in.
+   */
+  const signup = useCallback(async (form) => (await api.post('/auth/signup', form)).data, []);
+  const verifySignup = useCallback(
+    async ({ signupId, code }) => {
+      applySession(await api.post('/auth/signup/verify', { signupId, code }));
+    },
+    [applySession],
+  );
+  const resendSignupCode = useCallback(async (signupId) => (await api.post('/auth/signup/resend', { signupId })).data, []);
+
   /** After a change the server reports (a new password), keep the signed-in user current. */
   const updateUser = useCallback((user) => {
     setSession((current) => (current ? { ...current, user: { ...current.user, ...user } } : current));
@@ -174,6 +188,9 @@ export function AuthProvider({ children }) {
       impersonatedBy: session?.impersonatedBy ?? null,
       loginAdmin,
       loginTenant,
+      signup,
+      verifySignup,
+      resendSignupCode,
       verifyAdminTwoFactor,
       verifyTwoFactor,
       resendTwoFactorCode,
@@ -185,6 +202,9 @@ export function AuthProvider({ children }) {
       session,
       loginAdmin,
       loginTenant,
+      signup,
+      verifySignup,
+      resendSignupCode,
       verifyAdminTwoFactor,
       verifyTwoFactor,
       resendTwoFactorCode,

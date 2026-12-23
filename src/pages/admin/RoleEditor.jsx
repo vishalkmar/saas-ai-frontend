@@ -159,7 +159,7 @@ function RoleForm({ kit, resources, role, template }) {
       toast.success(`Deleted ${role.name}`);
       navigate(kit.base);
     } catch (error) {
-      toast.error(error.message);
+      toast.error(error.message, { error });
     }
   };
 

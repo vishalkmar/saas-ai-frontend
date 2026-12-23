@@ -115,7 +115,7 @@ function CampaignActions({ campaign }) {
       await status.mutateAsync({ status: 'PAUSED' });
       toast.success('Paused. Calls already on the line will finish.');
     } catch (error) {
-      toast.error(error.message);
+      toast.error(error.message, { error });
     }
   }
   async function drop() {
@@ -130,7 +130,7 @@ function CampaignActions({ campaign }) {
       await remove.mutateAsync();
       navigate('/app/calling/campaigns');
     } catch (error) {
-      toast.error(error.message);
+      toast.error(error.message, { error });
     }
   }
 

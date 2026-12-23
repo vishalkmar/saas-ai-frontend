@@ -213,7 +213,7 @@ function RowActions({ database, onView, onEdit }) {
       await action();
       toast.success(done);
     } catch (error) {
-      toast.error(error.message);
+      toast.error(error.message, { error });
     }
   };
   return (

@@ -64,7 +64,7 @@ function Learned({ agentId }) {
       await remove.mutateAsync(source.id);
       toast.success('Removed');
     } catch (error) {
-      toast.error(error.message);
+      toast.error(error.message, { error });
     }
   }
 

@@ -70,7 +70,7 @@ function PowerButton({ agent }) {
       await update.mutateAsync({ status: on ? 'PAUSED' : 'ACTIVE' });
       toast.success(on ? 'Paused. No new calls will be made.' : 'Switched on');
     } catch (error) {
-      toast.error(error.message);
+      toast.error(error.message, { error });
     }
   };
   return (

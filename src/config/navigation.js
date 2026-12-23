@@ -49,6 +49,7 @@ import {
   UserCog,
   Users,
   Workflow,
+  BarChart3,
 } from 'lucide-react';
 
 export const adminNav = [
@@ -112,6 +113,8 @@ export const adminNav = [
         permission: 'revenue:read',
       },
       { to: '/admin/usage', label: 'Usage & AI Cost', icon: Activity, phase: 29, permission: 'usage:read' },
+      { to: '/admin/platform-usage', label: 'Platform Usage', icon: BarChart3, phase: 48, permission: 'usage:read' },
+      { to: '/admin/quota-requests', label: 'Limit Requests', icon: Gauge, phase: 48, permission: 'customers:read' },
     ],
   },
   {

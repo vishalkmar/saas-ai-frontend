@@ -59,6 +59,18 @@ export function CustomerDirectory() {
                 </option>
               ))}
             </select>
+
+            {/* Phase 48.7: where the workspace came from. */}
+            <select
+              aria-label="Filter by how they joined"
+              value={filters.source ?? ''}
+              onChange={(e) => setFilters((f) => ({ ...f, source: e.target.value || undefined }))}
+              className="h-9 rounded-lg border border-line-strong bg-surface-raised px-2.5 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-brand-500/40"
+            >
+              <option value="">Website and contracts</option>
+              <option value="self_serve">Signed up on the website</option>
+              <option value="contract">From a contract</option>
+            </select>
           </div>
         }
       />
@@ -72,7 +84,7 @@ export function CustomerDirectory() {
           rows={tenants.data?.data}
           rowKey={(tenant) => tenant.id}
           empty={{
-            title: filters.q || filters.status ? 'No customers match' : 'No customers yet',
+            title: filters.q || filters.status || filters.source ? 'No customers match' : 'No customers yet',
             description:
               filters.q || filters.status
                 ? 'Try a different name or status.'
@@ -91,7 +103,10 @@ export function CustomerDirectory() {
                   >
                     {tenant.name}
                   </Link>
-                  <span className="block text-xs text-ink-subtle">{tenant.slug}</span>
+                  <span className="block text-xs text-ink-subtle">
+                    {tenant.slug}
+                    {tenant.signupSource === 'self_serve' ? ' · signed up on the website' : ''}
+                  </span>
                 </>
               ),
             },

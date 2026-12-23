@@ -332,3 +332,35 @@ describe('the accessibility check itself', () => {
     expect(violations).toEqual(expect.arrayContaining(['select-name', 'button-name', 'image-alt']));
   });
 });
+
+describe('toasts for plan limits (Phase 48.5)', () => {
+  function Trigger({ error }) {
+    const toast = useToast();
+    return (
+      <Button onClick={() => toast.error(error.message, { error })}>Try</Button>
+    );
+  }
+
+  it('offers the way to the plan when a limit is reached, and nothing extra otherwise', async () => {
+    const user = userEvent.setup();
+    const quota = { code: 'QUOTA_EXCEEDED', message: 'Your plan allows 3 bots, and you have 3.' };
+    const { unmount } = render(
+      <FeedbackProvider>
+        <Trigger error={quota} />
+      </FeedbackProvider>,
+    );
+    await user.click(screen.getByRole('button', { name: 'Try' }));
+    expect(await screen.findByText(quota.message)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'See your plan and limits' })).toHaveAttribute('href', '/app/usage');
+    unmount();
+
+    render(
+      <FeedbackProvider>
+        <Trigger error={{ code: 'VALIDATION_ERROR', message: 'Name is required.' }} />
+      </FeedbackProvider>,
+    );
+    await user.click(screen.getByRole('button', { name: 'Try' }));
+    expect(await screen.findByText('Name is required.')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'See your plan and limits' })).toBeNull();
+  });
+});

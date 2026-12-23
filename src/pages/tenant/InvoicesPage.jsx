@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { AlertCircle, Download, ExternalLink, Receipt } from 'lucide-react';
 
 import { Badge } from '@/components/ui/Badge.jsx';
@@ -126,6 +127,7 @@ export function InvoicesPage() {
 }
 
 function InvoiceRow({ invoice, busy, onBusy, onFailure }) {
+  const usageLines = invoice.periodStart ? (invoice.lineItems ?? []).filter((line) => line.metric) : [];
   const mayPay = useCan()('billing:manage');
   const pay = usePayInvoice();
   const owing = invoice.outstandingMinor > 0 && !['VOID', 'REFUNDED'].includes(invoice.status);
@@ -156,7 +158,23 @@ function InvoiceRow({ invoice, busy, onBusy, onFailure }) {
 
   return (
     <tr className="hover:bg-surface-sunken">
-      <td className="px-4 py-3 font-medium text-ink">{invoice.number}</td>
+      <td className="px-4 py-3 font-medium text-ink">
+        {invoice.number}
+        {usageLines.length ? (
+          <ul className="mt-1 space-y-0.5 text-xs font-normal">
+            {usageLines.map((line, index) => (
+              <li key={`${line.metric}-${index}`}>
+                <Link
+                  className="text-link hover:underline"
+                  to={`/app/usage/explorer?${new URLSearchParams({ metric: line.metric, from: invoice.periodStart, to: invoice.periodEnd })}`}
+                >
+                  See {line.description.split(' over the plan')[0].toLowerCase()} usage for this invoice
+                </Link>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+      </td>
       <td className="px-4 py-3 text-ink-muted">{formatDate(invoice.issuedAt)}</td>
       <td className="px-4 py-3 text-ink-muted">
         {invoice.periodStart ? (

@@ -7,6 +7,9 @@ import { Card } from '@/components/ui/Card.jsx';
 import { ErrorState, LoadingState } from '@/components/ui/states.jsx';
 import { usePricingTable } from '@/lib/api/plans.js';
 import { money } from '@/lib/format.js';
+import { formatLimit } from '@/lib/format-usage.js';
+
+const HIGHLIGHTS = ['ai_agents', 'messages_per_period', 'storage_bytes', 'bots', 'team_members'];
 
 /**
  * The public pricing page (module 5.06).
@@ -22,7 +25,8 @@ export function PricingPage() {
   if (isPending) return <LoadingState className="min-h-[60vh]" label="Loading plans…" />;
   if (isError) return <ErrorState error={error} onRetry={refetch} className="min-h-[60vh]" />;
 
-  const { plans, features, quotas } = data;
+  const { plans, features, limits = [] } = data;
+  const limitDefinition = (key) => limits.find((limit) => limit.key === key);
   const groups = [...new Set(features.map((f) => f.group))];
 
   return (
@@ -30,9 +34,8 @@ export function PricingPage() {
       <header className="text-center">
         <h1 className="text-3xl font-semibold text-ink">Pricing</h1>
         <p className="mx-auto mt-4 max-w-2xl text-ink-muted">
-          Every plan includes a one-time setup fee covering initial training, integration and provisioning —
-          training an agent is real work, and pricing it as a monthly toggle would under-price it for us and
-          over-promise to you.
+          Start free and upgrade when you need more. Every limit is shown below, and your dashboard tells you
+          well before you reach one.
         </p>
 
         <div
@@ -59,7 +62,7 @@ export function PricingPage() {
         </div>
       </header>
 
-      <div className="mt-12 grid gap-5 md:grid-cols-3">
+      <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
         {plans.map((plan) => {
           const price = cycle === 'yearly' ? plan.pricing.yearlyPriceMinor : plan.pricing.monthlyPriceMinor;
 
@@ -73,7 +76,9 @@ export function PricingPage() {
               {plan.description ? <p className="mt-2 text-sm text-ink-muted">{plan.description}</p> : null}
 
               <p className="mt-6">
-                {plan.isEnterprise || price === 0 ? (
+                {plan.isFree ? (
+                  <span className="text-3xl font-semibold text-ink">Free</span>
+                ) : plan.isEnterprise || price === 0 ? (
                   <span className="text-2xl font-semibold text-ink">Let’s talk</span>
                 ) : (
                   <>
@@ -90,25 +95,36 @@ export function PricingPage() {
               ) : null}
 
               <ul className="mt-6 flex-1 space-y-2 text-sm">
-                {quotas
-                  .filter((q) => plan.quotas[q.key] > 0)
-                  .slice(0, 4)
-                  .map((q) => (
-                    <li key={q.key} className="flex items-baseline gap-2">
+                {HIGHLIGHTS.filter((key) => plan.limits?.[key] && (plan.limits[key].unlimited || plan.limits[key].value > 0)).map(
+                  (key) => (
+                    <li key={key} className="flex items-baseline gap-2">
                       <Check className="size-4 shrink-0 translate-y-0.5 text-success" aria-hidden="true" />
                       <span className="text-ink-muted">
-                        <span className="font-medium text-ink">{plan.quotas[q.key].toLocaleString()}</span>{' '}
-                        {q.label.toLowerCase()}
+                        <span className="font-medium text-ink">
+                          {formatLimit(plan.limits[key], limitDefinition(key), { withOverage: false })}
+                        </span>{' '}
+                        {limitDefinition(key)?.label.toLowerCase()}
                       </span>
                     </li>
-                  ))}
+                  ),
+                )}
               </ul>
 
-              {/* Every call to action routes into the lead pipeline — there is
-                  no self-serve signup, so a "Buy now" button would dead-end. */}
-              <Button to={`/contact?plan=${plan.key}`} className="mt-6 w-full">
-                Book a demo
-              </Button>
+              {/* Phase 48.7: Free starts on the website; paid plans are chosen
+                  from inside the workspace (48.8); custom plans start with a call. */}
+              {plan.isFree ? (
+                <Button to="/signup" className="mt-6 w-full">
+                  Start free
+                </Button>
+              ) : plan.isEnterprise ? (
+                <Button to={`/contact?plan=${plan.key}`} variant="secondary" className="mt-6 w-full">
+                  Talk to us
+                </Button>
+              ) : (
+                <Button to={`/signup?plan=${plan.key}`} className="mt-6 w-full">
+                  Start free, upgrade anytime
+                </Button>
+              )}
             </Card>
           );
         })}
@@ -178,18 +194,18 @@ export function PricingPage() {
                   colSpan={plans.length + 1}
                   className="px-1 py-2 text-xs font-semibold uppercase tracking-wide text-ink-subtle"
                 >
-                  Allowances
+                  Limits
                 </td>
               </tr>
-              {quotas.map((quota) => (
-                <tr key={quota.key}>
-                  <td className="py-3 pr-4 text-ink">
-                    {quota.label}
-                    <span className="ml-1.5 text-xs text-ink-subtle">({quota.unit})</span>
+              {limits.map((limit) => (
+                <tr key={limit.key}>
+                  <td className="py-3 pr-4">
+                    <span className="text-ink">{limit.label}</span>
+                    <span className="mt-0.5 block max-w-sm text-xs text-ink-subtle">{limit.help}</span>
                   </td>
                   {plans.map((plan) => (
                     <td key={plan.id} className="px-3 py-3 text-center tabular-nums text-ink-muted">
-                      {plan.quotas[quota.key] > 0 ? plan.quotas[quota.key].toLocaleString() : '—'}
+                      {formatLimit(plan.limits?.[limit.key], limit, { currency: plan.currency })}
                     </td>
                   ))}
                 </tr>
@@ -202,8 +218,9 @@ export function PricingPage() {
       <section className="mt-16 rounded-card border border-line bg-surface-sunken p-8 text-center">
         <h2 className="text-lg font-semibold text-ink">Going over your allowance</h2>
         <p className="mx-auto mt-3 max-w-2xl text-sm text-ink-muted">
-          Nothing stops working. Usage beyond your included messages is billed at your plan’s overage rate on
-          the next invoice, and you are warned in the dashboard well before you get there.
+          You are warned at 80% and again at 100%. Where a plan shows a price after a limit, going over is
+          billed at that rate on the next invoice; elsewhere the limit simply applies until next month or an
+          upgrade.
         </p>
       </section>
     </div>

@@ -1481,7 +1481,7 @@ export const DOC_GUIDES = [
         id: 'api',
         title: 'Read usage with a reporting key',
         paragraphs: [
-          'GET /v1/usage requires reports scope. It returns periodStart, periodEnd, plan and metrics. The window is the current UTC calendar month; it is not necessarily the subscription’s billing anniversary.',
+          'GET /v1/usage requires reports scope. It returns periodStart, periodEnd, plan and metrics. The window is your usage month: monthly from the day your subscription started (the UTC calendar month without one), the same window your monthly allowances use.',
           'Each metric contains used, limit and remaining. A null limit/remaining means unmetered in that returned metric, not zero allowance. Non-message metrics are returned as counts with null limits; do not infer that every corresponding product feature is unlimited.',
           'plan can be null if no active plan resolves. Usage is workspace-level even when the credential is agent-bound. The public usage endpoint does not return platform costs or a downloadable invoice.',
         ],
@@ -1493,7 +1493,14 @@ export const DOC_GUIDES = [
         table: {
           head: ['Limit', 'Action'],
           rows: [
-            ['429 request rate', 'Wait for Retry-After and reduce concurrency.'],
+            [
+              '429 request rate',
+              'Wait for Retry-After and reduce concurrency. Each key has its own per-minute budget, never above its plan’s API requests per minute; the RateLimit and RateLimit-Policy headers (IETF draft 7) give the limit, what is left and when it resets.',
+            ],
+            [
+              '402 QUOTA_EXCEEDED',
+              'A plan limit was reached — for API keys, usually the month’s API calls. details.key names the limit and details.resetsAt when it starts again; retrying will not help before then. Calls refused with 402 or 429 do not count against the allowance.',
+            ],
             [
               'Message allowance',
               'Inspect the plan’s block/overage policy. A plan with overage can continue billing usage rather than hard-stop.',
